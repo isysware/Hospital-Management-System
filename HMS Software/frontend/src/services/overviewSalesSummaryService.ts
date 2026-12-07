@@ -105,24 +105,27 @@ function layoutRows(data: OverviewSalesSummary) {
     return { ...row, lines, lineHeight, height: Math.max(1, lines.length) * lineHeight + 1.5 };
   });
   const logoHeight = data.hospitalLogo && /^data:image\/(png|jpeg);base64,/i.test(data.hospitalLogo) ? 14 : 0;
-  return { rows, logoHeight, height: Math.min(280, Math.max(80, 12 + logoHeight + rows.reduce((s,r) => s + r.height, 0))) };
+  const contentHeight = 10 + logoHeight + rows.reduce((s, r) => s + r.height, 0) + 6;
+  return { rows, logoHeight, height: Math.max(82, Math.ceil(contentHeight)) };
 }
 export function thermalSalesSummaryHtml(data: OverviewSalesSummary) {
-  const { height, logoHeight } = layoutRows(data);
+  const { logoHeight } = layoutRows(data);
   const logo = logoHeight && data.hospitalLogo ? `<div class="logo"><img src="${esc(data.hospitalLogo)}" alt="" /></div>` : '';
   const rows = salesSummaryRows(data).map((row, index) => '<tr class="' + (index === 0 && data.hospitalName ? 'hospital' : index === (data.hospitalName ? 1 : 0) ? 'title' : row.heading ? 'heading' : '') + '"><td' + (row.value === undefined ? ' colspan="2"' : '') + '>' + esc(row.label) + '</td>' + (row.value === undefined ? '' : '<td class="amount">' + esc(row.value) + '</td>') + '</tr>').join('');
   return '<!doctype html><html><head><meta charset="utf-8"><title>' + esc(data.reportTitle) + '</title><style>'
-    + '@page{size:80mm ' + height + 'mm;margin:0}*{box-sizing:border-box}html{width:80mm;margin:0;background:white}body{width:76mm;max-width:76mm;margin:0 auto;padding:1.5mm 1mm 3mm;background:white;color:#000;font:11px/1.25 "Share Tech Mono","Space Mono",Consolas,"Courier New",monospace;letter-spacing:.1px}.logo{text-align:center;height:14mm}.logo img{max-width:12mm;max-height:12mm}table{width:100%;border-collapse:collapse;table-layout:fixed}tr{break-inside:avoid}td{padding:.45mm 0;vertical-align:top;overflow-wrap:anywhere}td:first-child{width:62%}td.amount{text-align:right;white-space:nowrap;padding-left:1mm;width:38%;font-weight:700}.hospital td{text-align:center;font-size:13px;font-weight:700;line-height:1.2}.title td{text-align:center;font-size:11px;font-weight:700;letter-spacing:.5px;padding-bottom:1.5mm}.heading{font-weight:700;border-top:1px dashed #000}.heading td{padding-top:1mm}'
+    + '@page{size:80mm auto;margin:0mm}'
+    + '@media print{html,body{width:76mm!important;max-width:76mm!important;margin:0 auto!important;padding:1.5mm 1mm 3mm 1mm!important;background:#fff!important;color:#000!important;overflow:visible!important;height:auto!important}}'
+    + '*{box-sizing:border-box}html{width:76mm;margin:0 auto;background:white}body{width:76mm;max-width:76mm;margin:0 auto;padding:1.5mm 1mm 3mm;background:white;color:#000;font:11px/1.25 "Share Tech Mono","Space Mono",Consolas,"Courier New",monospace;letter-spacing:.1px}.logo{text-align:center;height:14mm}.logo img{max-width:12mm;max-height:12mm}table{width:100%;border-collapse:collapse;table-layout:fixed}tr{break-inside:avoid}td{padding:.45mm 0;vertical-align:top;overflow-wrap:anywhere}td:first-child{width:62%}td.amount{text-align:right;white-space:nowrap;padding-left:1mm;width:38%;font-weight:700}.hospital td{text-align:center;font-size:13px;font-weight:700;line-height:1.2}.title td{text-align:center;font-size:11px;font-weight:700;letter-spacing:.5px;padding-bottom:1.5mm}.heading{font-weight:700;border-top:1px dashed #000}.heading td{padding-top:1mm}'
     + '</style></head><body>' + logo + '<table>' + rows + '</table></body></html>';
 }
 /** Match the browser's actual wrapped text height before invoking the print engine. */
 export function fitThermalPrintPage(doc: Document): number {
   const tableHeight = doc.querySelector('table')?.getBoundingClientRect().height || 0;
   const logoHeight = doc.querySelector('.logo')?.getBoundingClientRect().height || 0;
-  const heightMm = Math.min(280, Math.max(40, Math.ceil((tableHeight + logoHeight) * 25.4 / 96) + 8));
+  const heightMm = Math.max(82, Math.ceil((tableHeight + logoHeight) * 25.4 / 96) + 8);
   let style = doc.getElementById('thermal-page-size') as HTMLStyleElement | null;
   if (!style) { style = doc.createElement('style'); style.id = 'thermal-page-size'; doc.head.appendChild(style); }
-  style.textContent = `@page{size:80mm ${heightMm}mm;margin:0}`;
+  style.textContent = `@page{size:80mm auto;margin:0mm}`;
   return heightMm;
 }
 export function printThermalSalesSummary(data: OverviewSalesSummary) {

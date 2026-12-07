@@ -56697,7 +56697,7 @@ async function readReport(query, db) {
         for (const line of hospitalLines) {
           const d = hospitalServiceDepartment(line, inv);
           const key = d?.id ?? "unclassified";
-          const row = groups.get(key) ?? { key, label: d?.name ?? "Unclassified / legacy", departmentId: d?.id ?? null, ownership: d?.fulfillmentOwnership ?? null, providerName: d?.outsourcedProvider?.name ?? null, grossSale: zero2(), discounts: zero2(), netSale: zero2() };
+          const row = groups.get(key) ?? { key, label: d?.name ?? "", departmentId: d?.id ?? null, ownership: d?.fulfillmentOwnership ?? null, providerName: d?.outsourcedProvider?.name ?? null, grossSale: zero2(), discounts: zero2(), netSale: zero2() };
           row.grossSale = row.grossSale.plus(line.lineGross);
           row.discounts = row.discounts.plus(line.discountAmount);
           row.netSale = row.netSale.plus(line.lineNet);

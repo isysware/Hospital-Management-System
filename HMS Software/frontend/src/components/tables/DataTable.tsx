@@ -225,7 +225,7 @@ export function DataTable<T extends Record<string, any>>({
                 selectedCount={selectedKeys.size}
                 activeFilters={searchTerm ? [`Search: "${searchTerm}"`] : ['All Active Records']}
                 data={filteredData}
-                columns={columns.map((c) => ({
+                columns={activeColumns.map((c) => ({
                   key: String(c.key),
                   header: typeof c.header === 'string' ? c.header : String(c.key),
                 }))}

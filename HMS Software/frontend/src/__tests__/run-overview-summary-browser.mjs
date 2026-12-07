@@ -58,7 +58,10 @@ try {
   const screenshot = await send('Page.captureScreenshot', { captureBeyondViewport: true }, sessionId);
   await writeFile('tmp/pdfs/overview-print-browser.png', Buffer.from(screenshot.data, 'base64'));
   const printed = await send('Page.printToPDF', { preferCSSPageSize: true, displayHeaderFooter: false, printBackground: true }, sessionId);
-  await writeFile('tmp/pdfs/overview-browser-print.pdf', Buffer.from(printed.data, 'base64'));
+  const printPdf = Buffer.from(printed.data, 'base64');
+  const printPdfText = printPdf.toString('latin1');
+  if ((printPdfText.match(/\/Type\s*\/Page\b/g) || []).length !== 1) throw new Error('Compact thermal print generated an extra page');
+  await writeFile('tmp/pdfs/overview-browser-print.pdf', printPdf);
   console.log(JSON.stringify({ browser: executable, passed: outcome.result.value }, null, 2));
 } finally {
   if (ws?.readyState === WebSocket.OPEN) { await send('Browser.close').catch(() => {}); ws.close(); }

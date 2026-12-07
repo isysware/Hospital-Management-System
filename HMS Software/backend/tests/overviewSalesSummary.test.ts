@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 vi.mock('@/db/client', () => ({ prisma: {} }));
 import { localDateStartUtc, resolveHospitalRange } from '@/modules/reports/overviewSalesSummary.service';
 import { overviewSalesSummaryQuerySchema } from '@/modules/reports/frontdeskReports.schemas';
+import { overviewSalesSummaryCohortSchema } from '@/modules/reports/frontdeskReports.schemas';
 import { authorize } from '@/middleware/authorize';
 import express from 'express';
 import { once } from 'node:events';
@@ -18,6 +19,7 @@ describe('Overview sales range and authorization regression', () => {
   });
   it('actual report route enforces management roles and validates dates over local HTTP', async () => {
     const app = express();
+    app.use(express.json());
     app.use((req, _res, next) => { if (req.headers['x-qa-role']) (req as any).user = { role: req.headers['x-qa-role'] }; next(); });
     app.use('/api/v1/reports', router);
     app.use((err: any, _req: any, res: any, _next: any) => res.status(err.statusCode || (err.name === 'ZodError' ? 400 : 500)).json({ error: err.message }));
@@ -29,7 +31,13 @@ describe('Overview sales range and authorization regression', () => {
       for (const role of ['FRONT_DESK_BILLING','ADMISSION','INVENTORY_MANAGEMENT','PHARMACY_SUPER_ADMIN']) expect((await fetch(url, { headers: { 'x-qa-role': role } })).status).toBe(403);
       for (const role of ['SUPER_ADMIN','ADMIN']) expect((await fetch(url, { headers: { 'x-qa-role': role } })).status).toBe(200);
       expect((await fetch(url + '&preset=custom', { headers: { 'x-qa-role': 'ADMIN' } })).status).toBe(400);
-      expect(report).toHaveBeenCalledTimes(2);
+      const cohortUrl = url.split('?')[0] + '/cohort';
+      const cohort = await fetch(cohortUrl, { method: 'POST', headers: { 'content-type': 'application/json', 'x-qa-role': 'ADMIN' }, body: JSON.stringify({ encounterType: 'OPD', preset: 'today', invoiceIds: [] }) });
+      expect(cohort.status).toBe(200);
+      expect(report).toHaveBeenLastCalledWith(expect.objectContaining({ invoiceIds: [], encounterType: 'OPD', preset: 'today' }));
+      expect((await fetch(cohortUrl, { method: 'POST', headers: { 'content-type': 'application/json', 'x-qa-role': 'FRONT_DESK_BILLING' }, body: JSON.stringify({ encounterType: 'OPD', invoiceIds: [] }) })).status).toBe(403);
+      expect(overviewSalesSummaryCohortSchema.safeParse({ encounterType: 'OPD', invoiceIds: ['invalid'] }).success).toBe(false);
+      expect(report).toHaveBeenCalledTimes(3);
     } finally { report.mockRestore(); await new Promise<void>((resolve, reject) => server.close(e => e ? reject(e) : resolve())); }
   });
   it('converts Karachi midnight (regression: old two-pass conversion returned UTC midnight)', () => {

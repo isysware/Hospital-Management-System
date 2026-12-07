@@ -105,10 +105,10 @@ export const frontdeskReportsService = {
           patient: patientDisplayName(r),
           payer: r.panelPatient ? 'Panel' : 'Self-Pay',
           department: query.departmentId
-            ? depts.find((d) => d.toLowerCase().includes('lab')) || depts[0] || 'Hospital Department'
+            ? depts.find((d) => d.toLowerCase().includes('lab')) || depts[0] || ''
             : depts.length > 0
               ? depts.join(', ')
-              : 'Hospital Department',
+              : '',
           doctor: doctorName,
           visitType: visitLabel,
           encounterType: r.encounterType || (r.sourceType === 'ADMISSION' ? 'ADMISSION' : 'OPD'),
@@ -206,10 +206,10 @@ export const frontdeskReportsService = {
         patient: patientDisplayName(r),
         sourceType: r.sourceType,
         department: deptId
-          ? depts.find((d) => d.toLowerCase().includes('lab')) || depts[0] || 'Hospital Department'
+          ? depts.find((d) => d.toLowerCase().includes('lab')) || depts[0] || ''
           : depts.length > 0
             ? depts.join(', ')
-            : 'Hospital Department',
+            : '',
         gross: rowGross,
         discount: rowDiscount,
         net: rowNet,
@@ -308,7 +308,7 @@ export const frontdeskReportsService = {
 
       return {
         id: r.id, invoiceNumber: r.invoiceNumber, createdAt: r.createdAt, patient: patientDisplayName(r),
-        department: (deptId ? r.lines.find(l => l.serviceRate?.department?.id === deptId)?.serviceRate?.department?.name : undefined) ?? r.department?.name ?? 'Hospital Department',
+        department: (deptId ? r.lines.find(l => l.serviceRate?.department?.id === deptId)?.serviceRate?.department?.name : undefined) ?? r.department?.name ?? '',
         gross: scoped(r.subtotal, 'lineNet'),
         net: scoped(r.total, 'lineNet'), paid: scoped(r.paidTotal, 'patientShare').plus(scoped(r.balance.panelPaid, 'panelReceivable')),
         outstanding: scoped(r.balance.patientDue, 'patientShare').plus(scoped(r.balance.panelDue, 'panelReceivable')),
@@ -480,7 +480,7 @@ export const frontdeskReportsService = {
         }
       }
 
-      const dept = r.serviceRate?.department?.name || r.hospitalInvoice.department?.name || 'Hospital Department';
+      const dept = r.serviceRate?.department?.name || r.hospitalInvoice.department?.name || '';
       const serviceName = r.descriptionSnapshot ?? r.serviceRate?.name ?? r.billingSource ?? 'Service';
       const key = `${dept}::${serviceName}`;
       let bucket = byKey.get(key);

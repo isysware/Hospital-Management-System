@@ -694,7 +694,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
               <div class="meta-row"><span class="meta-label">Doctor:</span> <span class="meta-val">${invoice?.doctorName || 'Consultant'}</span></div>
               ${invoice?.rmoName ? `<div class="meta-row"><span class="meta-label">Assigned RMO:</span> <span class="meta-val">${invoice.rmoName}</span></div>` : ''}
               ${invoice?.admissionMedicationMode ? `<div class="meta-row"><span class="meta-label">Medication Mode:</span> <span class="meta-val">${invoice.admissionMedicationMode === 'HOSPITAL_MANAGED' ? 'Hospital Managed' : 'Self Arranged'}</span></div>` : ''}
-              ${invoice?.sourceType === 'ADMISSION' ? `<div class="meta-row"><span class="meta-label">Admission Dept:</span> <span class="meta-val">${invoice.admissionDepartmentName || invoice.departmentName || 'Not assigned'}</span></div>` : ''}
+              ${invoice?.sourceType === 'ADMISSION' ? `<div class="meta-row"><span class="meta-label">Admission Dept:</span> <span class="meta-val">${invoice.admissionDepartmentName || invoice.departmentName || ''}</span></div>` : ''}
               <div class="meta-row"><span class="meta-label">Status:</span> <span class="badge ${invoice?.status === 'PAID' ? 'badge-paid' : invoice?.status === 'REFUNDED' ? 'badge-refunded' : invoice?.status === 'VOID' ? 'badge-void' : 'badge-unpaid'}">${invoice?.status}</span></div>
             </div>
             <div class="meta-col">
@@ -843,7 +843,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                 </div>
               )}
               {invoice.admissionMedicationMode && <div className="flex justify-between"><span className="text-slate-500 font-semibold">Medication Fulfillment:</span><span className="font-semibold text-slate-800">{invoice.admissionMedicationMode === 'HOSPITAL_MANAGED' ? 'Hospital Managed' : 'Self Arranged'}</span></div>}
-              {invoice.sourceType === 'ADMISSION' && <div className="flex justify-between"><span className="text-slate-500 font-semibold">Admission Department:</span><span className="font-semibold text-slate-800">{invoice.admissionDepartmentName || invoice.departmentName || 'Not assigned'}</span></div>}
+              {invoice.sourceType === 'ADMISSION' && <div className="flex justify-between"><span className="text-slate-500 font-semibold">Admission Department:</span><span className="font-semibold text-slate-800">{invoice.admissionDepartmentName || invoice.departmentName || ''}</span></div>}
               {(invoice.wardName || invoice.bedNumber) && (
                 <div className="flex justify-between">
                   <span className="text-slate-500 font-semibold">Ward / Bed:</span>

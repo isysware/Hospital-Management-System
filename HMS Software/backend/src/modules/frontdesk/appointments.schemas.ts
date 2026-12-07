@@ -43,6 +43,7 @@ export const listAppointmentsQuerySchema = z.object({
     .enum(['DRAFT', 'CONFIRMED', 'CHECKED_IN', 'COMPLETED', 'RESCHEDULED', 'CANCELLED', 'NO_SHOW'])
     .optional(),
   search: z.string().optional(),
+  all: z.enum(['true']).optional(),
 });
 
 export type ListAppointmentsQuery = z.infer<typeof listAppointmentsQuerySchema>;

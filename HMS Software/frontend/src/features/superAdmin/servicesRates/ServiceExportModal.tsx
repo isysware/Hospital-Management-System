@@ -14,9 +14,9 @@ import {
 import { HospitalService, ServiceFilterState } from '../../../types/serviceRates';
 import { User } from '../../../types';
 import {
-  downloadServicesPDF,
   downloadServicesExcel,
 } from '../../../services/serviceRatesExportService';
+import { downloadManagementServicesPDF, printManagementServices } from '../../../services/superAdminManagementDocumentService';
 import {
   getHospitalProfile,
   getProfileFieldValue,
@@ -46,19 +46,19 @@ export const ServiceExportModal: React.FC<ServiceExportModalProps> = ({
   if (!isOpen) return null;
 
   const profile = getHospitalProfile();
-  const hospitalName = profile.name || 'CH Sharif and Saeed Hospital';
+  const hospitalName = profile.name || '';
   const regNo = getProfileFieldValue(profile.registrationNumber);
   const taxNo = getProfileFieldValue(profile.taxNumber);
   const phone = getProfileFieldValue(profile.primaryPhone);
 
-  const generatedByName = currentUser?.name || 'Prof. Dr. Tariq Saeed';
-  const generatedByRole = currentUser?.role || 'Super Admin';
+  const generatedByName = currentUser?.name || '';
+  const generatedByRole = currentUser?.role || '';
   const generatedDate = formatDisplayDate(new Date());
 
   const handleDownloadPDF = async () => {
     try {
       setDownloadingPdf(true);
-      await downloadServicesPDF(services, filters, currentUser);
+      downloadManagementServicesPDF(services, filters, currentUser);
       toast.success('PDF report generated and downloaded successfully.', 'Export Complete');
     } catch (err) {
       console.error(err);
@@ -82,7 +82,7 @@ export const ServiceExportModal: React.FC<ServiceExportModalProps> = ({
   };
 
   const handleBrowserPrint = () => {
-    window.print();
+    printManagementServices(services, filters, currentUser);
   };
 
   return (

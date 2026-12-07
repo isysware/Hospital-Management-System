@@ -44,6 +44,37 @@ test('escapes configured names without truncating provider names', () => {
   assert.ok(html.includes('&lt;script&gt;unsafe &amp; name&lt;/script&gt;'));
   assert.ok(html.includes('External provider with a long registered name'));
 });
+test('thermal slip is concise and omits accounting warnings and zero details', () => {
+  const d = summaryFixture();
+  d.billing.discounts = 0;
+  d.refunds.postedInPeriod = 0;
+  d.outstandingAsOfEnd = 0;
+  d.panel.receivablesBilled = 0;
+  d.panel.realizedRemittances = 0;
+  d.reconciliation.warnings = ['historical as-of warning'];
+  const text = salesSummaryRows(d).map(row => row.label).join('\n');
+  assert.ok(text.includes('Encounters'));
+  assert.ok(text.includes('Net Collections'));
+  for (const removed of ['RECONCILIATION NOTES', 'historical as-of warning', 'Uninvoiced Advances', 'Discounts', 'Refunds', 'Outstanding', 'Panel Billed', 'Panel Realized']) {
+    assert.ok(!text.includes(removed), removed);
+  }
+  assert.ok(text.includes('Period'));
+  assert.ok(text.includes('Gross Billed'));
+  assert.ok(!text.includes('Unclassified'));
+  assert.ok(!text.includes('No billed services'));
+  assert.ok(!text.includes('Net Collections (posted)'));
+  assert.ok(!text.includes('Outstanding (as of end)'));
+  const emptyDepartmentLabels = salesSummaryRows(summaryFixture(0)).map(row => row.label);
+  assert.equal(emptyDepartmentLabels[emptyDepartmentLabels.indexOf('Patients') + 1], 'Gross Billed');
+});
+test('configured optional footer appears in both normalized outputs', () => {
+  const d = summaryFixture();
+  d.footerText = 'Thank you for visiting';
+  assert.equal(salesSummaryRows(d).at(-1)?.label, 'Thank you for visiting');
+  assert.ok(thermalSalesSummaryHtml(d).includes('Thank you for visiting'));
+  const pdfText = createThermalSalesSummaryPdf(d).output();
+  assert.ok(pdfText.includes('Thank you for visiting'));
+});
 test('summary prop limited to three shared Admin/SuperAdmin overview instances', () => {
   const view = readFileSync('src/features/superAdmin/SuperAdminModuleView.tsx', 'utf8');
   assert.equal((view.match(/overviewEncounterType=/g) || []).length, 3);

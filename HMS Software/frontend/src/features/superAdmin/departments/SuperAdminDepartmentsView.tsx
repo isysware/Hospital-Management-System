@@ -44,10 +44,10 @@ import { FloorService } from '../../../services/floorService';
 import { fetchStaffUsers, StaffUserService } from '../../../services/staffUserService';
 import { StaffUser } from '../../../types/staffUser';
 import {
-  downloadDepartmentPDF,
   downloadDepartmentExcel,
 } from '../../../services/departmentExportService';
 import { useAuth } from '../../../context/AuthContext';
+import { downloadManagementDepartmentsPDF, printManagementDepartments } from '../../../services/superAdminManagementDocumentService';
 import { useToast } from '../../../context/ToastContext';
 import { toErrorMessage } from '../../../utils/apiErrors';
 import { HospitalKpiHeader, KpiItem } from '../../../components/common/HospitalKpiHeader';
@@ -383,7 +383,7 @@ export const SuperAdminDepartmentsView: React.FC = () => {
   const handleDownloadPDF = async () => {
     try {
       setIsExportingPdf(true);
-      await downloadDepartmentPDF(filteredDepartments, filters, currentUser);
+      downloadManagementDepartmentsPDF(filteredDepartments, filters, currentUser);
       toast.success('Department PDF downloaded successfully.', 'Export Complete');
     } catch (err) {
       console.error('Failed to generate PDF:', err);
@@ -410,10 +410,7 @@ export const SuperAdminDepartmentsView: React.FC = () => {
 
   const handlePrint = () => {
     setIsExportDropdownOpen(false);
-    setIsExportDossierOpen(true);
-    setTimeout(() => {
-      window.print();
-    }, 150);
+    printManagementDepartments(filteredDepartments, filters, currentUser);
   };
 
   if (isLoading) {

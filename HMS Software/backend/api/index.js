@@ -38041,9 +38041,12 @@ async function generateQueueToken(encounterType, tx, targetDate) {
   }
   const record = await db.shiftQueueSequence.upsert({
     where: {
-      encounterType_shiftId_businessDate: {
+      // `shift_code` is the legacy-stable key. Rows created before the master
+      // Shift migration can have a null `shift_id`; using the newer shiftId
+      // key would miss those rows and collide on the existing shiftCode key.
+      encounterType_shiftCode_businessDate: {
         encounterType: normType,
-        shiftId: resolved.shift.id,
+        shiftCode: resolved.shift.code,
         businessDate: queueDate
       }
     },
@@ -38054,7 +38057,9 @@ async function generateQueueToken(encounterType, tx, targetDate) {
       businessDate: queueDate,
       lastSequence: 1
     },
-    update: { lastSequence: { increment: 1 } },
+    // Backfill the current master shift relation as part of the atomic
+    // counter update. This repairs legacy rows without rewriting tokens.
+    update: { lastSequence: { increment: 1 }, shiftId: resolved.shift.id },
     select: { lastSequence: true }
   });
   const sequence = record.lastSequence;
@@ -47774,7 +47779,7 @@ var appointmentsService = {
         }
       },
       orderBy: { slotAt: "desc" },
-      take: 100
+      ...query.all === "true" ? {} : { take: 100 }
     });
   },
   async getAppointment(id) {
@@ -48130,7 +48135,8 @@ var listAppointmentsQuerySchema = external_exports.object({
   doctorStaffId: external_exports.string().uuid().optional(),
   date: external_exports.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Date must be YYYY-MM-DD").optional(),
   status: external_exports.enum(["DRAFT", "CONFIRMED", "CHECKED_IN", "COMPLETED", "RESCHEDULED", "CANCELLED", "NO_SHOW"]).optional(),
-  search: external_exports.string().optional()
+  search: external_exports.string().optional(),
+  all: external_exports.enum(["true"]).optional()
 });
 var updateAppointmentSchema = external_exports.object({
   slotAt: external_exports.coerce.date().optional(),
@@ -56638,13 +56644,18 @@ var invoiceSelect = {
 };
 var hospitalAmount = (amount, invoice, basis) => allocateInvoiceAmount(amount, invoice, basis, { excludePharmacy: true }).reduce((sum2, row) => sum2.plus(row.amount), zero2());
 async function readReport(query, db) {
-  const profile = await db.hospitalProfile.findFirst({ select: { name: true, timezone: true } });
+  const profile = await db.hospitalProfile.findFirst({ select: { name: true, logoUrl: true, timezone: true, currencyCode: true, printFooterConfig: true } });
+  const footerConfig = profile?.printFooterConfig;
+  const footerObject = footerConfig && typeof footerConfig === "object" && !Array.isArray(footerConfig) ? footerConfig : null;
+  const footerCandidate = footerObject?.footerText ?? footerObject?.text ?? footerObject?.message;
+  const footerText = typeof footerCandidate === "string" ? footerCandidate.trim() : "";
   const timezone = profile?.timezone || DEFAULT_HOSPITAL_TIMEZONE;
   const range = resolveHospitalRange(query, timezone);
   const inPeriod = (d) => (!range.start || d >= range.start) && d <= range.end;
   const payer = query.payerType === "PANEL" ? { panelPatientId: { not: null } } : query.payerType === "SELF_PAY" ? { panelPatientId: null } : {};
+  const cohortIds = "invoiceIds" in query ? query.invoiceIds : null;
   const encounter = query.encounterType === "OPD" ? { OR: [{ encounterType: "OPD" }, { sourceType: "APPOINTMENT", encounterType: null }] } : { encounterType: query.encounterType };
-  const invoices = await db.hospitalInvoice.findMany({ where: { ...encounter, ...payer, createdAt: { lte: range.end } }, select: invoiceSelect });
+  const invoices = await db.hospitalInvoice.findMany({ where: { ...encounter, ...!cohortIds ? payer : {}, ...cohortIds ? { id: { in: cohortIds } } : {}, createdAt: { lte: range.end } }, select: invoiceSelect });
   const groups = /* @__PURE__ */ new Map();
   const warnings = /* @__PURE__ */ new Set(), patients = /* @__PURE__ */ new Set();
   const methods = /* @__PURE__ */ new Map(), accounts = /* @__PURE__ */ new Map();
@@ -56663,15 +56674,22 @@ async function readReport(query, db) {
     }
   };
   for (const inv of invoices) {
+    if (cohortIds && !inPeriod(inv.createdAt)) continue;
     const hospitalLines = inv.lines.filter((l) => l.billingSource !== "PHARMACY");
     if (inv.lines.length && !hospitalLines.length) continue;
     const receipts = inv.paymentReceipts.filter((r) => r.collectedAt <= range.end && (!r.isReversed || r.amount.lt(0)));
     const remittances = inv.panelRemittanceAllocations.filter((a) => a.panelRemittance.receivedAt <= range.end);
     const balance = invoiceBalance({ ...inv, paidTotal: zero2(), paymentReceipts: receipts, panelRemittanceAllocations: remittances });
-    if (query.status && (query.status === "VOID" ? inv.status !== "VOID" : balance.status !== query.status)) continue;
+    if (!cohortIds && query.status && (query.status === "VOID" ? inv.status !== "VOID" : balance.status !== query.status)) continue;
     if (inPeriod(inv.createdAt)) {
-      if (inv.status === "VOID") voidedInvoiceCount++;
-      else {
+      if (inv.status === "VOID") {
+        voidedInvoiceCount++;
+        if (cohortIds) {
+          invoiceCount++;
+          if (inv.panelPatientId) patients.add("panel:" + inv.panelPatientId);
+          else if (inv.selfPayEncounterId) patients.add("self:" + inv.selfPayEncounterId);
+        }
+      } else {
         invoiceCount++;
         if (inv.panelPatientId) patients.add("panel:" + inv.panelPatientId);
         else if (inv.selfPayEncounterId) patients.add("self:" + inv.selfPayEncounterId);
@@ -56702,7 +56720,7 @@ async function readReport(query, db) {
     if (!inv.lines.length) warnings.add("Legacy invoices without service lines cannot provide a department billing breakdown.");
     if (inv.status === "VOID") warnings.add("Void status is current: historical void timing cannot be reconstructed from this invoice schema.");
   }
-  if (query.encounterType === "OPD" && !query.status) {
+  if (!cohortIds && query.encounterType === "OPD" && !query.status) {
     const unallocated = await db.paymentReceipt.findMany({ where: {
       hospitalInvoiceId: null,
       appointmentId: { not: null },
@@ -56720,7 +56738,10 @@ async function readReport(query, db) {
   warnings.add("Unique patients counts distinct stored patient identities, not deduplicated people across separate self-pay registrations.");
   if (query.status) warnings.add("Status filters use as-of receipt-derived financial status (current void flag); uninvoiced appointment advances are excluded.");
   return {
-    hospitalName: profile?.name ?? "CH Sharif & Saeed Hospital",
+    hospitalName: profile?.name || "",
+    hospitalLogo: profile?.logoUrl || null,
+    footerText,
+    currencyCode: profile?.currencyCode || "",
     reportTitle: (query.encounterType === "OBSERVATION" ? "OBS" : query.encounterType === "EMERGENCY" ? "ER" : "OPD") + " SALES SUMMARY",
     period: { label: range.label, from: range.from, to: range.to, timezone, start: range.start?.toISOString() ?? null, end: range.end.toISOString() },
     scope: { encounterType: query.encounterType, status: query.status ?? "ALL", payerType: query.payerType ?? "ALL", salesBasis: "INVOICE_CREATED", collectionsBasis: "RECEIPT_POSTED", outstandingBasis: "SELECTED_INVOICE_PERIOD_BALANCE_AT_END" },
@@ -56856,7 +56877,7 @@ var frontdeskBillingReportService = {
 // src/modules/reports/dashboard.controller.ts
 var dashboardController = {
   async getOverviewSalesSummary(req, res) {
-    res.json({ data: await overviewSalesSummaryService.getReport(req.query) });
+    res.json({ data: await overviewSalesSummaryService.getReport(req.method === "POST" ? req.body : req.query) });
   },
   async getSuperAdminDashboard(req, res) {
     const query = req.query;
@@ -56945,7 +56966,7 @@ var frontdeskReportsService = {
           occurredAt: r.createdAt,
           patient: patientDisplayName(r),
           payer: r.panelPatient ? "Panel" : "Self-Pay",
-          department: query.departmentId ? depts.find((d) => d.toLowerCase().includes("lab")) || depts[0] || "Hospital Department" : depts.length > 0 ? depts.join(", ") : "Hospital Department",
+          department: query.departmentId ? depts.find((d) => d.toLowerCase().includes("lab")) || depts[0] || "" : depts.length > 0 ? depts.join(", ") : "",
           doctor: doctorName,
           visitType: visitLabel,
           encounterType: r.encounterType || (r.sourceType === "ADMISSION" ? "ADMISSION" : "OPD"),
@@ -57032,7 +57053,7 @@ var frontdeskReportsService = {
         createdAt: r.createdAt,
         patient: patientDisplayName(r),
         sourceType: r.sourceType,
-        department: deptId ? depts.find((d) => d.toLowerCase().includes("lab")) || depts[0] || "Hospital Department" : depts.length > 0 ? depts.join(", ") : "Hospital Department",
+        department: deptId ? depts.find((d) => d.toLowerCase().includes("lab")) || depts[0] || "" : depts.length > 0 ? depts.join(", ") : "",
         gross: rowGross,
         discount: rowDiscount,
         net: rowNet,
@@ -57127,7 +57148,7 @@ var frontdeskReportsService = {
         invoiceNumber: r.invoiceNumber,
         createdAt: r.createdAt,
         patient: patientDisplayName(r),
-        department: (deptId ? r.lines.find((l) => l.serviceRate?.department?.id === deptId)?.serviceRate?.department?.name : void 0) ?? r.department?.name ?? "Hospital Department",
+        department: (deptId ? r.lines.find((l) => l.serviceRate?.department?.id === deptId)?.serviceRate?.department?.name : void 0) ?? r.department?.name ?? "",
         gross: scoped(r.subtotal, "lineNet"),
         net: scoped(r.total, "lineNet"),
         paid: scoped(r.paidTotal, "patientShare").plus(scoped(r.balance.panelPaid, "panelReceivable")),
@@ -57277,7 +57298,7 @@ var frontdeskReportsService = {
           continue;
         }
       }
-      const dept = r.serviceRate?.department?.name || r.hospitalInvoice.department?.name || "Hospital Department";
+      const dept = r.serviceRate?.department?.name || r.hospitalInvoice.department?.name || "";
       const serviceName = r.descriptionSnapshot ?? r.serviceRate?.name ?? r.billingSource ?? "Service";
       const key = `${dept}::${serviceName}`;
       let bucket = byKey.get(key);
@@ -57751,6 +57772,9 @@ var overviewSalesSummaryQuerySchema = dateRangeSchema3.extend({
     ctx.addIssue({ code: external_exports.ZodIssueCode.custom, message: "Custom range requires valid From/To dates in ascending order." });
   }
 });
+var overviewSalesSummaryCohortSchema = overviewSalesSummaryQuerySchema.and(external_exports.object({
+  invoiceIds: external_exports.array(external_exports.string().uuid()).max(1e4)
+}));
 
 // src/modules/reports/admissionReports.service.ts
 var import_library35 = require("@prisma/client/runtime/library");
@@ -62257,6 +62281,12 @@ router21.get(
   "/overview-sales-summary",
   viewManagement,
   validate({ query: overviewSalesSummaryQuerySchema }),
+  asyncHandler(dashboardController.getOverviewSalesSummary)
+);
+router21.post(
+  "/overview-sales-summary/cohort",
+  viewManagement,
+  validate({ body: overviewSalesSummaryCohortSchema }),
   asyncHandler(dashboardController.getOverviewSalesSummary)
 );
 router21.get("/frontdesk/encounters", view16, validate({ query: encounterRegisterQuerySchema }), asyncHandler(frontdeskReportsController.encounterRegister));

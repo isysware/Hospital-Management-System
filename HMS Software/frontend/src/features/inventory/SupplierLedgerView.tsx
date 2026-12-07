@@ -25,6 +25,9 @@ import { useToast } from '../../context/ToastContext';
 import { inventoryApiService, BackendSupplier, BackendStockItem } from '../../services/inventoryApiService';
 import { toErrorMessage } from '../../utils/apiErrors';
 import { formatPKR, formatDateTimeDDMMYYYY, formatShortRef } from '../../utils/formatters';
+import { useAuth } from '../../context/AuthContext';
+import { fetchHospitalProfile } from '../../services/hospitalProfileService';
+import { printTable } from '../../services/tableExportService';
 
 // Clean table tokens - hospital reporting table grid
 const TH = 'py-2.5 px-3.5 border-r border-slate-300 last:border-r-0 whitespace-nowrap text-[11px] font-bold text-slate-800 uppercase tracking-wider bg-[#f1f5f9] select-none sticky top-0 z-10';
@@ -34,6 +37,7 @@ const TD_NUM = 'py-2.5 px-3 text-center border-r border-slate-200 text-slate-500
 export const SupplierLedgerView: React.FC = () => {
   const { navigate } = useRouter();
   const toast = useToast();
+  const { currentUser } = useAuth();
 
   const [suppliers, setSuppliers] = useState<BackendSupplier[]>([]);
   const [supplierId, setSupplierId] = useState('');
@@ -290,6 +294,32 @@ export const SupplierLedgerView: React.FC = () => {
     entries.filter((e) => e.entryType === 'ADJUSTMENT' && Number(e.amount) < 0).reduce((s, e) => s + Math.abs(Number(e.amount)), 0);
   const netDue = Number(ledger?.totalOutstanding ?? 0);
 
+  const handlePrintStatement = async () => {
+    if (!ledger?.supplier) return;
+    try {
+      await fetchHospitalProfile();
+      printTable({
+        documentTitle: `Supplier Statement — ${ledger.supplier.name}`,
+        filenamePrefix: 'supplier_statement',
+        currentUser,
+        rows: displayRows,
+        filters: [`Supplier: ${ledger.supplier.name}`, ...(typeFilter ? [`Type: ${typeFilter}`] : []), ...(search ? [`Search: ${search}`] : [])],
+        columns: [
+          { header: 'Date & Time', cell: e => formatDateTimeDDMMYYYY(e.createdAt) },
+          { header: 'Voucher / Ref', cell: e => formatShortRef(e.invoiceReference || e.referenceId, e.id, 'REF') },
+          { header: 'Particulars', cell: e => formatParticulars(e) },
+          { header: 'Type', cell: e => e.entryType },
+          { header: 'Bill (Cr)', cell: e => e.entryType === 'PURCHASE_CREDIT' || (e.entryType === 'ADJUSTMENT' && Number(e.amount) >= 0) ? formatPKR(Math.abs(Number(e.amount))) : '' },
+          { header: 'Paid (Dr)', cell: e => e.entryType === 'PAYMENT' || e.entryType === 'RETURN' || e.entryType === 'CREDIT_NOTE' || (e.entryType === 'ADJUSTMENT' && Number(e.amount) < 0) ? formatPKR(Math.abs(Number(e.amount))) : '' },
+          { header: 'Running Balance', cell: e => formatPKR(e.runningBalance) },
+        ],
+        summaryRows: [{ label: 'Overall supplier outstanding', value: formatPKR(netDue) }],
+      });
+    } catch {
+      toast.error('Could not load hospital settings for the statement.', 'Print unavailable');
+    }
+  };
+
   function formatParticulars(e: any) {
     if (e.entryType === 'PURCHASE_CREDIT') {
       if (Array.isArray(e.items) && e.items.length > 0) {
@@ -459,7 +489,7 @@ export const SupplierLedgerView: React.FC = () => {
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={() => window.print()}
+                  onClick={handlePrintStatement}
                   className="p-2.5 rounded-lg bg-white/15 hover:bg-white/25 text-white border border-white/20 transition-colors"
                   title="Print Statement"
                 >

@@ -197,7 +197,7 @@ export const appointmentsService = {
         },
       },
       orderBy: { slotAt: 'desc' },
-      take: 100,
+      ...(query.all === 'true' ? {} : { take: 100 }),
     });
   },
 

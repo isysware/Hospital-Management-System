@@ -7,7 +7,7 @@ import type { BillingSummaryQuery } from './frontdeskReports.schemas';
 
 export const dashboardController = {
   async getOverviewSalesSummary(req: Request, res: Response) {
-    res.json({ data: await overviewSalesSummaryService.getReport(req.query as any) });
+    res.json({ data: await overviewSalesSummaryService.getReport((req.method === 'POST' ? req.body : req.query) as any) });
   },
   async getSuperAdminDashboard(req: Request, res: Response) {
     const query = req.query as unknown as GetSuperAdminDashboardQuery;

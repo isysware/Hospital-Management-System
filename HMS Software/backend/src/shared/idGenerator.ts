@@ -313,9 +313,12 @@ export async function generateQueueToken(
   }
   const record = await db.shiftQueueSequence.upsert({
     where: {
-      encounterType_shiftId_businessDate: {
+      // `shift_code` is the legacy-stable key. Rows created before the master
+      // Shift migration can have a null `shift_id`; using the newer shiftId
+      // key would miss those rows and collide on the existing shiftCode key.
+      encounterType_shiftCode_businessDate: {
         encounterType: normType,
-        shiftId: resolved.shift.id,
+        shiftCode: resolved.shift.code,
         businessDate: queueDate,
       },
     },
@@ -326,7 +329,9 @@ export async function generateQueueToken(
       businessDate: queueDate,
       lastSequence: 1,
     },
-    update: { lastSequence: { increment: 1 } },
+    // Backfill the current master shift relation as part of the atomic
+    // counter update. This repairs legacy rows without rewriting tokens.
+    update: { lastSequence: { increment: 1 }, shiftId: resolved.shift.id },
     select: { lastSequence: true },
   });
   const sequence = record.lastSequence;

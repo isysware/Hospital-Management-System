@@ -113,3 +113,7 @@ export const overviewSalesSummaryQuerySchema = dateRangeSchema.extend({
   }
 });
 export type OverviewSalesSummaryQuery = z.infer<typeof overviewSalesSummaryQuerySchema>;
+export const overviewSalesSummaryCohortSchema = overviewSalesSummaryQuerySchema.and(z.object({
+  invoiceIds: z.array(z.string().uuid()).max(10000),
+}));
+export type OverviewSalesSummaryCohortQuery = z.infer<typeof overviewSalesSummaryCohortSchema>;

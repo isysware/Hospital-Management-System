@@ -40,6 +40,9 @@ import { CancelAppointmentModal } from './CancelAppointmentModal';
 import { AppointmentDetailModal } from './AppointmentDetailModal';
 import { InvoiceDetailModal } from '../billing/InvoiceDetailModal';
 import { PanelBadge } from '../../../components/common/PanelBadge';
+import { useAuth } from '../../../context/AuthContext';
+import { fetchHospitalProfile } from '../../../services/hospitalProfileService';
+import { downloadTableCSV, downloadTableExcel, printTable, type ExportRequest } from '../../../services/tableExportService';
 
 const STATUS_OPTIONS: { label: string; value: AppointmentStatus }[] = [
   { label: 'Draft', value: 'DRAFT' },
@@ -78,6 +81,7 @@ function payableAmount(a: AppointmentRecord): number {
  */
 export const AppointmentsView: React.FC = () => {
   const toast = useToast();
+  const { currentUser } = useAuth();
   const departments = useMemo(() => DepartmentService.getDepartments().filter((d) => d.status === 'Active'), []);
   const doctors = useMemo(
     () => StaffUserService.getStaffUsers().filter((s) => s.staffCategory === 'Doctor' && s.status === 'ACTIVE'),
@@ -165,75 +169,50 @@ export const AppointmentsView: React.FC = () => {
     setCurrentPage(1);
   }, [dateFilter, departmentFilter, doctorFilter, statusFilter, searchTerm]);
 
+  const getExportRequest = (rows: AppointmentRecord[]): ExportRequest<AppointmentRecord> => ({
+    documentTitle: 'Patient Appointments Registry',
+    filenamePrefix: 'appointments',
+    rows,
+    currentUser,
+    periodLabel: dateFilter || 'All dates',
+    filters: [departmentFilter && `Department ID: ${departmentFilter}`, doctorFilter && `Doctor ID: ${doctorFilter}`, statusFilter && `Status: ${statusFilter}`, searchTerm && `Search: ${searchTerm}`].filter(Boolean) as string[],
+    columns: [
+      { header: 'Slot Time', cell: a => a.slotTime },
+      { header: 'Slot Date', cell: a => a.slotDate },
+      { header: 'Patient Name', cell: a => a.patientName },
+      { header: 'Phone', cell: a => a.patientPhone || '' },
+      { header: 'Payer', cell: a => a.payerType === 'Corporate / Panel' ? (a.panelName || '') : 'Self Pay' },
+      { header: 'Doctor', cell: a => a.doctorName || '' },
+      { header: 'Department', cell: a => a.departmentName || '' },
+      { header: 'Service', cell: a => a.serviceName || '' },
+      { header: 'Payable', cell: a => String(payableAmount(a)), excelValue: a => payableAmount(a), align: 'right' },
+      { header: 'Advance Paid', cell: a => String(a.advancePaid), excelValue: a => a.advancePaid, align: 'right' },
+      { header: 'Remaining', cell: a => String(Math.max(0, payableAmount(a) - a.advancePaid)), excelValue: a => Math.max(0, payableAmount(a) - a.advancePaid), align: 'right' },
+      { header: 'Status', cell: a => a.status },
+    ],
+  });
+
+  const handleExport = async (format: 'csv' | 'excel' | 'print') => {
+    try {
+      const [rows] = await Promise.all([
+        appointmentsApiService.getAppointments({ date: dateFilter || undefined, departmentId: departmentFilter || undefined, doctorStaffId: doctorFilter || undefined, status: statusFilter || undefined, search: searchTerm.trim() || undefined, all: 'true' }),
+        fetchHospitalProfile(),
+      ]);
+      const request = getExportRequest(rows);
+      if (format === 'csv') downloadTableCSV(request);
+      else if (format === 'excel') downloadTableExcel(request);
+      else printTable(request);
+    } catch {
+      toast.error('Could not load the complete appointments dataset.', 'Export unavailable');
+    }
+  };
+
   const handleExportCsv = () => {
-    if (appointments.length === 0) return;
-    const headers = ['#', 'Slot Time', 'Slot Date', 'Patient Name', 'Phone', 'Payer', 'Doctor', 'Department', 'Service', 'Payable', 'Advance Paid', 'Remaining', 'Status'];
-    const rows = appointments.map((a, idx) => [
-      idx + 1,
-      `"${a.slotTime}"`,
-      `"${a.slotDate}"`,
-      `"${a.patientName}"`,
-      `"${a.patientPhone}"`,
-      `"${a.payerType === 'Corporate / Panel' ? a.panelName || 'Panel' : 'Self Pay'}"`,
-      `"${a.doctorName}"`,
-      `"${a.departmentName}"`,
-      `"${a.serviceName}"`,
-      payableAmount(a),
-      a.advancePaid,
-      Math.max(0, payableAmount(a) - a.advancePaid),
-      `"${a.status}"`
-    ]);
-    const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `appointments_${dateFilter || 'today'}.csv`;
-    link.click();
+    void handleExport('csv');
   };
 
   const handleExportExcel = () => {
-    if (appointments.length === 0) return;
-    const headers = ['#', 'Slot Time', 'Slot Date', 'Patient Name', 'Phone', 'Payer', 'Doctor', 'Department', 'Service', 'Payable', 'Advance Paid', 'Remaining', 'Status'];
-    const rowsHtml = appointments.map((a, idx) => `
-      <tr>
-        <td>${idx + 1}</td>
-        <td>${a.slotTime}</td>
-        <td>${a.slotDate}</td>
-        <td>${a.patientName}</td>
-        <td>${a.patientPhone}</td>
-        <td>${a.payerType === 'Corporate / Panel' ? a.panelName || 'Panel' : 'Self Pay'}</td>
-        <td>${a.doctorName}</td>
-        <td>${a.departmentName}</td>
-        <td>${a.serviceName}</td>
-        <td>${payableAmount(a)}</td>
-        <td>${a.advancePaid}</td>
-        <td>${Math.max(0, payableAmount(a) - a.advancePaid)}</td>
-        <td>${a.status}</td>
-      </tr>
-    `).join('');
-
-    const html = `
-      <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
-      <head><meta charset="utf-8"/></head>
-      <body>
-        <h2>Patient Appointments Registry</h2>
-        <table border="1">
-          <tr style="background:#0e5944;color:#ffffff;font-weight:bold;">
-            ${headers.map(h => `<th>${h}</th>`).join('')}
-          </tr>
-          ${rowsHtml}
-        </table>
-      </body>
-      </html>
-    `;
-
-    const blob = new Blob([html], { type: 'application/vnd.ms-excel' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `appointments_${dateFilter || 'today'}.xls`;
-    link.click();
+    void handleExport('excel');
   };
 
   const handleCheckIn = async (a: AppointmentRecord) => {
@@ -397,7 +376,7 @@ export const AppointmentsView: React.FC = () => {
             </button>
             <button
               type="button"
-              onClick={() => window.print()}
+              onClick={() => void handleExport('print')}
               className="bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold px-2.5 py-1 rounded-lg shadow-xs inline-flex items-center gap-1.5 transition-colors cursor-pointer"
               title="Print Table"
             >

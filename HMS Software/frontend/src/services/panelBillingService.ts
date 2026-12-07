@@ -143,7 +143,7 @@ function toStatement(raw: Record<string, any>): PanelStatement {
       patientName: inv.panelPatient?.fullName || '',
       patientMrNumber: inv.panelPatient?.mrNumber || '',
       panelMemberId: inv.panelPatient?.panelMemberId || null,
-      departmentName: inv.department?.name || 'Unassigned',
+      departmentName: inv.department?.name || '',
       total: toNumber(inv.total),
       patientShare: toNumber(inv.patientShare),
       patientShareCollected: toNumber(inv.patientShareCollected),

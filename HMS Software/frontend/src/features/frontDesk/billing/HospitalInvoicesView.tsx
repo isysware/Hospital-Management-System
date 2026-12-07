@@ -38,7 +38,9 @@ import {
 import { useToast } from '../../../context/ToastContext';
 import { queryClient, queryKeys } from '../../../queryClient';
 import { downloadThermalSalesSummaryPdf, fetchOverviewSalesSummary, printThermalSalesSummary, overviewDateKey, overviewDateParams, type OverviewEncounterType } from '../../../services/overviewSalesSummaryService';
-import { useHospitalProfile } from '../../../services/hospitalProfileService';
+import { fetchHospitalProfile, useHospitalProfile } from '../../../services/hospitalProfileService';
+import { useAuth } from '../../../context/AuthContext';
+import { downloadTableCSV, downloadTableExcel, downloadTablePDF, printTable, type ExportRequest } from '../../../services/tableExportService';
 
 export type CareQueueFilter = 'ALL' | 'OPD' | 'ER' | 'OBS' | 'ADM' | 'CUSTOM';
 export type PayerFilter = 'ALL' | 'SELF_PAY' | 'PANEL';
@@ -105,6 +107,7 @@ export const HospitalInvoicesView: React.FC<HospitalInvoicesViewProps> = ({
   }, [initialQueueFilter, encounterTypeFilter]);
 
   const toast = useToast();
+  const { currentUser } = useAuth();
   const hospitalProfile = useHospitalProfile();
 
   // Filter States
@@ -256,7 +259,7 @@ export const HospitalInvoicesView: React.FC<HospitalInvoicesViewProps> = ({
       if (payerFilter === 'PANEL' && inv.payerType !== 'Corporate / Panel') return false;
 
       // 5. Custom Date Range filter
-      const invDateStr = getLocalDateString(inv.transactionAtIso || inv.createdAtIso);
+      const invDateStr = getLocalDateString(overviewEncounterType ? inv.createdAtIso : (inv.transactionAtIso || inv.createdAtIso));
       if (overviewEncounterType && (startDate || endDate) && !invDateStr) return false;
       if (startDate && invDateStr && invDateStr < startDate) return false;
       if (endDate && invDateStr && invDateStr > endDate) return false;
@@ -340,15 +343,26 @@ export const HospitalInvoicesView: React.FC<HospitalInvoicesViewProps> = ({
     const expectedQueue = overviewEncounterType === 'OBSERVATION' ? 'OBS' : overviewEncounterType === 'EMERGENCY' ? 'ER' : 'OPD';
     if (activeQueue !== expectedQueue) throw new Error(`Select the ${expectedQueue} queue to generate this Overview summary.`);
     const dateParams = overviewDateParams(startDate, endDate);
-    if (searchTerm.trim() || isOutstandingOnly) throw new Error('Clear search and Outstanding-only filters before generating the full financial summary.');
+    const latest = await invoiceQuery.refetch();
+    if (latest.error) throw latest.error;
+    if (JSON.stringify(latest.data || []) !== JSON.stringify(invoices)) {
+      throw new Error('Invoice data changed. Review the refreshed Overview and retry the summary.');
+    }
+    const invoiceIds = [...new Set(filteredInvoices.map(row => row.id))];
+    if (invoiceIds.length > 10000) throw new Error('Too many matching invoices for one thermal summary. Narrow the filters.');
     setIsSummaryLoading(true);
     try {
-      return await fetchOverviewSalesSummary({
+      const summary = await fetchOverviewSalesSummary({
         ...dateParams,
         encounterType: overviewEncounterType,
         ...(statusFilter !== 'ALL' ? { status: statusFilter } : {}),
         ...(payerFilter !== 'ALL' ? { payerType: payerFilter } : {}),
+        invoiceIds,
       });
+      if (Math.abs(summary.reconciliation.lineNetDifference) > 0.005) {
+        throw new Error('Sales summary cannot be printed because invoice lines do not reconcile. Review the report first.');
+      }
+      return summary;
     } finally {
       setIsSummaryLoading(false);
     }
@@ -382,90 +396,62 @@ export const HospitalInvoicesView: React.FC<HospitalInvoicesViewProps> = ({
     setCurrentPage(1);
   }, [activeQueue, statusFilter, payerFilter, startDate, endDate, searchTerm, sortDirection, pageSize, isOutstandingOnly]);
 
-  const handleExportCsv = () => {
+  const invoiceExport = (): ExportRequest<InvoiceSummary> => ({
+    documentTitle: 'Hospital Invoices Ledger Registry',
+    filenamePrefix: 'hospital_invoices',
+    currentUser,
+    rows: filteredInvoices,
+    periodLabel: startDate || endDate ? `${startDate || 'All dates'} to ${endDate || 'Today'}` : 'All dates',
+    filters: [`Queue: ${activeQueue}`, `Status: ${statusFilter}`, `Payer: ${payerFilter}`, ...(searchTerm ? [`Search: ${searchTerm}`] : []), ...(isOutstandingOnly ? ['Outstanding only'] : [])],
+    columns: [
+      { header: 'Invoice Number', cell: r => r.invoiceNumber },
+      { header: 'Service ID', cell: r => r.encounterType !== 'CUSTOM' ? (r.queueNumber || '') : '' },
+      { header: 'MR #', cell: r => r.patientMr || '' },
+      { header: 'Patient Name', cell: r => r.patientName },
+      { header: 'Care Type', cell: r => getInvoiceCareQueue(r) },
+      { header: 'Payer', cell: r => r.payerType },
+      { header: 'Gross', cell: r => String(r.grossAmount ?? r.subtotal), excelValue: r => r.grossAmount ?? r.subtotal, align: 'right' },
+      { header: 'Discount', cell: r => String(r.discountAmount ?? r.discountTotal), excelValue: r => r.discountAmount ?? r.discountTotal, align: 'right' },
+      { header: 'Billing', cell: r => String(r.billingAmount ?? r.total), excelValue: r => r.billingAmount ?? r.total, align: 'right' },
+      { header: 'Collected', cell: r => String(r.collectedAmount ?? r.paidTotal), excelValue: r => r.collectedAmount ?? r.paidTotal, align: 'right' },
+      { header: 'Current Outstanding', cell: r => String(r.balanceDue), excelValue: r => r.balanceDue, align: 'right' },
+      { header: 'Status', cell: r => r.status },
+      { header: 'Transaction Date', cell: r => r.transactionAt || r.createdAt },
+      { header: 'Type', cell: r => r.transactionType || '' },
+      { header: 'Receipt', cell: r => r.receiptNumber || '' },
+      { header: 'Method', cell: r => r.receiptMethod || '' },
+      { header: 'Account', cell: r => r.receiptAccount || '' },
+      { header: 'Collected By', cell: r => r.receiptCollector || '' },
+    ],
+  });
+
+  const handleExportCsv = async () => {
     if (filteredInvoices.length === 0) {
       toast.warning('No invoices match the selected filters to export.', 'Export');
       return;
     }
-    const headers = ['#', 'Invoice Number', 'Service ID', 'MR #', 'Patient Name', 'Weight (kg)', 'Care Type', 'Payer', 'Gross', 'Discount', 'Billing', 'Collected', 'Current Outstanding', 'Status', 'Transaction Date', 'Type', 'Receipt', 'Method', 'Account', 'Collected By'];
-    const rows = filteredInvoices.map((inv, idx) => [
-      idx + 1,
-      `"${inv.invoiceNumber}"`,
-      `"${inv.encounterType !== 'CUSTOM' ? (inv.queueNumber || '—') : '—'}"`,
-      `"${inv.patientMr || ''}"`,
-      `"${inv.patientName}"`,
-      `"${getInvoiceCareQueue(inv)}"`,
-      `"${inv.payerType}"`,
-      inv.grossAmount ?? inv.subtotal,
-      inv.discountAmount ?? inv.discountTotal,
-      inv.billingAmount ?? inv.total,
-      inv.collectedAmount ?? inv.paidTotal,
-      inv.balanceDue,
-      `"${inv.status}"`,
-      `"${inv.transactionAt || inv.createdAt}"`,
-      ...[inv.transactionType, inv.receiptNumber, inv.receiptMethod, inv.receiptAccount, inv.receiptCollector].map(v => `"${String(v || '').replaceAll('"', '""')}"`)
-    ]);
-    const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    const filename = `hospital_invoices_${new Date().toISOString().slice(0, 10)}.csv`;
-    link.download = filename;
-    link.click();
-    toast.success(`Exported ${filteredInvoices.length} invoices to ${filename}.`, 'CSV Export Ready');
+    try { await fetchHospitalProfile(); downloadTableCSV(invoiceExport()); }
+    catch { toast.error('Could not load hospital settings for this export.', 'Export unavailable'); }
   };
 
-  const handleExportExcel = () => {
+  const handleExportExcel = async () => {
     if (filteredInvoices.length === 0) {
       toast.warning('No invoices match the selected filters to export.', 'Export');
       return;
     }
-    const headers = ['#', 'Invoice Number', 'Service ID', 'MR #', 'Patient Name', 'Care Type', 'Payer', 'Gross', 'Discount', 'Billing', 'Collected', 'Current Outstanding', 'Status', 'Transaction Date', 'Type', 'Receipt', 'Method', 'Account', 'Collected By'];
-    const rowsHtml = filteredInvoices.map((inv, idx) => `
-      <tr>
-        <td>${idx + 1}</td>
-        <td>${inv.invoiceNumber}</td>
-        <td>${inv.encounterType !== 'CUSTOM' ? (inv.queueNumber || '—') : '—'}</td>
-        <td>${inv.patientMr || ''}</td>
-        <td>${inv.patientName}</td>
-        <td>${inv.patientWeight ?? ''}</td>
-        <td>${getInvoiceCareQueue(inv)}</td>
-        <td>${inv.payerType}</td>
-        <td>${inv.grossAmount ?? inv.subtotal}</td>
-        <td>${inv.discountAmount ?? inv.discountTotal}</td>
-        <td>${inv.billingAmount ?? inv.total}</td>
-        <td>${inv.collectedAmount ?? inv.paidTotal}</td>
-        <td>${inv.balanceDue}</td>
-        <td>${inv.status}</td>
-        <td>${inv.transactionAt || inv.createdAt}</td>
-        ${[inv.transactionType, inv.receiptNumber, inv.receiptMethod, inv.receiptAccount, inv.receiptCollector].map(v => `<td>${String(v || '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')}</td>`).join('')}
-      </tr>
-    `).join('');
+    try { await fetchHospitalProfile(); downloadTableExcel(invoiceExport()); }
+    catch { toast.error('Could not load hospital settings for this export.', 'Export unavailable'); }
+  };
 
-    const html = `
-      <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
-      <head><meta charset="utf-8"/></head>
-      <body>
-        <h2>Hospital Invoices Ledger Registry</h2>
-        <table border="1">
-          <tr style="background:#0e5944;color:#ffffff;font-weight:bold;">
-            ${headers.map(h => `<th>${h}</th>`).join('')}
-          </tr>
-          ${rowsHtml}
-        </table>
-      </body>
-      </html>
-    `;
-
-    const blob = new Blob([html], { type: 'application/vnd.ms-excel' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    const filename = `hospital_invoices_${new Date().toISOString().slice(0, 10)}.xls`;
-    link.download = filename;
-    link.click();
-    toast.success(`Exported ${filteredInvoices.length} invoices to ${filename}.`, 'Excel Export Ready');
+  const handleStandardDocument = async (format: 'pdf' | 'print') => {
+    try {
+      await fetchHospitalProfile();
+      const request = invoiceExport();
+      if (format === 'pdf') downloadTablePDF(request);
+      else printTable(request);
+    } catch {
+      toast.error('Could not load hospital settings for this export.', 'Export unavailable');
+    }
   };
 
   if (isLoading) {
@@ -765,7 +751,7 @@ export const HospitalInvoicesView: React.FC<HospitalInvoicesViewProps> = ({
             </button>
             <button
               type="button"
-              onClick={overviewEncounterType ? handleOverviewSummaryPdf : () => window.print()}
+              onClick={overviewEncounterType ? handleOverviewSummaryPdf : () => handleStandardDocument('pdf')}
               disabled={isSummaryLoading}
               className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#dc2626] hover:bg-[#b91c1c] text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer whitespace-nowrap"
               title={overviewEncounterType ? 'Download 80mm Sales Summary PDF' : 'Export as PDF via Print'}
@@ -774,7 +760,7 @@ export const HospitalInvoicesView: React.FC<HospitalInvoicesViewProps> = ({
             </button>
             <button
               type="button"
-              onClick={overviewEncounterType ? handleOverviewSummaryPrint : () => window.print()}
+              onClick={overviewEncounterType ? handleOverviewSummaryPrint : () => handleStandardDocument('print')}
               disabled={isSummaryLoading}
               className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer whitespace-nowrap"
               title={overviewEncounterType ? 'Print 80mm Sales Summary' : 'Print Table'}
@@ -896,7 +882,7 @@ export const HospitalInvoicesView: React.FC<HospitalInvoicesViewProps> = ({
 
                     {/* Department */}
                     <td className="py-2.5 px-3.5 border-r border-slate-200 whitespace-nowrap text-xs text-slate-700">
-                      {inv.departmentName || 'PICU'}
+                      {inv.departmentName || ''}
                     </td>
 
                     {/* Gross */}

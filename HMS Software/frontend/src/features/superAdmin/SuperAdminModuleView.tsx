@@ -34,7 +34,6 @@ import { Modal } from '../../components/common/Modal';
 import { ConfirmModal } from '../../components/common/ConfirmModal';
 import { TextInput, NumberInput, Select, PhoneInput } from '../../components/forms/FormControls';
 import { ImportExcelModal } from '../../components/tables/ImportExcelModal';
-import { ExportMenu } from '../../components/tables/ExportMenu';
 import { SuperAdminHospitalOverview } from './SuperAdminHospitalOverview';
 import { SuperAdminDepartmentsView } from './departments/SuperAdminDepartmentsView';
 import { SuperAdminServicesRatesView } from './servicesRates/SuperAdminServicesRatesView';
@@ -944,12 +943,6 @@ export const SuperAdminModuleView: React.FC<SuperAdminModuleViewProps> = ({
 
         {/* Header Action Buttons */}
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <ExportMenu
-            reportTitle={config.title}
-            dataCount={15}
-            currentUserName={currentUser ? `${currentUser.name} (${currentUser.role})` : 'System Automated'}
-          />
-
           {config.enableImport && (
             <button
               type="button"

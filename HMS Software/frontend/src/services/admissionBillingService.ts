@@ -135,7 +135,7 @@ function normalize(raw: Record<string, any>): AdmissionStatement {
     departmentInvoices: (raw.departmentInvoices || []).map((inv: any) => ({
       id: inv.id,
       invoiceNumber: inv.invoiceNumber,
-      departmentName: inv.department?.name || 'Unassigned',
+      departmentName: inv.department?.name || '',
       subtotal: toNumber(inv.subtotal),
       discountTotal: toNumber(inv.discountTotal),
       total: toNumber(inv.total),

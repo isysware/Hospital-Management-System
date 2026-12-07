@@ -259,7 +259,7 @@ function toInvoiceDetail(raw: Record<string, any>): InvoiceDetail {
   const firstLineDoctor = raw.lines?.[0]?.performedBy?.fullName;
   const doctor = raw.doctor?.fullName || raw.appointment?.doctor?.fullName || admissionDoc || firstLineDoctor || '';
   const admissionDept = raw.admissionRecord?.department?.name;
-  const firstLineDept = raw.lines?.[0]?.serviceRate?.departmentName || raw.lines?.[0]?.serviceRate?.category;
+  const firstLineDept = raw.lines?.[0]?.serviceRate?.departmentName || '';
   const department = raw.department?.name || raw.appointment?.department?.name || admissionDept || firstLineDept || '';
 
   return {

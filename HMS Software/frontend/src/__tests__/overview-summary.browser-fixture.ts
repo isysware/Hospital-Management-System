@@ -1,5 +1,5 @@
 import { summaryFixture } from './overview-summary.fixture';
-import { thermalSalesSummaryHtml, printThermalSalesSummary, salesSummaryRows } from '../services/overviewSalesSummaryService';
+import { thermalSalesSummaryHtml, printThermalSalesSummary, salesSummaryRows, fitThermalPrintPage } from '../services/overviewSalesSummaryService';
 
 (window as any).runFixture = async () => {
   document.body.innerHTML = '<aside>APPLICATION SIDEBAR</aside><nav>APPLICATION NAVIGATION</nav>';
@@ -16,8 +16,9 @@ import { thermalSalesSummaryHtml, printThermalSalesSummary, salesSummaryRows } f
   document.head.innerHTML = parsed.head.innerHTML;
   document.body.innerHTML = parsed.body.innerHTML;
   await document.fonts.ready;
+  fitThermalPrintPage(document);
   const table = document.querySelector('table')!;
-  if (table.getBoundingClientRect().width > 273) throw new Error('Receipt exceeds 72mm content width');
+  if (table.getBoundingClientRect().width > 281) throw new Error('Receipt exceeds 74mm content width');
   for (const row of document.querySelectorAll('tr')) {
     const cells = row.querySelectorAll('td');
     if (cells.length === 2 && cells[0].getBoundingClientRect().right > cells[1].getBoundingClientRect().left + 0.1) throw new Error('Amount overlap');

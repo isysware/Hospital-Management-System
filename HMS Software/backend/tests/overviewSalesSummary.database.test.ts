@@ -155,6 +155,11 @@ describe.skipIf(!enabled)('Local PostgreSQL overview reconciliation (rollback-on
         const r = await service.getReport({ preset: 'today', encounterType });
         expect(r.breakdown.reduce((s,g) => s + g.netSale, 0)).toBeCloseTo(r.billing.netSale, 2);
         expect(r.collections.byMethod.reduce((s,g) => s + g.amount, 0)).toBeCloseTo(r.collections.netPosted, 2);
+        const selected = await prisma.hospitalInvoice.findMany({ where: { encounterType, status: { not: 'VOID' }, lines: { some: { billingSource: { not: 'PHARMACY' } } }, createdAt: { lte: new Date() } }, select: { id: true }, take: 5 });
+        const cohort = await service.getReport({ preset: 'all', encounterType, invoiceIds: selected.map(row => row.id) });
+        expect(cohort.counts.invoiceCount).toBe(selected.length);
+        expect(cohort.breakdown.reduce((s,g) => s + g.netSale, 0)).toBeCloseTo(cohort.billing.netSale, 2);
+        expect(cohort.collections.byMethod.reduce((s,g) => s + g.amount, 0)).toBeCloseTo(cohort.collections.netPosted, 2);
       }
     } finally { checking = false; }
     expect(operations).toContain('executeRaw'); // SET TRANSACTION READ ONLY

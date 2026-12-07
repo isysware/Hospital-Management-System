@@ -1,241 +1,235 @@
-# HMS Step 1 & 2 - Consolidated Final QA Report
+﻿# HMS Step 3 — export standardization status
 
-Date: 05-Dec-2026
-Scope: OPD / Observation / Emergency Overview Sales Summary, backend financial reconciliation and 80mm Print/PDF.
-Environment: local repository and confirmed PostgreSQL `localhost:5432/chss_hms` only.
+Date: 06-Dec-2026. Local HMS only. **PARTIAL / production NO-GO.** This is the single consolidated Step 3 report. No production access, migration, financial posting change, or patient/financial record write was made.
 
-## 1. Status
+## Counts and scope
 
-**Local targeted QA passed; implementation-related defects corrected. Production approval remains CONDITIONAL / NOT READY for unrestricted historical financial reporting.**
+- Source inventory includes **29 direct `window.print()` calls in 24 frontend feature/component files** after the fixes below. These include thermal or document-window calls that require individual classification.
+- `ExportMenu` has two caller sites. The generic Super Admin module caller was removed because that placeholder screen supplied no records. `DataTable` supplies its full locally filtered array and visible columns, except the runtime mock ModulePlaceholder screen where export is disabled.
+- An exact total of all supported export actions across PDF/Print/XLSX/CSV is **not yet verified**. Therefore the number fully document-verified is **0**. Passing builds or a button rendering are not counted as document verification.
 
-- Relevant backend suite: **105/105 tests passed across 9 files**, including 2 real PostgreSQL tests.
-- Frontend summary suite: **5/5 tests passed**.
-- Isolated Chrome iframe-print verification: **passed**.
-- Backend typecheck/build: **passed**.
-- Frontend typecheck/build: **passed again after the final pagination refinement**.
-- Prisma validation: **passed**. Migration status: **73 migrations, local schema up to date**.
-- No production access/deployment, database reset, schema migration, or modification of historical financial records.
-- No Step 3 cleanup or unrelated reporting redesign.
+## Implemented source changes
 
-This report supersedes the earlier audit/implementation claims in this file. In particular, the old statement blaming hospital Shift Management configuration for the five Front Desk test failures was incorrect.
+| Area | Source files | Change |
+| --- | --- | --- |
+| Shared export | `frontend/src/services/tableExportService.ts` | Structured jsPDF/autoTable, XLSX and isolated Print reused; HTML cell escaping, repeated print headers, safe CSV/XLSX strings, UTF-8 BOM, optional contact fields, configured-profile requirement, supported data-URI PDF logo. |
+| Settings | `frontend/src/services/hospitalProfileService.ts` | Exports reject unprimed demo profile; missing hospital name/country from the server no longer inherit the client demo values. |
+| Shared callers | `frontend/src/components/tables/ExportMenu.tsx`, `DataTable.tsx` | Removed fabricated preview, fake hash/page count and full-app Print. Real rows/columns only; DataTable exports visible columns from its filtered, unpaged array. |
+| Unsupported placeholder | `frontend/src/features/shared/ModulePlaceholderView.tsx`, `features/superAdmin/SuperAdminModuleView.tsx` | Disabled or removed export controls with no authorized real dataset. |
+| Hospital Invoices | `frontend/src/features/frontDesk/billing/HospitalInvoicesView.tsx` | PDF/Print/XLSX/CSV use one filtered row mapping, genuine XLSX, numeric money cells, configured HospitalProfile. Existing 80mm Overview actions remain separate. `transactions: true` bypasses the ordinary 200-invoice backend cap. |
+| Appointments | `backend/src/modules/frontdesk/appointments.schemas.ts`, `appointments.service.ts`, `frontend/src/services/frontdeskApiService.ts`, `features/frontDesk/appointments/AppointmentsView.tsx`, generated `backend/api/index.js` | Existing authorized GET endpoint accepts read-only `all=true`; export refetches all matching date/department/doctor/status/search rows while screen list keeps its 100-row cap. CSV/XLSX/Print use the same columns. |
+| Supplier ledger | `frontend/src/features/inventory/SupplierLedgerView.tsx` | Print uses filtered ledger rows and isolated report document; overall supplier outstanding is labeled separately. |
+| This report | `reply.md` | Consolidated current status and pending paths. |
 
-## 2. Verified defects and corrections
+## Action coverage checklist
 
-1. **Hospital midnight conversion:** the previous two-pass resolver returned UTC midnight instead of Karachi midnight. Corrected offset iteration. Local 05-Dec-2026 now starts at `2026-12-04T19:00:00.000Z` and ends at `2026-12-05T18:59:59.999Z`.
-2. **Pharmacy leakage:** previously, a single hospital line made all mixed-invoice receipts eligible; Pharmacy also leaked into outstanding/panel totals. The summary now reuses canonical `allocateInvoiceAmount(..., { excludePharmacy: true })` for receipt, refund, panel and balance allocations. Pharmacy-only invoices are excluded.
-3. **Panel date scope:** realized remittances were cumulative through the end date but presented as a period figure. Now only allocations received inside the selected period contribute to Panel Realized; cumulative allocations are used separately for end-date balances.
-4. **Outstanding:** replaced aggregate total-minus-cash arithmetic with canonical per-invoice `invoiceBalance`, using receipts/remittances through period end. Full refunds, voids, panel patient-share separation and overpayments no longer incorrectly offset unrelated invoices.
-5. **Dynamic grouping:** uses canonical `hospitalServiceDepartment`, including compatible invoice/appointment fallback. Outsourced provider identity is returned. Fully discounted billed groups are retained; unbilled configured departments remain absent.
-6. **Status/date filters:** custom dates are validated, including missing dates, impossible dates and reversed ranges. VOID no longer silently becomes the all-nonvoid cohort. Receipt-derived financial status is applied consistently to the invoice cohort.
-7. **Authorization:** changed only the summary endpoint to existing `authorize('management-reports', 'view')`. General report permission had also admitted Front Desk, Admission and Inventory roles.
-8. **Advances:** unlinked appointment receipts are included once in OPD collections and separately labeled. Once linked to an invoice they are not double counted.
-9. **Print/PDF:** replaced separate presentation mappings with one normalized row model. Removed truncation of department/provider/account names. Added measured wrapping, dynamic 80mm page height and pagination with ordinary rows kept together.
-10. **Filter mismatch protection:** summary actions reject a half-entered custom range, unsupported search/outstanding-only filters, or a selected queue inconsistent with the current Overview, instead of silently printing a different dataset.
+| Portal and existing action | Status |
+| --- | --- |
+| Front Desk Hospital Invoices non-Overview PDF/Print/XLSX/CSV | Implemented; document and financial parity verification PENDING |
+| Front Desk Appointments Print/XLSX/CSV | Implemented with full read path; document, large-data and scope verification PENDING |
+| Inventory Supplier Ledger Print | Implemented; document and ledger reconciliation PENDING |
+| Shared DataTable ExportMenu PDF/Print/XLSX | Implemented for supplied real arrays; caller dataset completeness and document verification PENDING |
+| Generic Super Admin module and shared placeholder exports | Unsupported controls removed/disabled because they lacked real data |
+| OPD/OBS/ER Overview 80mm Print/PDF | Existing specialized path preserved; 7 isolated regression tests passed; live document check PENDING |
+| Individual 80mm receipts and invoice slips | Existing path preserved; live document check PENDING |
+| Super Admin/Admin dashboard, staff, admin users, patients, services, departments, panels, wards/rooms/beds and inventory overview Print | PENDING |
+| Super Admin/Admin financial, cash, payroll and management report PDF/Print/XLSX/CSV | PENDING action-by-action document and reconciliation checks |
+| Front Desk payment requests, admission records, ledger, dashboards and other reports | PENDING |
+| Admission discharge and report exports | PENDING |
+| Inventory stock, purchases, expenses, balance sheet, settlement and other report exports | PENDING |
 
-## 3. Files changed during this QA task
+### Direct Print call sites still requiring classification or correction
 
-Paths below are relative to the project root.
+- Super Admin/Admin: `dashboard/SuperAdminDashboard.tsx`; `superAdmin/servicesRates/SuperAdminServicesRatesView.tsx`, `ServiceExportModal.tsx`; `superAdmin/wardsRoomsBeds/WardsRoomsBedsExportModal.tsx`, `SuperAdminWardsRoomsBedsView.tsx` (3 actions); `superAdmin/hospitalOverview/PrintHospitalProfileModal.tsx`; `superAdmin/patientRegistry/PatientExportModal.tsx`, `PatientDossierModal.tsx`; `superAdmin/departments/SuperAdminDepartmentsView.tsx`, `ExportDepartmentDossierModal.tsx`; `superAdmin/corporatePanels/PanelDiscountsView.tsx`; `superAdmin/inventory/SuperAdminInventoryOverview.tsx`; `superAdmin/staffUsers/SuperAdminStaffUsersView.tsx`, `StaffUserDossierModal.tsx`; `superAdmin/adminUsers/SuperAdminAdminUsersView.tsx`.
+- Front Desk/shared: `dashboard/FrontDeskDashboard.tsx` (2 actions); `frontDesk/paymentRequests/AdmissionPaymentRequestsView.tsx`; `frontDesk/newAdmission/NewAdmissionView.tsx` (document-window fallback); `frontDesk/admissionRecords/AdmissionPatientRecordsView.tsx`, `AdmissionLedgerModal.tsx` (document-window script); `frontDesk/billing/InvoiceDetailModal.tsx` (document-window script); `shared/DischargedPatientsView.tsx` (2 actions).
+- Admission/thermal: `admission/DischargeSlipPrintModal.tsx`; `components/common/ThermalPaymentReceipt.tsx` (2 actions).
 
-### Backend implementation
+## Data, styling and financial verification
 
-- `HMS Software/backend/src/modules/reports/overviewSalesSummary.service.ts`: timezone correction; canonical financial allocation/balances; period-correct panel totals; advances; consistent cohort filters; reconciliation notes; read-only repeatable-read transaction.
-- `HMS Software/backend/src/modules/reports/frontdeskReports.schemas.ts`: summary-only custom-range validation and REFUNDED financial-status filter.
-- `HMS Software/backend/src/modules/reports/reports.routes.ts`: management-only authorization for the summary endpoint.
+- Shared exports use configured HospitalProfile after it loads. Missing name/contact fields are omitted in the updated shared service. URL logos in jsPDF, optional footer/header configuration, and every independent domain export service still need verification or implementation.
+- Standard A4 PDF uses jsPDF Helvetica; browser Print uses system fonts. Urdu glyph embedding and identical PDF/Print font coverage are **PENDING**. No claim of Unicode PDF correctness is made.
+- XLSX is a real workbook for updated paths, with numeric money fields where mapped. CSV uses UTF-8 BOM, quoted worksheet serialization and formula protection. Binary XLSX and downloaded CSV inspection against actual local records is **PENDING**.
+- No financial reconciliation against canonical backend totals, full-filtered export parity check, role-scope test, no-write trace, or long A4 output inspection has been completed for the new paths. These remain blockers.
 
-### Backend tests
+## Tests actually run
 
-- `HMS Software/backend/tests/overviewSalesSummary.test.ts`: new timezone, date-validation, role and actual local HTTP route tests.
-- `HMS Software/backend/tests/overviewSalesSummary.database.test.ts`: new opt-in, local-host-gated PostgreSQL reconciliation tests with rollback-only fixtures, plus existing-ledger read-only checks.
-- `HMS Software/backend/tests/phase4_frontdesk.test.ts`: controlled test clock within the existing mocked shifts; no runtime shift change.
+- HMS frontend `npm run lint`: PASS.
+- HMS frontend `npm run build`: PASS.
+- HMS backend `npm run typecheck` and `npm run build` after appointments API change: PASS.
+- Frontend `npm test`: PASS, including 78 Node tests and existing Chrome browser regression. This browser suite checks app behavior, not the new export documents.
+- 80mm `overview-summary.test.ts`: 7 PASS (earlier Step 3 pass).
+- Prior full backend suite: 604 passed, 32 failed, 29 skipped before this batch; it was not rerun or resolved here.
 
-### Frontend
+**Production readiness: NO-GO.** No Step 3 action has completed the required live document-level, financial and permission verification. Remaining portal paths must be corrected and verified before completion.
 
-- `HMS Software/frontend/src/services/overviewSalesSummaryService.ts`: shared receipt rows, normalized additional figures, wrapped 80mm HTML/PDF, standalone PDF generation for tests, isolated iframe print.
-- `HMS Software/frontend/src/features/frontDesk/billing/HospitalInvoicesView.tsx`: summary-only guardrails for unsupported/mismatched filters.
-- `HMS Software/frontend/src/__tests__/overview-summary.fixture.ts`: synthetic receipt datasets.
-- `HMS Software/frontend/src/__tests__/overview-summary.test.ts`: amount parity/multiplicity, 80mm page bounds, empty/long datasets, escaping and Overview integration checks.
-- `HMS Software/frontend/src/__tests__/overview-summary.browser-fixture.ts`: isolated iframe print and browser layout assertions.
-- `HMS Software/frontend/src/__tests__/run-overview-summary-browser.mjs`: local headless Chrome harness, with external connections blocked.
+## OPD / OBS / ER 80mm Sales Summary correction (06-Dec-2026)
 
-### Generated / documentation
+**Scope:** Existing Super Admin/Admin OPD, Observation and Emergency Overview summary only. Existing HMS-wide Step 3 export paths remain separate. No posting or historical business records were changed.
 
-- `HMS Software/backend/api/index.js` and `backend/tsconfig.tsbuildinfo`: regenerated by the existing backend build.
-- Frontend `dist`: regenerated by the existing build.
-- `HMS Software/frontend/tmp/pdfs/`: local QA PDF/HTML/PNG evidence, not additional reports.
-- `reply.md`: this single consolidated report.
+### Root causes and corrections
 
-Existing unrelated working-tree changes were preserved. No patient-weight field or table column was changed in this QA task; the preceding removal of the extra Weight table column remains intact.
+- `frontend/src/services/overviewSalesSummaryService.ts` previously printed backend reconciliation warnings, a long accounting-method paragraph, unallocated advance detail and zero-value rows directly on the thermal slip. The normalized Print/PDF row model is now a compact hospital/title/date header, counts, dynamically billed departments, key financial amounts, and nonzero payment/panel details. Backend `reconciliation.warnings` remain in the read-side response. A nonzero line-net reconciliation difference blocks Print/PDF with an actionable toast in `HospitalInvoicesView.tsx`.
+- The Overview date filter previously used each transaction row's posting timestamp, while billed sales were grouped by invoice creation date. For the six Overview instances, the visible cohort now filters by the hospital-local invoice creation date. The summary sends unique IDs from the full filtered invoice array to a new management-authorized, read-only POST `/reports/overview-sales-summary/cohort` route. This supports search, status, payer and outstanding-only selections without silently dropping them. Backend encounter/date rules and management authorization still apply; payer/status/search/outstanding selections are carried by the exact displayed invoice-ID cohort. Associated receipt/refund/remittance activity is limited to the selected invoices and selected posting period, with outstanding as of its end. Unlinked appointment advances are excluded from this invoice-cohort mode. The old GET endpoint is preserved for other callers/tests.
+- Before the summary request, the invoice list refetches. If its data changed, the export blocks and asks the user to review the refreshed Overview. The selected IDs are de-duplicated, and an oversized selection blocks rather than truncates. Today and inclusive custom ranges continue to use the configured hospital timezone.
+- Backend `HospitalProfile` supplies optional hospital name/logo, configured currency and a recognized configured footer text (`footerText`, `text` or `message`) when present. The presentation omits a missing name or unsupported logo instead of inventing values. Browser Print uses the existing Payment Receipt font stack, 74mm content width, compact spacing and dashed section rules. PDF and Print use the same rows and amounts. The browser print page height is measured after font layout, preventing an extra blank page.
 
-## 4. Accounting rules actually verified
+### Changed files for this focused correction
 
-Endpoint: `GET /api/v1/reports/overview-sales-summary`.
+- Backend: `src/modules/reports/overviewSalesSummary.service.ts`, `frontdeskReports.schemas.ts`, `reports.routes.ts`, `dashboard.controller.ts`, `tests/overviewSalesSummary.test.ts`, `tests/overviewSalesSummary.database.test.ts`, generated `api/index.js`.
+- Frontend: `src/features/frontDesk/billing/HospitalInvoicesView.tsx`, `src/services/overviewSalesSummaryService.ts`, `src/__tests__/overview-summary.fixture.ts`, `overview-summary.test.ts`, `overview-summary.browser-fixture.ts`, `run-overview-summary-browser.mjs`.
+- Evidence: `frontend/tmp/pdfs/thermal-summary-compact-pdf.pdf`, `thermal-summary-compact-print.pdf`, `thermal-summary-compact-print.png` (isolated synthetic test fixture only; no patient data).
 
-- Supported encounter types: OPD, OBSERVATION, EMERGENCY; legacy appointment invoices with null encounter type also map to OPD.
-- Hospital identity/timezone: `HospitalProfile`, default timezone `Asia/Karachi`.
-- Gross billed = sum of relevant non-Pharmacy `InvoiceLineItem.lineGross` on non-VOID invoices created in the billing period.
-- Discounts = sum of corresponding `discountAmount`.
-- Net billed = sum of corresponding `lineNet`.
-- Refunds = absolute negative hospital-attributed receipt amounts posted in the period.
-- Net patient collections = valid signed hospital-attributed receipts posted in the period, plus eligible uninvoiced OPD booking advances.
-- Positive reversed receipts are ignored; negative refund receipts remain counted according to the existing canonical rules.
-- Payment methods are generated from actual receipt methods. Named accounts are subordinate detail, explicitly labeled as already included in method totals.
-- Panel receivables billed = hospital-attributed panel receivable on invoices created in the period.
-- Panel realized = hospital-attributed remittance allocations received in the period, independently of invoice creation date.
-- Outstanding = sum of canonical per-invoice patient and panel due using receipts/remittances through the selected end date. Panel outstanding is also separately returned.
-- Monetary aggregation/allocation uses Prisma Decimal and canonical cent rounding; conversion to JSON numbers occurs only at the response boundary.
-- Collections are not forced to equal billed sales. Refunds are not arbitrarily deducted from department billing groups.
+### Verification actually completed
 
-### Identity and grouping
+- Backend overview route/range/authorization tests: 15 passed. POST cohort validation and management-role gate included.
+- Local PostgreSQL **read-only** test: OPD/OBS/ER canonical department and method sums reconciled; selected-ID cohort invoice counts matched existing selected non-VOID hospital invoices (local eligible counts: OPD 2, OBS 3, ER 0 at verification time); invoice/receipt/shift/remittance record counts unchanged. The rollback-fixture test was intentionally skipped.
+- Thermal frontend tests: 9 passed, including zero departments, long 80-department pagination, matching Print/PDF amounts, concise zero suppression, escaping and date-key behavior.
+- Chrome isolated print test: passed (app sidebar/navigation excluded; rows/amounts matched; 74mm content width about 279.7px; one-page print PDF assertion). Generated browser PDF and jsPDF fixture PDF each had one page at 80mm width after the page-height fix. Visual screenshot reviewed.
+- Existing backend thermal receipt tests: 6 passed. Backend/frontend typechecks and builds passed.
 
-- Invoice count means non-void hospital invoices created in the billing period, not receipt rows and not deduplicated encounters.
-- Unique patient count means distinct stored panel/self-pay identities. Multiple invoices linked to the same identity count once.
-- Separate self-pay records for the same human are not heuristically merged; this limitation is exposed in reconciliation notes.
-- Service department takes priority. Canonical fallback avoids assigning an internal service to an incompatible outsourced header.
-- Each line contributes to exactly one department; provider name is descriptive metadata, not a second financial total.
-- No hardcoded department/service/payment-account categories are introduced.
+### Limits and readiness
 
-### Pharmacy exclusion
+The local database test was a read-only selection and did not exercise an authenticated browser session with all combinations of search, status, payer and outstanding-only filters. The PDF uses jsPDF Courier while browser Print uses the Payment Receipt font stack; exact glyph-by-glyph font parity, especially Urdu PDF embedding, is not certified. The jsPDF binary was checked for 80mm page bounds, content commands and one-page output, but Chrome PDF-viewer screenshot was blank, so a direct visual review of that PDF remains pending. The local profile had no configured footer; an isolated fixture verified optional footer parity in Print/PDF. The optional configured logo was absent from the visual fixture. Historical as-of reconstruction limits remain in backend warnings and are intentionally absent from the thermal slip. **Do not treat this as unconditional production financial sign-off.**
 
-- Pure Pharmacy invoices, receipts and refunds are excluded.
-- Mixed-invoice hospital shares use the existing cent-rounded allocation, retaining Pharmacy's share outside hospital totals.
-- Panel allocations and outstanding use the same stream exclusion.
-- No Pharmacy ERP revenue, cash ledger, bridge settlement or Admission/IPD reporting table is queried by this summary.
-- Mixed invoice refunds have no service-line attribution. Their hospital share is a canonical allocation, not proof of which service was refunded; a warning is returned and printed.
+## OPD / OBSV / ER verification-only pass (06-Dec-2026)
 
-## 5. Real PostgreSQL reconciliation results
+No application or financial business logic was changed in this pass. Tests ran against the local PostgreSQL database only; the rollback fixture was transaction-scoped and the existing-ledger check enforced a read-only transaction.
 
-The test constructs canonical invoice lines, signed receipts and panel remittance allocations inside one transaction. All fixtures are scoped to newly created IDs; existing business records are not updated. The transaction is deliberately rolled back and absence of fixture invoices/users is verified afterward.
+### Database-backed expected vs returned results
 
-For each of OPD, OBSERVATION and EMERGENCY, the controlled dataset reconciled to:
+The rollback fixture ran the same matrix separately for `OPD`, `OBSERVATION` (OBSV) and `EMERGENCY` (ER). Each encounter type returned the same expected canonical values:
 
-| Figure | Expected | Actual |
-|---|---:|---:|
-| Gross billed | 465.00 | 465.00 |
-| Discounts | 55.00 | 55.00 |
-| Net billed | 410.00 | 410.00 |
-| Net patient collections | 220.00 | 220.00 |
-| Refunds posted | 120.00 | 120.00 |
-| Cash, net | 170.00 | 170.00 |
-| Online, net | 50.00 | 50.00 |
-| Panel realized in period | 20.00 | 20.00 |
-| Panel outstanding at end | 30.00 | 30.00 |
-| Total outstanding at end | 260.00 | 260.00 |
-| Billed invoice count | 4 | 4 |
-| Unique stored patient identities | 1 | 1 |
+| Check | Expected | Returned | Result |
+|---|---:|---:|---|
+| Selected 2040-06-02 invoice count | 4 | 4 | PASS |
+| Selected gross billed | 465.00 | 465.00 | PASS |
+| Selected discounts | 55.00 | 55.00 | PASS |
+| Selected net billed | 410.00 | 410.00 | PASS |
+| Selected net posted collections | 220.00 | 220.00 | PASS |
+| Selected refunds | 120.00 | 120.00 | PASS |
+| Selected outstanding | 190.00 | 190.00 | PASS |
+| Selected panel billed | 0.00 | 0.00 | PASS |
+| Selected panel realized | 20.00 | 20.00 | PASS |
+| Line department net sum minus report net | 0.00 | 0.00 | PASS |
+| Cash method | 170.00 | 170.00 | PASS |
+| Online method | 50.00 | 50.00 | PASS |
+| Overall outstanding | 260.00 | 260.00 | PASS |
+| Overall panel outstanding | 30.00 | 30.00 | PASS |
 
-Also passed:
+The fixture also passed void invoices, reversed/negative receipts, cross-day collections and refunds, panel remittances, mixed Pharmacy/Hospital lines (Pharmacy excluded), empty periods, multiple invoices for one patient, dynamically linked outsourced departments/providers, partial payments, and cents-level amounts. OPD, OBSV and ER each completed the same assertions. All fixture rows were rolled back.
 
-- Partial/unpaid invoice; split Cash/Online with named wallet.
-- Positive reversed payment exclusion.
-- Partial refund; full refund; void invoice/refund.
-- Mixed hospital/Pharmacy invoice and Pharmacy-only invoice/refund.
-- Two separately configured outsourced departments/providers; unbilled department omitted.
-- Fully discounted service line.
-- Cross-day collection from an earlier invoice.
-- Next-day refund and next-day panel remittance excluded from the current day and included on the next day.
-- Exact Karachi midnight boundary; Today equals the equivalent custom range.
-- PANEL-only and VOID-only cohorts; empty range.
-- Uninvoiced advance of 35 raises collections from 220 to 255; linking it to an invoice preserves 255 and reduces uninvoiced advances to zero.
-- Decimal-cent receipts of 0.01 and 0.02 reconcile exactly to 0.03.
-- Existing local OPD/OBS/ER reports were also executed without fixture scoping; department/method totals reconcile to their respective report totals.
+### Filter and security matrix
 
-These are real database-backed canonical ledger fixtures, not a claim that every production registration/payment workflow was exercised end-to-end.
+| Filter / condition | OPD | OBSV | ER | Result |
+|---|---:|---:|---:|---|
+| Today in hospital timezone | PASS | PASS | PASS | Exact local-day cohort |
+| Custom single-day range | PASS | PASS | PASS | Inclusive date bounds |
+| Cross-day posting activity | PASS | PASS | PASS | Posting date/as-of rules preserved |
+| Status = VOID | PASS | PASS | PASS | Billing excluded; refund behavior retained |
+| Payer = PANEL | PASS | PASS | PASS | Patient collections and outstanding isolated |
+| Empty period | PASS | PASS | PASS | Zero records and zero outstanding |
+| Pharmacy exclusion | PASS | PASS | PASS | Pharmacy lines omitted from hospital breakdown |
+| Multiple invoices per patient | PASS | PASS | PASS | Invoice count and distinct patient count separate |
+| Outsourced department | PASS | PASS | PASS | Dynamic department/provider label and amount |
+| Admin/Super Admin authorization | PASS | PASS | PASS | Route/schema tests passed |
+| Other role / missing user denial | PASS | PASS | PASS | 403/authorization denial tests passed |
 
-## 6. Five Front Desk failures: verified cause and resolution
+### PDF and browser Print verification
 
-Baseline rerun: `phase4_frontdesk.test.ts` had **21 passed / 5 failed**; queue-token tests had **9 passed**.
+- Frontend thermal document tests: **9/9 passed**. PDF and Print use the same normalized rows, labels and amounts; zero-value detail suppression, long dynamic department wrapping, one-page bounds and configured footer parity passed.
+- Local Chrome isolated browser check: **PASS**. Print was routed through an isolated document, application UI was absent, values matched, content width measured about 279.7px (74mm usable content on 80mm paper), and the browser PDF remained one page.
+- The browser document check uses the normalized thermal fixture rather than an authenticated live portal session. Direct authenticated UI triggering for all OPD, OBSV and ER filter combinations was not completed. Exact Urdu glyph parity in jsPDF remains uncertified.
 
-All five failed with: no applicable active master shift at approximately 19:15 Asia/Karachi.
+### Tests and readiness
 
-The test file mocks Prisma and defines only:
-- Morning 08:00-16:25.
-- Evening 16:25-19:00.
+- Backend overview route/range/security tests: **15 passed**.
+- Local PostgreSQL rollback/read-only tests: **2 passed**.
+- Combined backend targeted result: **17/17 passed**.
+- Frontend thermal tests: **9/9 passed**.
+- Backend `npm run typecheck`: **PASS**.
+- Frontend `npm run lint`: **PASS**.
 
-It nevertheless used the real current clock. Therefore its results depended on the time the tests were run. This did **not** establish a problem with the hospital's real Shift Management records.
+No patient, invoice, payment, refund, shift, pharmacy or ledger records remained changed; generated test artifacts were restored after verification. **Production readiness: NO-GO for unconditional release.** Financial reconciliation and read-only safety passed, but authenticated browser verification for every live filter combination, direct visual inspection of the jsPDF PDF, and certified Urdu/font parity remain blockers.
 
-Fix: fake only Date inside the test lifecycle, pin to `2026-12-05T05:00:00Z` (10:00 Karachi), and restore real timers after each test.
+**Current handoff status:** Work was stopped at the user's request. The final backend and frontend builds both exited successfully (code 0); the frontend build reported existing bundle-size/dynamic-import warnings. The generated TypeScript build cache was restored, leaving the source changes, this report and three synthetic document-evidence files in the working tree. No deployment was performed. Authenticated browser filter-combination checks, direct jsPDF visual inspection and Urdu/font parity remain pending; Step 3 system-wide export completion also remains pending.
 
-Final result: **26/26 Front Desk tests passed**, **9/9 token tests passed**. Actual master shifts, token counters and runtime shift rules were untouched.
+## Super Admin management PDF/Print targeted pass
 
-## 7. Print/PDF and access verification
+- **Changed pages:** Hospital Services & Rates and Hospital Departments. Their direct toolbar and export-modal PDF/Print actions now pass the complete filtered in-memory list (before table pagination) into one A4 landscape report model per page. The old direct `window.print()` calls on those actions are removed. Columns and filter labels are shared by each page's PDF and isolated Print output.
+- **Changed source:** `frontend/src/services/superAdminManagementDocumentService.ts` (new), `frontend/src/services/tableExportService.ts` (management-only A4 header option), `frontend/src/features/superAdmin/servicesRates/SuperAdminServicesRatesView.tsx`, `ServiceExportModal.tsx`, `frontend/src/features/superAdmin/departments/SuperAdminDepartmentsView.tsx`, `ExportDepartmentDossierModal.tsx`. Only configured HospitalProfile identity is used in the new output; missing optional values are omitted. The PDF header includes the configured address. Existing thermal receipts and backend/business logic were untouched.
+- **Verification:** Frontend `npm run lint` and `npm run build` both passed after the final header adjustment (the build retained its existing bundle/dynamic-import warnings). Source inspection confirms these two pages' Print actions use isolated report windows, repeated print table headers, and filtered arrays rather than visible page slices. An isolated Chrome browser fixture attempt produced PDFs, but its report-only DOM assertion failed, so those files are **not accepted as verified previews**. Browser PDF/Print preview against an authenticated Super Admin session, visual pagination and live record parity remain **PENDING**. Other Super Admin management `window.print()` callers (staff, wards/rooms/beds, panels, admin users, inventory, patient/profile dossiers) are **PENDING** in this targeted pass. This pass is **not production-ready** and does not close the wider Step 3 export inventory.
 
-- Print and PDF consume `salesSummaryRows` from the same normalized response.
-- Tests compare every formatted amount and its occurrence count in HTML and PDF, not merely the presence of one matching total.
-- Empty, normal and 80-department stress datasets passed.
-- PDF width: **80mm**. Long dataset: **6 pages**, each at most **280mm** high.
-- PDF text-position bounds were checked across every page.
-- Department/provider/account labels wrap instead of being truncated. Ordinary rows stay together across PDF pages.
-- Chrome iframe test verified print invocation, matching monetary values, absence of application sidebar/navigation, and **272.125px** content width (approximately 72mm inside 80mm paper).
-- Downloaded PDF and Chrome-generated print PDF were rendered using Poppler and visually inspected. No clipping/amount overlap was found in the inspected normal receipt; the long fixture was also rendered for pagination inspection.
-- Source inspection found exactly three `overviewEncounterType` instances, all in `SuperAdminModuleView`. `App.tsx` shares this module only between Admin and Super Admin portals.
-- Ordinary Front Desk instances do not enable the special summary prop.
-- Actual local HTTP endpoint tests: unauthenticated 401; Front Desk/Admission/Inventory/Pharmacy Super Admin 403; Admin and Super Admin 200; invalid custom range 400.
-- Table pagination is not sent to the report API; report queries are not limited to the displayed 15 rows.
-- Hospital-wide management scope is retained; no new organization/department access model is introduced.
+### Thermal print size follow-up
 
-Physical printer drivers and Firefox/Edge print behavior have not been certified. Chrome automation is not a physical-printer test.
+At the user's request, the sales summary browser Print page now matches the existing HMS Payment Receipt paper geometry: 80mm paper, zero page margin, and a centered 76mm body with 1mm side padding (74mm usable content). The measured print page height remains dynamic. The PDF remains 80mm wide. The nine focused summary tests passed again; the Chrome iframe print check passed with application UI excluded, matching values, approximately 279.7px usable width, and a one-page browser PDF. Fresh synthetic PDF/PNG evidence was copied to the three `thermal-summary-compact-*` files above. This follow-up changes only the summary print layout; the Payment Receipt component is unchanged.
 
-## 8. Executed commands and results
+## PICU department mapping read-only audit (06-Dec-2026)
 
-From `HMS Software/backend`:
+### Verified root cause
 
-```powershell
-$env:HMS_LOCAL_REPORT_QA='1'
-npx.cmd vitest run tests/overviewSalesSummary.test.ts tests/overviewSalesSummary.database.test.ts tests/phase4_frontdesk.test.ts tests/queueTokenSystem.test.ts tests/departmentPayables.test.ts tests/collectionReportRefund.test.ts tests/frontdeskBillingRefund.test.ts tests/financialIsolation.test.ts tests/refundAuthoritativeCalculation.test.ts
-npm.cmd run typecheck
-npm.cmd run build
-npx.cmd prisma validate
-npx.cmd prisma migrate status
+`PICU` is hardcoded in the Hospital Invoices table UI at `frontend/src/features/frontDesk/billing/HospitalInvoicesView.tsx:885`:
+
+```tsx
+{inv.departmentName || 'PICU'}
 ```
 
-Results: **105/105 passed**, typecheck/build passed, Prisma valid, 73 migrations up to date. No migrations were executed.
+The fallback is shown whenever the API supplies an empty department name. It is not read from a department record and is not a valid fallback under the hospital data rules.
 
-Per-file test totals: overview unit/HTTP 14; overview database 2; Front Desk 26; queue 9; department payables 16; collection-refund 3; Front Desk billing-refund 5; financial isolation 19; authoritative refund 11.
+### Frontend → API → Prisma trace
 
-From `HMS Software/frontend`:
+- The table receives `InvoiceSummary` from `fetchInvoicesOptions()` in `frontend/src/services/invoiceService.ts`.
+- `toInvoiceSummary()` maps only `raw.department?.name` to `departmentName`; a null API relation becomes `''`.
+- `GET /invoices` is handled by `backend/src/modules/frontdesk/invoices.service.ts:listInvoices()`. Its list projection includes `department: { id, name, code }`, but list line rows only include `lineNet` and `quantity`, so the invoice table does not receive line-level service departments.
+- Prisma `HospitalInvoice.departmentId` is nullable and related to `Department`. `InvoiceLineItem.serviceRate.departmentId` is separately nullable and related to `Department`; they are not interchangeable.
+- Detail/receipt endpoints include the invoice department, appointment/admission department, and service-rate departments. The list table currently displays only the invoice-header department and then applies the hardcoded PICU fallback.
 
-```powershell
-npx.cmd tsx --test src/__tests__/overview-summary.test.ts
-node src/__tests__/run-overview-summary-browser.mjs
-npm.cmd run lint
-npm.cmd run build
-```
+### Actual local database values
 
-Results: **5/5 summary tests passed**, isolated Chrome checks passed. Final typecheck and production build both passed after the last pagination refinement.
+The read-only local Prisma query returned exactly one department: `Pharmacy` (`DEP-0001`, active). There is no persisted `PICU` department in the current local database.
 
-Other checks:
-- `git diff --check`: passed (line-ending advisories only).
-- Poppler `pdfinfo` / `pdftoppm`: generated and inspected local PDF evidence.
-- Initial sandbox Node execution failed with `uv_os_get_passwd ENOMEM`; isolated browser execution also timed out at `Runtime.enable`. Approved outside-sandbox reruns passed. These were tooling failures, not hidden test passes.
-- Non-blocking build warnings: large Vite bundle; dynamic API-client import also exists as static imports elsewhere.
-- Poppler reported a missing Symbol display font for jsPDF's unused default font set; rendered receipt text remained legible.
-- No claim is made that the entire repository-wide test suite was run.
+The current OPD/OBSERVATION records have `HospitalInvoice.departmentId = null`. Their default service lines also have `ServiceRate.departmentId = null`:
 
-## 9. Read-only safety and database impact
+- OPD service `SRV-0001` / `OPD`: default encounter service, department null.
+- OBS service `SRV-0002` / `OBS`: default encounter service, department null.
+- ER service `SRV-0003` / `ER`: default encounter service, department null (no current ER invoice was present in the inspected sample).
 
-- Public report generation runs inside a PostgreSQL **REPEATABLE READ, READ ONLY** transaction.
-- Injected fixture readers expose only required read methods and fail on attempted mutations.
-- Existing-ledger verification also monitored Prisma model operations; no business-record write was observed.
-- Invoice, receipt, shift and panel-remittance counts were identical before and after existing-ledger reports.
-- Test inserts/fixture-only updates occur only in the opt-in rollback transaction. No cleanup deletion of historical records is used.
-- Database test execution refuses a non-loopback host or a database other than `chss_hms`.
-- No Prisma/schema changes or migrations were required.
-- No VPS connection, production deployment or restart of the user's running local application was performed in this QA task. Build success does not imply an already-running process has loaded the rebuilt code.
+The local API projection therefore returns `department: null` for these invoices, and the frontend converts that to an empty string. The visible `PICU` value is produced only by the UI fallback.
 
-## 10. Remaining limitations and production readiness
+Three historical mixed invoices also contain an actual persisted inconsistency: `Lab test` lines marked `OUTSOURCED_SERVICE` point through `ServiceRate.departmentId` to the `Pharmacy` department. This is database data, not the PICU fallback. It affects the mixed-line department allocation and requires a separate controlled data correction decision; this audit did not modify it.
 
-**Do not treat this as unconditional production financial sign-off.**
+### Default mapping and service design
 
-1. **Historical as-of reconstruction:** payment/remittance dates are respected, but invoices/lines and positive-reversal flags are mutable current snapshots. A later void, service edit or reversal cannot be accurately reconstructed for a prior end date from this summary alone. This limitation is returned and printed. Strict historical accounting certification remains blocked pending a separately approved historical-ledger policy/implementation.
-2. **Mixed Pharmacy refund attribution:** canonical weighted allocation excludes the Pharmacy share, but receipts do not identify refunded service lines. Finance must approve this allocation policy; do not describe it as exact service-level attribution.
-3. **Legacy line/total mismatches:** returned as reconciliation warnings; historical amounts are not silently repaired or redistributed.
-4. **Patient counting:** separate self-pay identities cannot be proven to represent separate people. Counts are explicitly labeled as patient identities.
-5. **Scale:** existing local data and fixtures were tested; production-volume performance was not benchmarked. The report reads historical invoices through the period end and their receipt/remittance history.
-6. **Physical output:** check actual 80mm paper, margins, driver settings and supported browsers before rollout.
-7. **Deployment:** separately review and approve backend/frontend release, environment timezone, database permissions for read-only transactions and rollback plan. Restart/reload the intended local application for manual acceptance if it is still running an older build.
+Backend `serviceClassification.ts` explicitly treats OPD/OBSERVATION/EMERGENCY defaults as department-less core encounter services. `setup.service.ts:updateServiceRate()` rejects assigning a department to those defaults. `invoices.service.ts:createEncounter()` stores the submitted `body.departmentId` or null; adding a later service line may set the invoice header from that service's department only when the header is still null. `WalkInIntakeView.tsx` can select a real doctor/service department when one exists, but no code assigns the literal PICU. The only exact PICU occurrence relevant to this screen is the UI fallback; other PICU strings are ward-type/template/dashboard content.
 
-No unresolved targeted-test failure remains. Production VPS remains untouched.
+### Impact on reports and documents
 
-### Final frontend rerun
+- **Hospital Invoices table:** displays false `PICU` for every invoice whose header department is empty.
+- **Services & Rates:** blank OPD/OBS/ER Department cells are consistent with the persisted core-service rule, not evidence of a PICU mapping.
+- **Departments page:** showing only Pharmacy reflects the actual local department table, not a stale UI-only list in this trace.
+- **OPD/OBS/ER Sales Summary:** does not use the PICU UI fallback. Core lines with no invoice/service department are grouped as `Unclassified / legacy`; mixed outsourced lines currently linked to Pharmacy are grouped under Pharmacy. Pharmacy exclusion only removes lines whose `billingSource` is `PHARMACY`, so the incorrectly classified outsourced Lab rows can affect department breakdowns and allocated collections.
+- **Receipts and backend reports:** use persisted invoice/service/appointment/admission relations and do not contain the PICU literal. Any invoice-list export that reuses the UI's displayed department value can inherit the same false label; line-aware reports can instead expose the persisted Pharmacy inconsistency.
 
-Completed successfully: `npm.cmd run lint` (`tsc --noEmit`) and `npm.cmd run build` passed. Vite transformed 2913 modules and completed the final build in 22.60 seconds. Only the non-blocking bundle/import warnings listed above remain. All six pages of the final long PDF were rendered and visually inspected after the row-pagination fix; labels and amounts remain within page bounds.
+### Minimal safe correction recommendation (not implemented)
+
+Remove the `|| 'PICU'` display fallback and render an empty value when no department is assigned. Keep invoice-header department and billed service departments separate in detail/report views, with an explicit `Unassigned`/blank label only where the report contract allows it. Do not backfill historical department IDs automatically. Separately review the three persisted `OUTSOURCED_SERVICE → Pharmacy` service-rate links with an authorized data owner before any correction. No code, database, migration, or production changes were made during this audit.
+
+## Hardcoded department fallback fix (06-Dec-2026)
+
+Implemented the minimal local correction requested. `HospitalInvoicesView.tsx` now renders `inv.departmentName || ''`; the literal `PICU` fallback is gone. Related invoice/detail and billing mappings now preserve actual API department names and return an empty string when the relation is null: `invoiceService.ts`, `InvoiceDetailModal.tsx`, `panelBillingService.ts`, `admissionBillingService.ts`, and `admissionService.ts`. Front Desk report rows in `backend/src/modules/reports/frontdeskReports.service.ts` no longer substitute `Hospital Department`; null department relations export as blank. OPD/OBS/ER core service null department behavior and all assignment/financial logic remain unchanged. The historical outsourced Lab → Pharmacy links were not modified.
+
+Verification: exact `PICU` search in affected invoice/billing mappings returned no runtime fallback; backend `npm run typecheck`, frontend `npm run lint`, and frontend `npm run build` passed. The build retained existing bundle-size/dynamic-import warnings. No database records, migrations, production systems, receipts, tokens or posting logic were changed.
+
+## Compact OPD/OBS/ER thermal sales summary follow-up (06-Dec-2026)
+
+- **Files changed:** `HMS Software/frontend/src/services/overviewSalesSummaryService.ts`, `HMS Software/backend/src/modules/reports/overviewSalesSummary.service.ts`, and `HMS Software/frontend/src/__tests__/overview-summary.test.ts`.
+- **Layout:** The normalized 80mm Print/PDF model now uses one-line `Period`, `Encounters`, `Patients`, `Gross Billed`, `Discounts`, `Net Billed`, `Refunds`, `Net Collections`, and `Outstanding` labels. Verbose `(posted)` / `(as of end)` wording and the empty-state `No billed services` line were removed. Existing receipt-compatible monospace styling, aligned amounts, dynamic height and 80mm width remain shared by browser Print and PDF.
+- **Departments:** Only rows with a real `departmentId` and database/API department name are rendered under the compact `DEPARTMENTS` heading. Department-less OPD/OBS/ER core services now show no fabricated/legacy department row; financial rows begin directly with `Gross Billed`. No hospital branding or business values were hardcoded, and no financial posting logic or records were changed.
+- **Verification:** Focused thermal tests **9/9 passed** (0, 2 and 80 department cases, Print/PDF parity, escaping and zero suppression). Chrome browser check passed: isolated iframe print, application UI excluded, values matched, usable width ~279.7px. Frontend `npm run lint` and `npm run build` passed; backend `npx tsc --noEmit` passed. Build output retained only existing bundle-size/dynamic-import warnings. Live authenticated OPD/OBS/ER preview against every filter combination remains outside this local fixture verification.
+
+### PDF separator parity follow-up
+
+The 80mm jsPDF renderer now draws the same dashed section separators used by browser Print (`DEPARTMENTS`, `Net Billed`, `Net Collections`, and `PAYMENTS` headings), with matching compact courier hierarchy for hospital/title/section rows. The normalized rows and amounts remain unchanged, so OPD, OBS and ER PDF/Print values stay identical. Thermal parity tests remained **9/9 passed** and frontend TypeScript lint passed. No records or financial posting logic were changed.
+
+### Hospital-name overflow correction
+
+Long configured hospital names are now measured using their actual 13pt PDF header font, wrapped to the 72mm content area, and centered line-by-line. Report titles use the same bounded centered treatment, preventing branding text from extending outside the 80mm paper. Focused thermal tests and frontend typecheck passed again.

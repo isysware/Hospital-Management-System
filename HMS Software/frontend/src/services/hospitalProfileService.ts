@@ -26,6 +26,8 @@ function toHospitalProfile(raw: Record<string, unknown>): HospitalProfile {
   return {
     ...DEFAULT_HOSPITAL_PROFILE,
     ...raw,
+    name: typeof raw.name === 'string' ? raw.name : '',
+    country: typeof raw.country === 'string' ? raw.country : '',
     id: String(raw.id ?? DEFAULT_HOSPITAL_PROFILE.id),
     logo: (raw.logo as string | null) ?? null,
     workingHours:
@@ -41,6 +43,7 @@ function toHospitalProfile(raw: Record<string, unknown>): HospitalProfile {
 
 // In-memory cache fallback for legacy/print utilities that cannot await
 let cachedProfile: HospitalProfile = DEFAULT_HOSPITAL_PROFILE;
+let hasLoadedConfiguredProfile = false;
 
 type ProfileListener = (profile: HospitalProfile) => void;
 const listeners = new Set<ProfileListener>();
@@ -70,6 +73,7 @@ async function fetchHospitalProfileFn(signal?: AbortSignal): Promise<HospitalPro
   const res = await apiClient.get<{ data: Record<string, unknown> }>('/setup/hospital-profile', { signal });
   const profile = toHospitalProfile(res.data.data);
   cachedProfile = profile;
+  hasLoadedConfiguredProfile = true;
   notifyProfileSubscribers(profile);
   return profile;
 }
@@ -154,6 +158,14 @@ export function getHospitalProfile(): HospitalProfile {
   return fromQuery || cachedProfile;
 }
 
+/** Exports must not silently print the client-side demonstration profile. */
+export function getConfiguredHospitalProfile(): HospitalProfile {
+  const fromQuery = queryClient.getQueryData<HospitalProfile>(queryKeys.hospitalProfile());
+  if (fromQuery) return fromQuery;
+  if (hasLoadedConfiguredProfile) return cachedProfile;
+  throw new Error('Hospital settings have not been loaded for this export.');
+}
+
 /**
  * Helper to format hospital physical address from profile.
  * Returns 'Not configured' if empty.
@@ -184,4 +196,5 @@ export function getProfileFieldValue(val?: string | null): string {
 // Synchronous print/legacy readers must never retain a previous session.
 onSessionReset(() => {
   cachedProfile = DEFAULT_HOSPITAL_PROFILE;
+  hasLoadedConfiguredProfile = false;
 });

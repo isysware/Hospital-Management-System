@@ -40,6 +40,12 @@ router.get(
   validate({ query: fds.overviewSalesSummaryQuerySchema }),
   asyncHandler(dashboardController.getOverviewSalesSummary),
 );
+router.post(
+  '/overview-sales-summary/cohort',
+  viewManagement,
+  validate({ body: fds.overviewSalesSummaryCohortSchema }),
+  asyncHandler(dashboardController.getOverviewSalesSummary),
+);
 
 // ── Front Desk / Billing Reports (Reporting Guide v7.5 §3–4) ──────────────
 router.get('/frontdesk/encounters', view, validate({ query: fds.encounterRegisterQuerySchema }), asyncHandler(fd.encounterRegister));

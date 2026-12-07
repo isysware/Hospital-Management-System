@@ -1,7 +1,7 @@
 import type { OverviewSalesSummary } from '../services/overviewSalesSummaryService';
 export function summaryFixture(count = 2): OverviewSalesSummary {
   const data: OverviewSalesSummary = {
-    hospitalName: 'CH Sharif & Saeed Hospital', reportTitle: 'OPD SALES SUMMARY',
+    hospitalName: 'CH Sharif & Saeed Hospital', currencyCode: 'PKR', reportTitle: 'OPD SALES SUMMARY',
     period: { label: '2040-06-02', from: '2040-06-02', to: '2040-06-02', timezone: 'Asia/Karachi', start: '2040-06-01T19:00:00Z', end: '2040-06-02T18:59:59.999Z' },
     scope: { encounterType: 'OPD', status: 'ALL', payerType: 'ALL' }, counts: { invoiceCount: 4, uniquePatientCount: 1 },
     breakdown: Array.from({ length: count }, (_, i) => ({ key: String(i), departmentId: String(i), label: i === 0 ? 'Consultation' : 'Diagnostic department ' + i + ' with long descriptive service name', ownership: i === 0 ? 'INTERNAL' : 'OUTSOURCED', providerName: i === 0 ? null : 'External provider with a long registered name', grossSale: i === 0 ? 240 : 225, discounts: i === 0 ? 10 : 45, netSale: i === 0 ? 230 : 180 })),

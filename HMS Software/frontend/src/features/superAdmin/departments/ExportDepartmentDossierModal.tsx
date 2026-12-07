@@ -15,11 +15,11 @@ import {
   getProfileFieldValue,
 } from '../../../services/hospitalProfileService';
 import {
-  downloadDepartmentPDF,
   downloadDepartmentExcel,
   formatDepartmentCapabilities,
 } from '../../../services/departmentExportService';
 import { useToast } from '../../../context/ToastContext';
+import { downloadManagementDepartmentsPDF, printManagementDepartments } from '../../../services/superAdminManagementDocumentService';
 
 interface ExportDepartmentDossierModalProps {
   isOpen: boolean;
@@ -43,13 +43,13 @@ export const ExportDepartmentDossierModal: React.FC<ExportDepartmentDossierModal
   if (!isOpen) return null;
 
   const profile = getHospitalProfile();
-  const hospitalName = profile.name || 'CH Sharif and Saeed Hospital';
+  const hospitalName = profile.name || '';
   const regNumber = getProfileFieldValue(profile.registrationNumber);
   const taxNumber = getProfileFieldValue(profile.taxNumber);
   const phone = getProfileFieldValue(profile.primaryPhone);
 
-  const generatedByName = currentUser?.name || 'Prof. Dr. Tariq Saeed';
-  const generatedByRole = currentUser?.role || 'Super Admin';
+  const generatedByName = currentUser?.name || '';
+  const generatedByRole = currentUser?.role || '';
   const generatedBy = `${generatedByName} (${generatedByRole})`;
 
   const now = new Date();
@@ -59,13 +59,13 @@ export const ExportDepartmentDossierModal: React.FC<ExportDepartmentDossierModal
   })}`;
 
   const handlePrint = () => {
-    window.print();
+    printManagementDepartments(departments, filters, currentUser);
   };
 
   const handleDownloadPDF = async () => {
     try {
       setIsDownloadingPdf(true);
-      await downloadDepartmentPDF(departments, filters, currentUser);
+      downloadManagementDepartmentsPDF(departments, filters, currentUser);
       toast.success('Department PDF downloaded successfully.', 'Export Complete');
     } catch (err) {
       console.error('Failed to generate PDF:', err);

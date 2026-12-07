@@ -172,6 +172,7 @@ function toAppointmentRecord(raw: Record<string, any>): AppointmentRecord {
 }
 
 export interface ListAppointmentsFilters {
+  all?: 'true';
   departmentId?: string;
   doctorStaffId?: string;
   date?: string; // YYYY-MM-DD

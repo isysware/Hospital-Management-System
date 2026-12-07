@@ -22,7 +22,7 @@ function makeDb(timezone = 'Asia/Karachi', shifts = MASTER_SHIFTS) {
     },
     shiftQueueSequence: {
       upsert: async ({ where }: any) => {
-        const key = JSON.stringify(where.encounterType_shiftId_businessDate);
+        const key = JSON.stringify(where.encounterType_shiftCode_businessDate);
         const sequence = (counters.get(key) || 0) + 1;
         counters.set(key, sequence);
         return { lastSequence: sequence };
@@ -46,6 +46,19 @@ describe('Shift-wise Queue / Token Number System', () => {
     expect((await generateQueueToken('OPD', db as any, new Date('2026-12-05T03:30:00Z')))?.queueNumber).toBe('OPD-002');
     expect((await generateQueueToken('OBSERVATION', db as any, new Date('2026-12-05T03:30:00Z')))?.queueNumber).toBe('OBS-001');
     expect((await generateQueueToken('EMERGENCY', db as any, new Date('2026-12-05T03:30:00Z')))?.queueNumber).toBe('ER-001');
+  });
+
+  it('uses the legacy shift-code key so counters with a null shiftId are continued safely', async () => {
+    let received: any;
+    const db = makeDb();
+    db.shiftQueueSequence.upsert = async (args: any) => {
+      received = args;
+      return { lastSequence: 3 };
+    };
+    const result = await generateQueueToken('OPD', db as any, new Date('2026-12-05T03:00:00Z'));
+    expect(result?.queueNumber).toBe('OPD-003');
+    expect(received.where.encounterType_shiftCode_businessDate).toMatchObject({ encounterType: 'OPD', shiftCode: 'MORNING' });
+    expect(received.update).toEqual({ lastSequence: { increment: 1 }, shiftId: 'shift-morning' });
   });
 
   it('restarts each encounter type at 001 on a new shift', async () => {

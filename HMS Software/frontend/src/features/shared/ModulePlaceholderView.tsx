@@ -443,6 +443,7 @@ export const ModulePlaceholderView: React.FC<ModulePlaceholderViewProps> = ({
 
       {/* Global Enterprise DataTable Component */}
       <DataTable
+        enableExport={false}
         title={title}
         description={description}
         data={data}

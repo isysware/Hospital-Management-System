@@ -27,7 +27,7 @@ import { ServiceDetailModal } from './ServiceDetailModal';
 import { ServiceExportModal } from './ServiceExportModal';
 import { ServiceImportModal } from './ServiceImportModal';
 import { BulkAddServicesModal } from './BulkAddServicesModal';
-import { downloadServicesPDF } from '../../../services/serviceRatesExportService';
+import { downloadManagementServicesPDF, printManagementServices } from '../../../services/superAdminManagementDocumentService';
 import { useToast } from '../../../context/ToastContext';
 
 export const SuperAdminServicesRatesView: React.FC = () => {
@@ -182,7 +182,7 @@ export const SuperAdminServicesRatesView: React.FC = () => {
 
   const handleDirectDownloadPDF = async () => {
     try {
-      await downloadServicesPDF(filteredServices, filters, currentUser);
+      downloadManagementServicesPDF(filteredServices, filters, currentUser);
       showToast('success', 'PDF directory downloaded successfully.');
     } catch (err) {
       showToast('error', 'Failed to generate PDF.');
@@ -315,7 +315,7 @@ export const SuperAdminServicesRatesView: React.FC = () => {
         onImport={() => setIsImportModalOpen(true)}
         onExportExcel={() => setIsExportModalOpen(true)}
         onExportPDF={handleDirectDownloadPDF}
-        onPrint={() => window.print()}
+        onPrint={() => printManagementServices(filteredServices, filters, currentUser)}
       />
 
       {/* Add / Edit Modal */}

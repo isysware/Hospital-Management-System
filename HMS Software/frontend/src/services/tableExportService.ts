@@ -2,7 +2,7 @@ import { formatPKR } from '../utils/formatters';
 import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import * as XLSX from 'xlsx';
-import { getHospitalProfile, getProfileFieldValue, formatHospitalAddress } from './hospitalProfileService';
+import { getConfiguredHospitalProfile, formatHospitalAddress } from './hospitalProfileService';
 import { formatDisplayDate } from '../utils/dateConstants';
 import { User } from '../types';
 
@@ -29,6 +29,8 @@ export interface ExportColumn<T> {
 }
 
 export interface ExportRequest<T> {
+  /** Apply the Super Admin management directory A4 header layout. */
+  managementDirectory?: boolean;
   documentTitle: string;
   documentSubtitle?: string;
   filenamePrefix: string;
@@ -51,16 +53,33 @@ function nowStamp() {
   return { now, dateStr, generatedOn: `${formatDisplayDate(now)}, ${timeStr}` };
 }
 
-export function downloadTablePDF<T>({ documentTitle, documentSubtitle, filenamePrefix, columns, rows, currentUser, periodLabel, filters, summaryRows, summaryTitle, minimalSummary }: ExportRequest<T>): void {
-  const profile = getHospitalProfile();
+function escapeHtml(value: unknown): string {
+  return String(value ?? '').replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character] || character);
+}
+
+function safeSpreadsheetText(value: string): string {
+  return /^[\s\u0000-\u001f]*[=+@-]/.test(value) ? `'${value}` : value;
+}
+
+export function downloadTablePDF<T>({ managementDirectory, documentTitle, documentSubtitle, filenamePrefix, columns, rows, currentUser, periodLabel, filters, summaryRows, summaryTitle, minimalSummary }: ExportRequest<T>): void {
+  const profile = getConfiguredHospitalProfile();
   const { dateStr, generatedOn } = nowStamp();
-  const generatedByName = currentUser?.name || 'Unauthenticated Session';
-  const generatedByRole = currentUser?.role || 'No Active Role';
+  const generatedByName = currentUser?.name || '';
+  const generatedByRole = currentUser?.role || '';
 
   const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
   const margin = 14;
+  let headerTextX = margin;
+  if (profile.logo && /^data:image\/(png|jpeg);base64,/i.test(profile.logo)) {
+    try {
+      doc.addImage(profile.logo, profile.logo.startsWith('data:image/png') ? 'PNG' : 'JPEG', margin, 7, 14, 14);
+      headerTextX += 19;
+    } catch {
+      // Omit an inaccessible or unsupported logo from the document.
+    }
+  }
 
   doc.setFillColor(8, 119, 90);
   doc.rect(0, 0, pageWidth, 4, 'F');
@@ -68,20 +87,24 @@ export function downloadTablePDF<T>({ documentTitle, documentSubtitle, filenameP
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(16);
   doc.setTextColor(15, 23, 42);
-  doc.text(profile.name || 'CH Sharif and Saeed Hospital', margin, 14);
+  if (profile.name) doc.text(profile.name, headerTextX, 14);
 
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
   doc.setTextColor(100, 116, 139);
-  doc.text(documentSubtitle || 'Hospital Finance Control', margin, 19);
+  if (documentSubtitle) doc.text(documentSubtitle, headerTextX, 19);
 
   doc.setFontSize(8);
   doc.setTextColor(71, 85, 105);
-  doc.text(
-    `Reg No: ${getProfileFieldValue(profile.registrationNumber)}   |   NTN/Tax: ${getProfileFieldValue(profile.taxNumber)}   |   Phone: ${getProfileFieldValue(profile.primaryPhone)}`,
-    margin,
-    24,
-  );
+  const contactLine = [
+    profile.registrationNumber && `Reg No: ${profile.registrationNumber}`,
+    profile.taxNumber && `NTN/Tax: ${profile.taxNumber}`,
+    profile.primaryPhone && `Phone: ${profile.primaryPhone}`,
+    profile.primaryEmail && `Email: ${profile.primaryEmail}`,
+  ].filter(Boolean).join('   |   ');
+  if (contactLine) doc.text(managementDirectory ? doc.splitTextToSize(contactLine, pageWidth - margin * 2 - 82).slice(0, 2) : contactLine, margin, managementDirectory ? 23 : 24);
+  const address = formatHospitalAddress(profile);
+  if (managementDirectory && address !== 'Not configured') doc.text(doc.splitTextToSize(address, pageWidth - margin * 2 - 82).slice(0, 2), margin, 30);
 
   doc.setFillColor(239, 250, 245);
   doc.setDrawColor(194, 231, 219);
@@ -89,7 +112,7 @@ export function downloadTablePDF<T>({ documentTitle, documentSubtitle, filenameP
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(10);
   doc.setTextColor(8, 119, 90);
-  doc.text(documentTitle.toUpperCase(), pageWidth - margin - 75, 15);
+  doc.text(managementDirectory ? doc.splitTextToSize(documentTitle.toUpperCase(), 72).slice(0, 2) : documentTitle.toUpperCase(), pageWidth - margin - 75, 15);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(8);
   doc.setTextColor(100, 116, 139);
@@ -97,29 +120,35 @@ export function downloadTablePDF<T>({ documentTitle, documentSubtitle, filenameP
 
   doc.setDrawColor(226, 232, 240);
   doc.setLineWidth(0.4);
-  doc.line(margin, 28, pageWidth - margin, 28);
+  doc.line(margin, managementDirectory ? 39 : 28, pageWidth - margin, managementDirectory ? 39 : 28);
 
   doc.setFontSize(8.5);
   doc.setTextColor(15, 23, 42);
   doc.setFont('helvetica', 'bold');
-  doc.text('Generated On:', margin, 34);
+  doc.text('Generated On:', margin, managementDirectory ? 45 : 34);
   doc.setFont('helvetica', 'normal');
-  doc.text(generatedOn, margin + 24, 34);
+  doc.text(generatedOn, margin + 24, managementDirectory ? 45 : 34);
 
   doc.setFont('helvetica', 'bold');
-  doc.text('Authorized By:', margin + 80, 34);
+  doc.text('Authorized By:', margin + 80, managementDirectory ? 45 : 34);
   doc.setFont('helvetica', 'normal');
-  doc.text(`${generatedByName} (${generatedByRole})`, margin + 104, 34);
+  doc.text(`${generatedByName} (${generatedByRole})`, margin + 104, managementDirectory ? 45 : 34);
 
-  if (filters && filters.length > 0) {
+  if (filters && filters.length > 0 && !managementDirectory) {
     doc.setFont('helvetica', 'bold');
-    doc.text('Filters:', margin + 180, 34);
+    doc.text('Filters:', margin + 180, managementDirectory ? 40 : 34);
     doc.setFont('helvetica', 'normal');
-    doc.text(filters.join(' | '), margin + 194, 34);
+    doc.text(managementDirectory ? doc.splitTextToSize(filters.join(' | '), 72)[0] : filters.join(' | '), margin + 194, managementDirectory ? 40 : 34);
+  }
+
+  const managementFilterLines = managementDirectory && filters?.length ? doc.splitTextToSize(`Filters: ${filters.join(' | ')}`, pageWidth - margin * 2) : [];
+  if (managementFilterLines.length) {
+    doc.setFont('helvetica', 'normal');
+    doc.text(managementFilterLines, margin, 51);
   }
 
   autoTable(doc, {
-    startY: 38,
+    startY: managementDirectory ? 51 + managementFilterLines.length * 4 : 38,
     margin: { left: margin, right: margin, bottom: 16 },
     head: [columns.map((c) => c.header)],
     body: rows.map((row) => columns.map((c) => c.cell(row))),
@@ -151,20 +180,23 @@ export function downloadTablePDF<T>({ documentTitle, documentSubtitle, filenameP
 }
 
 export function downloadTableExcel<T>({ documentTitle, filenamePrefix, columns, rows, currentUser, periodLabel, filters, summaryRows, summaryTitle, minimalSummary }: ExportRequest<T>): void {
-  const profile = getHospitalProfile();
+  const profile = getConfiguredHospitalProfile();
   const { generatedOn } = nowStamp();
 
-  const dataRows = rows.map((row) => Object.fromEntries(columns.map((c) => [c.header, c.excelValue ? c.excelValue(row) : c.cell(row)])));
+  const dataRows = rows.map((row) => Object.fromEntries(columns.map((c) => {
+    const value = c.excelValue ? c.excelValue(row) : c.cell(row);
+    return [c.header, typeof value === 'string' ? safeSpreadsheetText(value) : value];
+  })));
   const wsData = XLSX.utils.json_to_sheet(dataRows);
   wsData['!cols'] = columns.map(() => ({ wch: 20 }));
 
   const infoRows = [
-    { Property: 'Hospital Name', Value: profile.name || 'CH Sharif and Saeed Hospital' },
-    { Property: 'Hospital Address', Value: formatHospitalAddress(profile) },
+    { Property: 'Hospital Name', Value: profile.name || '' },
+    { Property: 'Hospital Address', Value: formatHospitalAddress(profile) === 'Not configured' ? '' : formatHospitalAddress(profile) },
     { Property: 'Report Document', Value: documentTitle },
     { Property: 'Period', Value: periodLabel || 'N/A' },
     { Property: 'Export Date & Time', Value: generatedOn },
-    { Property: 'Exported By', Value: currentUser ? `${currentUser.name} (${currentUser.role})` : 'Unauthenticated Session' },
+    { Property: 'Exported By', Value: currentUser ? `${currentUser.name} (${currentUser.role})` : '' },
     { Property: 'Total Records Exported', Value: rows.length },
     ...(filters && filters.length > 0 ? [{ Property: 'Applied Filters', Value: filters.join(' | ') }] : []),
   ];
@@ -188,10 +220,13 @@ export function downloadTableExcel<T>({ documentTitle, filenamePrefix, columns, 
 }
 
 export function downloadTableCSV<T>({ filenamePrefix, columns, rows, summaryRows, summaryTitle, minimalSummary }: ExportRequest<T>): void {
-  const dataRows = rows.map((row) => Object.fromEntries(columns.map((c) => [c.header, c.excelValue ? c.excelValue(row) : c.cell(row)])));
+  const dataRows = rows.map((row) => Object.fromEntries(columns.map((c) => {
+    const value = c.excelValue ? c.excelValue(row) : c.cell(row);
+    return [c.header, typeof value === 'string' ? safeSpreadsheetText(value) : value];
+  })));
   const wsData = XLSX.utils.json_to_sheet(dataRows);
   const csv = XLSX.utils.sheet_to_csv(wsData) + (summaryRows?.length ? '\n\n' + XLSX.utils.sheet_to_csv(XLSX.utils.aoa_to_sheet([...(minimalSummary ? [] : summaryTitle ? [[summaryTitle], ['Particulars', 'Amount (PKR)']] : [['Financial reconciliation', 'PKR']]), ...summaryRows.map(r => [r.label, minimalSummary && typeof r.value === 'number' ? formatPKR(r.value === 0 ? 0 : r.value) : r.value])])) : '');
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const blob = new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
@@ -203,11 +238,11 @@ export function downloadTableCSV<T>({ filenamePrefix, columns, rows, summaryRows
   URL.revokeObjectURL(url);
 }
 
-export function printTable<T>({ documentTitle, documentSubtitle, columns, rows, currentUser, periodLabel, filters, summaryRows, summaryTitle, minimalSummary }: ExportRequest<T>): void {
-  const profile = getHospitalProfile();
+export function printTable<T>({ managementDirectory, documentTitle, documentSubtitle, columns, rows, currentUser, periodLabel, filters, summaryRows, summaryTitle, minimalSummary }: ExportRequest<T>): void {
+  const profile = getConfiguredHospitalProfile();
   const { generatedOn } = nowStamp();
-  const userName = currentUser?.name || 'Unauthenticated Session';
-  const userRole = currentUser?.role || 'No Active Role';
+  const userName = currentUser?.name || '';
+  const userRole = currentUser?.role || '';
 
   const printWindow = window.open('', '_blank', 'width=1100,height=800');
   if (!printWindow) return;
@@ -216,10 +251,10 @@ export function printTable<T>({ documentTitle, documentSubtitle, columns, rows, 
     <!DOCTYPE html>
     <html>
       <head>
-        <title>${documentTitle} — ${profile.name || 'CH Sharif and Saeed Hospital'}</title>
+        <title>${escapeHtml(documentTitle)} — ${escapeHtml(profile.name || '')}</title>
         <style>
           @page { size: landscape; margin: 12mm; }
-          body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #0f172a; margin: 0; padding: 16px; font-size: 11px; }
+          body { font-family: ${managementDirectory ? 'Helvetica, Arial, sans-serif' : '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif'}; color: #0f172a; margin: 0; padding: 16px; font-size: 11px; }
           .header { border-bottom: 2px solid #08775A; padding-bottom: 12px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: flex-start; }
           .hospital-title { font-size: 18px; font-weight: bold; color: #0f172a; margin: 0 0 4px 0; }
           .hospital-subtitle { font-size: 11px; color: #64748b; margin: 0 0 6px 0; }
@@ -227,6 +262,9 @@ export function printTable<T>({ documentTitle, documentSubtitle, columns, rows, 
           .badge { background: #effaf5; border: 1px solid #c2e7db; color: #08775A; padding: 4px 10px; border-radius: 6px; font-weight: bold; font-size: 11px; text-align: right; }
           .meta-strip { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px 12px; margin-bottom: 14px; font-size: 10.5px; display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
           table { width: 100%; border-collapse: collapse; font-size: 10.5px; }
+          thead { display: table-header-group; }
+          tr { break-inside: avoid; }
+          td, th { overflow-wrap: anywhere; }
           th { background: #08775A; color: white; text-align: left; padding: 8px 10px; font-size: 10px; text-transform: uppercase; font-weight: 600; border: 1px solid #08775A; }
           td { padding: 7px 10px; border: 1px solid #e2e8f0; }
           tr:nth-child(even) td { background: #f8fafc; }
@@ -236,37 +274,43 @@ export function printTable<T>({ documentTitle, documentSubtitle, columns, rows, 
       <body>
         <div class="header">
           <div style="display: flex; align-items: center; gap: 12px;">
-            ${profile.logo ? `<img src="${profile.logo}" style="height: 48px; width: 48px; object-fit: contain; border-radius: 6px; border: 1px solid #c2e7db; padding: 2px;" />` : ''}
+            ${profile.logo && /^(data:image\/(png|jpeg|webp);base64,|https?:\/\/)/i.test(profile.logo) ? `<img src="${escapeHtml(profile.logo)}" style="height: 48px; width: 48px; object-fit: contain; border-radius: 6px; border: 1px solid #c2e7db; padding: 2px;" />` : ''}
             <div>
-              <div class="hospital-title">${profile.name || 'CH Sharif and Saeed Hospital'}</div>
-              <div class="hospital-subtitle">${documentSubtitle || 'Hospital Finance Control'}</div>
+              <div class="hospital-title">${escapeHtml(profile.name || '')}</div>
+              <div class="hospital-subtitle">${escapeHtml(documentSubtitle || '')}</div>
               <div class="reg-info">
-                Reg: ${getProfileFieldValue(profile.registrationNumber)} | NTN: ${getProfileFieldValue(profile.taxNumber)} | Phone: ${getProfileFieldValue(profile.primaryPhone)}
+                ${[
+                  profile.registrationNumber && `Reg: ${escapeHtml(profile.registrationNumber)}`,
+                  profile.taxNumber && `NTN: ${escapeHtml(profile.taxNumber)}`,
+                  profile.primaryPhone && `Phone: ${escapeHtml(profile.primaryPhone)}`,
+                  profile.primaryEmail && `Email: ${escapeHtml(profile.primaryEmail)}`,
+                  formatHospitalAddress(profile) !== 'Not configured' && escapeHtml(formatHospitalAddress(profile)),
+                ].filter(Boolean).join(' | ')}
               </div>
             </div>
           </div>
           <div class="badge">
-            ${documentTitle.toUpperCase()}<br/>
+            ${escapeHtml(documentTitle.toUpperCase())}<br/>
             <span style="font-weight: normal; font-size: 9px; color: #64748b;">${rows.length} record${rows.length === 1 ? '' : 's'}</span>
           </div>
         </div>
 
         <div class="meta-strip">
-          <div><strong>Printed:</strong> ${generatedOn}</div>
-          <div><strong>Authorized Officer:</strong> ${userName} (${userRole})</div>
-          ${periodLabel ? `<div><strong>Period:</strong> ${periodLabel}</div>` : ''}
-          ${filters && filters.length > 0 ? `<div><strong>Filters:</strong> ${filters.join(' | ')}</div>` : ''}
+          <div><strong>Printed:</strong> ${escapeHtml(generatedOn)}</div>
+          <div><strong>Authorized Officer:</strong> ${escapeHtml(userName)} (${escapeHtml(userRole)})</div>
+          ${periodLabel ? `<div><strong>Period:</strong> ${escapeHtml(periodLabel)}</div>` : ''}
+          ${filters && filters.length > 0 ? `<div><strong>Filters:</strong> ${escapeHtml(filters.join(' | '))}</div>` : ''}
         </div>
 
         <table>
           <thead>
-            <tr>${columns.map((c) => `<th style="text-align:${c.align || 'left'}">${c.header}</th>`).join('')}</tr>
+            <tr>${columns.map((c) => `<th style="text-align:${c.align || 'left'}">${escapeHtml(c.header)}</th>`).join('')}</tr>
           </thead>
           <tbody>
             ${rows
               .map(
                 (row) => `
-              <tr>${columns.map((c) => `<td style="text-align:${c.align || 'left'}">${c.cell(row)}</td>`).join('')}</tr>
+              <tr>${columns.map((c) => `<td style="text-align:${c.align || 'left'}">${escapeHtml(c.cell(row))}</td>`).join('')}</tr>
             `,
               )
               .join('')}

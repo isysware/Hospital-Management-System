@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
-import { createThermalSalesSummaryPdf, thermalSalesSummaryHtml, salesSummaryRows, overviewDateKey, overviewDateParams } from '../services/overviewSalesSummaryService';
+import { createThermalSalesSummaryPdf, thermalSalesSummaryHtml, salesSummaryRows, overviewDateKey, overviewDateParams, formatOverviewDisplayDate } from '../services/overviewSalesSummaryService';
 import { summaryFixture } from './overview-summary.fixture';
 
 for (const count of [0, 2, 80]) test(`80mm Print/PDF parity and page bounds with ${count} departments`, () => {
@@ -59,6 +59,7 @@ test('thermal slip is concise and omits accounting warnings and zero details', (
     assert.ok(!text.includes(removed), removed);
   }
   assert.ok(text.includes('Period'));
+  assert.equal(salesSummaryRows(d).find(row => row.label === 'Period')?.value, '02-06-2040');
   assert.ok(text.includes('Gross Billed'));
   assert.ok(!text.includes('Unclassified'));
   assert.ok(!text.includes('No billed services'));
@@ -66,6 +67,12 @@ test('thermal slip is concise and omits accounting warnings and zero details', (
   assert.ok(!text.includes('Outstanding (as of end)'));
   const emptyDepartmentLabels = salesSummaryRows(summaryFixture(0)).map(row => row.label);
   assert.equal(emptyDepartmentLabels[emptyDepartmentLabels.indexOf('Patients') + 1], 'Gross Billed');
+});
+test('overview summary displays dates as day-month-year without changing API date keys', () => {
+  assert.equal(formatOverviewDisplayDate('2026-12-12'), '12-12-2026');
+  assert.equal(formatOverviewDisplayDate('2040-06-02'), '02-06-2040');
+  assert.equal(formatOverviewDisplayDate(''), '');
+  assert.equal(formatOverviewDisplayDate('Start'), 'Start');
 });
 test('configured optional footer appears in both normalized outputs', () => {
   const d = summaryFixture();

@@ -1527,7 +1527,7 @@ model HospitalInvoice {
   createdById   String?     @map("created_by")
   createdByUser PortalUser? @relation("HospitalInvoiceCreatedBy", fields: [createdById], references: [id])
 
-  @@unique([encounterType, queueDate, queueShiftCode, queueSequence])
+  @@unique([encounterType, queueDate, queueShiftId, queueSequence, doctorStaffId])
   @@index([panelPatientId])
   @@index([selfPayEncounterId])
   @@index([admissionRecordId])
@@ -1565,7 +1565,7 @@ model TokenShift {
   @@map("token_shifts")
 }
 
-/// Atomic counter for one encounter type, token shift, and shift business date.
+/// Atomic counter for one encounter type, token shift, business date, and doctor.
 /// DailyQueueSequence remains untouched for legacy historical compatibility.
 model ShiftQueueSequence {
   id            String        @id @default(uuid())
@@ -1573,12 +1573,13 @@ model ShiftQueueSequence {
   shiftId       String?       @map("shift_id")
   shift         Shift?        @relation("ShiftQueueSequenceMasterShift", fields: [shiftId], references: [id], onDelete: SetNull)
   shiftCode     String        @map("shift_code")
+  doctorStaffId String?       @map("doctor_staff_id")
   businessDate  DateTime      @map("business_date") @db.Date
   lastSequence  Int           @default(0) @map("last_sequence")
   updatedAt     DateTime      @updatedAt @map("updated_at")
 
   @@unique([encounterType, shiftId, businessDate])
-  @@unique([encounterType, shiftCode, businessDate])
+  @@unique([encounterType, shiftCode, businessDate, doctorStaffId])
   @@map("shift_queue_sequences")
 }
 

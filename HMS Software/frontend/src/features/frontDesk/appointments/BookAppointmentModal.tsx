@@ -427,10 +427,11 @@ export const BookAppointmentModal: React.FC<BookAppointmentModalProps> = ({ onCl
       return;
     }
 
-    if (!selectedService && selectedDoctor?.consultationFee == null) {
-      setFormError('Select a doctor with a configured visit fee, or select a hospital procedure.');
+    if (!doctorStaffId) {
+      setFormError('Please select a consulting doctor for this appointment.');
       return;
     }
+
     if (collectAdvance) {
       if (!advanceAmount || Number(advanceAmount) <= 0) {
         setFormError('Enter a valid advance amount.');
@@ -870,10 +871,9 @@ export const BookAppointmentModal: React.FC<BookAppointmentModalProps> = ({ onCl
               {/* Consulting Doctor Dropdown (Filtered to doctors with matching department capability) */}
               <div className="sm:col-span-1">
                 <Select
-                  label="Consulting Doctor (Optional)"
+                  label="Consulting Doctor (Required)"
                   disabled={!encounterType}
                   options={[
-                    { label: 'Not Assigned / Select Later', value: '' },
                     ...doctorsForEncounterType.map((doctor) => ({ label: doctor.fullName, value: doctor.id })),
                   ]}
                   value={doctorStaffId}

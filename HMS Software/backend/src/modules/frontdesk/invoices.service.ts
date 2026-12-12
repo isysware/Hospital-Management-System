@@ -102,7 +102,7 @@ export const invoicesService = {
       }
 
       const invoiceNumber = await generateInvoiceNumber(tx);
-      const queueToken = await generateQueueToken(body.encounterType, tx);
+      const queueToken = await generateQueueToken(body.encounterType, tx, undefined, body.doctorStaffId);
 
       const invoice = await tx.hospitalInvoice.create({
         data: {

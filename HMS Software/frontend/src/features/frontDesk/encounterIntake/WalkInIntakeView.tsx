@@ -486,6 +486,11 @@ export const WalkInIntakeView: React.FC = () => {
       return;
     }
 
+    if (['OPD', 'OBSERVATION', 'EMERGENCY'].includes(encounterType) && !doctorId) {
+      showValidationError('Please select a consulting doctor for this encounter.');
+      return;
+    }
+
     // 1. Patient Info Validation
     if (!fullName.trim()) {
       showValidationError('Patient Full Name is required.');
@@ -571,10 +576,6 @@ export const WalkInIntakeView: React.FC = () => {
     const chosenDept = departments.find((d) => d.id === effectiveDeptId || d.id === departmentId);
     const hasDeptFee = chosenDept?.fixedPrice != null && Number(chosenDept.fixedPrice) > 0;
 
-    if (!hasDeptFee && selectedDoctorObj?.consultationFee == null && !defaultEncounterService && selectedServiceIds.length === 0) {
-      showValidationError('Configure the doctor visit fee, department fee, or select a hospital service.');
-      return;
-    }
 
     setIsSaving(true);
     try {
@@ -1335,7 +1336,7 @@ export const WalkInIntakeView: React.FC = () => {
           <div className="bg-white rounded-xl border border-slate-200 p-4 sm:p-5 shadow-xs space-y-3 shrink-0">
             <div className="flex items-center justify-between pb-2 border-b border-slate-100">
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
-                3. Consulting Doctor <span className="text-slate-400 normal-case font-medium">(Optional)</span>
+                3. Consulting Doctor {encounterType === 'CUSTOM' ? <span className="text-slate-400 normal-case font-medium">(Optional)</span> : <span className="text-rose-600 normal-case font-medium">(Required)</span>}
               </label>
               <span className="text-[10.5px] text-[#08775A] font-semibold bg-[#effaf5] border border-emerald-200 px-2 py-0.5 rounded">
                 {encounterType === 'OPD'
@@ -1352,9 +1353,9 @@ export const WalkInIntakeView: React.FC = () => {
 
             {/* Consulting Doctor Dropdown */}
             <Select
-              label="Consulting Doctor (Optional)"
+              label={`Consulting Doctor${encounterType === 'CUSTOM' ? ' (Optional)' : ' (Required)'}`}
               options={[
-                { label: 'Not Assigned / Select Later', value: '' },
+                ...(encounterType === 'CUSTOM' ? [{ label: 'Not Assigned / Select Later', value: '' }] : []),
                 ...doctorsForEncounterType.map((doctor) => ({ label: doctor.fullName, value: doctor.id })),
               ]}
               value={doctorId}
@@ -1691,6 +1692,7 @@ export const WalkInIntakeView: React.FC = () => {
                 isSaving ||
                 !encounterType ||
                 isSelectedCoreServiceInactive ||
+                (['OPD', 'OBSERVATION', 'EMERGENCY'].includes(encounterType) && !doctorId) ||
                 (encounterType === 'OPD' && !defaultEncounterService) ||
                 (!defaultEncounterService && selectedServiceIds.length === 0 && deptFee === 0)
               }

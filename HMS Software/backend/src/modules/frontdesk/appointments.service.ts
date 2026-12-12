@@ -56,7 +56,7 @@ export const appointmentsService = {
       }
       if (body.serviceRateId && !serviceRate) throw new NotFoundError('Service not found');
       const doctor = !serviceRate && body.doctorStaffId ? await tx.staff.findUnique({ where: { id: body.doctorStaffId } }) : null;
-      if (!serviceRate && (!doctor?.isActive || doctor.category !== 'Doctor' || doctor.consultationFee == null)) throw new ValidationError('Select an active doctor with a configured consultation fee');
+      if (!serviceRate && (!doctor?.isActive || doctor.category !== 'Doctor')) throw new ValidationError('Select an active doctor');
 
       if (
         serviceRate?.departmentId &&
@@ -82,7 +82,7 @@ export const appointmentsService = {
 
       const estimatedAmount = body.estimatedAmount !== undefined
         ? new Decimal(body.estimatedAmount)
-        : serviceRate?.standardRate ?? doctor!.consultationFee!;
+        : serviceRate?.standardRate ?? doctor?.consultationFee ?? new Decimal(0);
 
       // Create appointment
       const appointment = await tx.appointment.create({
@@ -381,9 +381,8 @@ export const appointmentsService = {
         : null;
 
       if (!invoice) {
-        queueToken = await generateQueueToken(encType, tx);
-        const rate = appointment.serviceRate?.standardRate ?? appointment.doctor?.consultationFee;
-        if (rate == null) throw new ValidationError('Configure the doctor visit fee before check-in');
+        queueToken = await generateQueueToken(encType, tx, undefined, appointment.doctorStaffId ?? undefined);
+        const rate = appointment.serviceRate?.standardRate ?? appointment.doctor?.consultationFee ?? new Decimal(0);
         // v7.2 §2.5/§20/§21 — Patient Share vs Panel Receivable split. Panel
         // Service rule (only tier that exists today) → else NOT_COVERED —
         // shared with `admission.service.ts` via `resolvePanelCoverage`.

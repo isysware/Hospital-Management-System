@@ -22,7 +22,7 @@ function makeDb(timezone = 'Asia/Karachi', shifts = MASTER_SHIFTS) {
     },
     shiftQueueSequence: {
       upsert: async ({ where }: any) => {
-        const key = JSON.stringify(where.encounterType_shiftCode_businessDate);
+        const key = JSON.stringify(where.encounterType_shiftCode_businessDate_doctorStaffId);
         const sequence = (counters.get(key) || 0) + 1;
         counters.set(key, sequence);
         return { lastSequence: sequence };
@@ -48,17 +48,27 @@ describe('Shift-wise Queue / Token Number System', () => {
     expect((await generateQueueToken('EMERGENCY', db as any, new Date('2026-12-05T03:30:00Z')))?.queueNumber).toBe('ER-001');
   });
 
-  it('uses the legacy shift-code key so counters with a null shiftId are continued safely', async () => {
+  it('scopes the counter key to the selected doctor', async () => {
     let received: any;
     const db = makeDb();
     db.shiftQueueSequence.upsert = async (args: any) => {
       received = args;
       return { lastSequence: 3 };
     };
-    const result = await generateQueueToken('OPD', db as any, new Date('2026-12-05T03:00:00Z'));
+    const result = await generateQueueToken('OPD', db as any, new Date('2026-12-05T03:00:00Z'), 'doctor-huzaifa');
     expect(result?.queueNumber).toBe('OPD-003');
-    expect(received.where.encounterType_shiftCode_businessDate).toMatchObject({ encounterType: 'OPD', shiftCode: 'MORNING' });
+    expect(received.where.encounterType_shiftCode_businessDate_doctorStaffId).toMatchObject({ encounterType: 'OPD', shiftCode: 'MORNING', doctorStaffId: 'doctor-huzaifa' });
     expect(received.update).toEqual({ lastSequence: { increment: 1 }, shiftId: 'shift-morning' });
+  });
+
+  it('starts each doctor at 001 while continuing the same doctor sequence', async () => {
+    const db = makeDb();
+    const huzaifa1 = await generateQueueToken('OPD', db as any, new Date('2026-12-05T03:00:00Z'), 'doctor-huzaifa');
+    const huzaifa2 = await generateQueueToken('OPD', db as any, new Date('2026-12-05T03:30:00Z'), 'doctor-huzaifa');
+    const ali1 = await generateQueueToken('OPD', db as any, new Date('2026-12-05T04:00:00Z'), 'doctor-ali');
+    expect(huzaifa1?.queueNumber).toBe('OPD-001');
+    expect(huzaifa2?.queueNumber).toBe('OPD-002');
+    expect(ali1?.queueNumber).toBe('OPD-001');
   });
 
   it('restarts each encounter type at 001 on a new shift', async () => {

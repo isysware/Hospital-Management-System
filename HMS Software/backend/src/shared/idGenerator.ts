@@ -294,6 +294,7 @@ export async function generateQueueToken(
   encounterType: string,
   tx?: PrismaClientOrTx,
   targetDate?: Date,
+  doctorStaffId?: string,
 ): Promise<QueueTokenResult | null> {
   const normType = getNormalizedEncounterType(encounterType);
   const prefix = getQueuePrefix(encounterType);
@@ -316,16 +317,18 @@ export async function generateQueueToken(
       // `shift_code` is the legacy-stable key. Rows created before the master
       // Shift migration can have a null `shift_id`; using the newer shiftId
       // key would miss those rows and collide on the existing shiftCode key.
-      encounterType_shiftCode_businessDate: {
+      encounterType_shiftCode_businessDate_doctorStaffId: {
         encounterType: normType,
         shiftCode: resolved.shift.code,
         businessDate: queueDate,
+        doctorStaffId: doctorStaffId ?? null,
       },
     },
     create: {
       encounterType: normType,
       shiftId: resolved.shift.id,
       shiftCode: resolved.shift.code,
+      doctorStaffId: doctorStaffId ?? null,
       businessDate: queueDate,
       lastSequence: 1,
     },

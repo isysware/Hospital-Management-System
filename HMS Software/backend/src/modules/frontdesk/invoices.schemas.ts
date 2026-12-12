@@ -38,6 +38,13 @@ export const createEncounterSchema = z.object({
   (data) => data.panelPatientId || data.selfPayEncounterId || data.newSelfPayPatient,
   { message: 'Either panelPatientId, selfPayEncounterId, or newSelfPayPatient is required' },
 ).superRefine((data, ctx) => {
+  if (['OPD', 'OBSERVATION', 'EMERGENCY'].includes(data.encounterType) && !data.doctorStaffId) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'Doctor is required for OPD, OBSERVATION, and EMERGENCY encounters',
+      path: ['doctorStaffId'],
+    });
+  }
   if (data.rmoStaffId && data.encounterType !== 'EMERGENCY') {
     ctx.addIssue({
       code: z.ZodIssueCode.custom,

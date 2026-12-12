@@ -13,6 +13,11 @@ export function overviewDateParams(fromDate: string, toDate: string): Pick<Overv
   if (Boolean(fromDate) !== Boolean(toDate)) throw new Error('Select both From and To dates for the sales summary.');
   return fromDate && toDate ? { preset: 'custom', fromDate, toDate } : { preset: 'all' };
 }
+/** Display-only date format for Admin/Super Admin overview receipts. */
+export function formatOverviewDisplayDate(value: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  return match ? `${match[3]}-${match[2]}-${match[1]}` : value;
+}
 export type OverviewSummaryParams = {
   preset: 'all' | 'today' | 'yesterday' | 'this_week' | 'this_month' | 'custom';
   fromDate?: string;
@@ -71,7 +76,7 @@ export function salesSummaryRows(d: OverviewSalesSummary): SummaryRow[] {
   const rows: SummaryRow[] = [
     ...(d.hospitalName ? [{ label: d.hospitalName, heading: true }] : []),
     { label: d.reportTitle, heading: true },
-    { label: 'Period', value: d.period.from === d.period.to ? d.period.to : `${d.period.from || 'Start'} to ${d.period.to}` },
+    { label: 'Period', value: d.period.from === d.period.to ? formatOverviewDisplayDate(d.period.to) : `${d.period.from ? formatOverviewDisplayDate(d.period.from) : 'Start'} to ${formatOverviewDisplayDate(d.period.to)}` },
     ...(d.scope.status && d.scope.status !== 'ALL' ? [{ label: `Status: ${d.scope.status}` }] : []),
     ...(d.scope.payerType && d.scope.payerType !== 'ALL' ? [{ label: `Payer: ${d.scope.payerType}` }] : []),
     { label: 'Encounters', value: String(d.counts.invoiceCount) },

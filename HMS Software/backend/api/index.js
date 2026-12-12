@@ -38024,7 +38024,7 @@ function getNormalizedEncounterType(encounterType) {
   if (norm === "OBSERVATION" || norm === "OBS") return "OBSERVATION";
   return null;
 }
-async function generateQueueToken(encounterType, tx, targetDate) {
+async function generateQueueToken(encounterType, tx, targetDate, doctorStaffId) {
   const normType = getNormalizedEncounterType(encounterType);
   const prefix = getQueuePrefix(encounterType);
   if (!normType || !prefix) {
@@ -38044,16 +38044,18 @@ async function generateQueueToken(encounterType, tx, targetDate) {
       // `shift_code` is the legacy-stable key. Rows created before the master
       // Shift migration can have a null `shift_id`; using the newer shiftId
       // key would miss those rows and collide on the existing shiftCode key.
-      encounterType_shiftCode_businessDate: {
+      encounterType_shiftCode_businessDate_doctorStaffId: {
         encounterType: normType,
         shiftCode: resolved.shift.code,
-        businessDate: queueDate
+        businessDate: queueDate,
+        doctorStaffId: doctorStaffId ?? null
       }
     },
     create: {
       encounterType: normType,
       shiftId: resolved.shift.id,
       shiftCode: resolved.shift.code,
+      doctorStaffId: doctorStaffId ?? null,
       businessDate: queueDate,
       lastSequence: 1
     },
@@ -47660,7 +47662,7 @@ var appointmentsService = {
       }
       if (body.serviceRateId && !serviceRate) throw new NotFoundError("Service not found");
       const doctor = !serviceRate && body.doctorStaffId ? await tx.staff.findUnique({ where: { id: body.doctorStaffId } }) : null;
-      if (!serviceRate && (!doctor?.isActive || doctor.category !== "Doctor" || doctor.consultationFee == null)) throw new ValidationError("Select an active doctor with a configured consultation fee");
+      if (!serviceRate && (!doctor?.isActive || doctor.category !== "Doctor")) throw new ValidationError("Select an active doctor");
       if (serviceRate?.departmentId && serviceRate.departmentId !== body.departmentId && !serviceRate.isDefaultEncounterService) {
         throw new ValidationError("Selected service does not belong to the chosen department");
       }
@@ -47677,7 +47679,7 @@ var appointmentsService = {
         }
         assertMembershipEligible(panelPatient, body.slotAt);
       }
-      const estimatedAmount = body.estimatedAmount !== void 0 ? new import_library15.Decimal(body.estimatedAmount) : serviceRate?.standardRate ?? doctor.consultationFee;
+      const estimatedAmount = body.estimatedAmount !== void 0 ? new import_library15.Decimal(body.estimatedAmount) : serviceRate?.standardRate ?? doctor?.consultationFee ?? new import_library15.Decimal(0);
       const appointment = await tx.appointment.create({
         data: {
           panelPatientId: body.panelPatientId,
@@ -47932,9 +47934,8 @@ var appointmentsService = {
         queueShiftName: invoice.queueShiftName
       } : null;
       if (!invoice) {
-        queueToken = await generateQueueToken(encType, tx);
-        const rate = appointment.serviceRate?.standardRate ?? appointment.doctor?.consultationFee;
-        if (rate == null) throw new ValidationError("Configure the doctor visit fee before check-in");
+        queueToken = await generateQueueToken(encType, tx, void 0, appointment.doctorStaffId ?? void 0);
+        const rate = appointment.serviceRate?.standardRate ?? appointment.doctor?.consultationFee ?? new import_library15.Decimal(0);
         const { discountAmount, discountReason, patientShare, panelReceivable, coverageSnapshot } = resolvePanelCoverage(
           rate,
           appointment.panelPatient?.corporatePanel?.discountRules,
@@ -48118,7 +48119,7 @@ var bookAppointmentSchema = external_exports.object({
     address: external_exports.string().optional()
   }).optional(),
   departmentId: external_exports.string().uuid(),
-  doctorStaffId: external_exports.string().uuid().optional(),
+  doctorStaffId: external_exports.string().uuid(),
   serviceRateId: external_exports.string().uuid().optional(),
   slotAt: external_exports.coerce.date(),
   estimatedAmount: external_exports.coerce.number().nonnegative().optional(),
@@ -48140,7 +48141,7 @@ var listAppointmentsQuerySchema = external_exports.object({
 });
 var updateAppointmentSchema = external_exports.object({
   slotAt: external_exports.coerce.date().optional(),
-  doctorStaffId: external_exports.string().uuid().nullable().optional(),
+  doctorStaffId: external_exports.string().uuid().optional(),
   departmentId: external_exports.string().uuid().optional(),
   serviceRateId: external_exports.string().uuid().optional(),
   estimatedAmount: external_exports.coerce.number().nonnegative().optional(),
@@ -49863,7 +49864,7 @@ var invoicesService = {
         if (rmo.category !== "RMO") throw new ValidationError("Selected staff is not an RMO");
       }
       const invoiceNumber = await generateInvoiceNumber(tx);
-      const queueToken = await generateQueueToken(body.encounterType, tx);
+      const queueToken = await generateQueueToken(body.encounterType, tx, void 0, body.doctorStaffId);
       const invoice = await tx.hospitalInvoice.create({
         data: {
           invoiceNumber,
@@ -51098,6 +51099,13 @@ var createEncounterSchema = external_exports.object({
   (data) => data.panelPatientId || data.selfPayEncounterId || data.newSelfPayPatient,
   { message: "Either panelPatientId, selfPayEncounterId, or newSelfPayPatient is required" }
 ).superRefine((data, ctx) => {
+  if (["OPD", "OBSERVATION", "EMERGENCY"].includes(data.encounterType) && !data.doctorStaffId) {
+    ctx.addIssue({
+      code: external_exports.ZodIssueCode.custom,
+      message: "Doctor is required for OPD, OBSERVATION, and EMERGENCY encounters",
+      path: ["doctorStaffId"]
+    });
+  }
   if (data.rmoStaffId && data.encounterType !== "EMERGENCY") {
     ctx.addIssue({
       code: external_exports.ZodIssueCode.custom,

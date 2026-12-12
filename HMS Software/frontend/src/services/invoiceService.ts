@@ -85,6 +85,8 @@ export interface InvoiceSummary {
   queueShiftName?: string | null;
   panelName?: string;
   panelMemberId?: string;
+  doctorId?: string | null;
+  doctorName?: string;
   departmentName?: string;
   createdAt: string;
   createdAtIso: string;
@@ -164,6 +166,7 @@ function toInvoiceSummary(raw: Record<string, any>): InvoiceSummary {
   const patient = raw.panelPatient || raw.selfPayEncounter || raw.admissionRecord?.panelPatient || raw.admissionRecord?.selfPayEncounter;
   const patientPhone = patient?.phone || raw.patientPhone || raw.phone || '';
   const patientCnic = patient?.cnicOrPassport || raw.patientCnic || raw.cnicOrPassport || '';
+  const doctor = raw.doctor || raw.appointment?.doctor || raw.admissionRecord?.doctor;
   const receipts: any[] = Array.isArray(raw.paymentReceipts) ? raw.paymentReceipts : [];
   const refundReceipts = receipts.filter((r) => Number(r.amount) < 0);
   const positiveReceipts = receipts.filter((r) => !r.isReversed && Number(r.amount) > 0);
@@ -248,6 +251,8 @@ function toInvoiceSummary(raw: Record<string, any>): InvoiceSummary {
     refundedAmount: totalRefunded,
     panelName: raw.corporatePanel?.organizationName || raw.panelPatient?.corporatePanel?.organizationName || raw.panelName || '',
     panelMemberId: raw.panelPatient?.panelMemberId || '',
+    doctorId: doctor?.id || null,
+    doctorName: doctor?.fullName || '',
     departmentName: raw.department?.name || '',
     createdAt: formatTimestamp(raw.createdAt),
     createdAtIso: raw.createdAt || '',

@@ -115,6 +115,7 @@ export const HospitalInvoicesView: React.FC<HospitalInvoicesViewProps> = ({
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | InvoiceStatus>('ALL');
   const [payerFilter, setPayerFilter] = useState<PayerFilter>('ALL');
+  const [doctorFilter, setDoctorFilter] = useState<string>('ALL');
   const [startDate, setStartDate] = useState<string>('');
   const [endDate, setEndDate] = useState<string>('');
   const [isOutstandingOnly, setIsOutstandingOnly] = useState(outstandingOnly);
@@ -223,6 +224,15 @@ export const HospitalInvoicesView: React.FC<HospitalInvoicesViewProps> = ({
     return counts;
   }, [invoices]);
 
+  const doctorOptions = useMemo(() => {
+    if (!overviewEncounterType) return [];
+    const doctors = new Map<string, string>();
+    invoices.forEach((invoice) => {
+      if (invoice.doctorId && invoice.doctorName) doctors.set(invoice.doctorId, invoice.doctorName);
+    });
+    return [...doctors.entries()].sort((a, b) => a[1].localeCompare(b[1]));
+  }, [invoices, overviewEncounterType]);
+
   // Helper to get local date string YYYY-MM-DD
   const getLocalDateString = (isoString?: string): string => {
     if (!isoString) return '';
@@ -258,6 +268,9 @@ export const HospitalInvoicesView: React.FC<HospitalInvoicesViewProps> = ({
       if (payerFilter === 'SELF_PAY' && inv.payerType !== 'Self Pay') return false;
       if (payerFilter === 'PANEL' && inv.payerType !== 'Corporate / Panel') return false;
 
+      // 4b. Doctor filter is intentionally limited to OPD/ER/OBSV Overview pages.
+      if (overviewEncounterType && doctorFilter !== 'ALL' && inv.doctorId !== doctorFilter) return false;
+
       // 5. Custom Date Range filter
       const invDateStr = getLocalDateString(overviewEncounterType ? inv.createdAtIso : (inv.transactionAtIso || inv.createdAtIso));
       if (overviewEncounterType && (startDate || endDate) && !invDateStr) return false;
@@ -291,7 +304,7 @@ export const HospitalInvoicesView: React.FC<HospitalInvoicesViewProps> = ({
       const diff = new Date(a.transactionAtIso || a.createdAtIso).getTime() - new Date(b.transactionAtIso || b.createdAtIso).getTime();
       return (sortDirection === 'asc' ? 1 : -1) * (diff || (a.transactionId || a.id).localeCompare(b.transactionId || b.id));
     });
-  }, [invoices, activeQueue, isOutstandingOnly, statusFilter, payerFilter, startDate, endDate, searchTerm, sortDirection, overviewEncounterType, hospitalProfile.timezone]);
+  }, [invoices, activeQueue, isOutstandingOnly, statusFilter, payerFilter, doctorFilter, startDate, endDate, searchTerm, sortDirection, overviewEncounterType, hospitalProfile.timezone]);
 
   // Summary Metrics of filtered data
   const metrics = useMemo(() => {
@@ -318,6 +331,7 @@ export const HospitalInvoicesView: React.FC<HospitalInvoicesViewProps> = ({
     searchTerm.trim() !== '' ||
     statusFilter !== 'ALL' ||
     payerFilter !== 'ALL' ||
+    (overviewEncounterType && doctorFilter !== 'ALL') ||
     startDate !== '' ||
     endDate !== '' ||
     isOutstandingOnly !== outstandingOnly;
@@ -327,6 +341,7 @@ export const HospitalInvoicesView: React.FC<HospitalInvoicesViewProps> = ({
     setSearchTerm('');
     setStatusFilter('ALL');
     setPayerFilter('ALL');
+    setDoctorFilter('ALL');
     setStartDate('');
     setEndDate('');
     setIsOutstandingOnly(outstandingOnly);
@@ -596,6 +611,21 @@ export const HospitalInvoicesView: React.FC<HospitalInvoicesViewProps> = ({
               </button>
             )}
           </div>
+
+          {overviewEncounterType && (
+            <div className="shrink-0 flex items-center gap-1.5">
+              <span className="text-[11px] font-semibold text-[#52665e] hidden sm:inline">Doctor:</span>
+              <select
+                value={doctorFilter}
+                onChange={(e) => setDoctorFilter(e.target.value)}
+                className="text-xs px-2.5 py-2 border border-[#c2e7db] rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#08775A] text-[#111827] font-medium cursor-pointer max-w-[190px]"
+                aria-label="Filter overview by doctor"
+              >
+                <option value="ALL">All Doctors</option>
+                {doctorOptions.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+              </select>
+            </div>
+          )}
 
           {/* Custom Date Range Picker (Direct, No Presets Dropdown) */}
           <div className="flex items-center gap-1.5 bg-[#f8faf9] px-2.5 py-1.5 rounded-lg border border-[#c2e7db] shrink-0">

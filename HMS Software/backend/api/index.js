@@ -50855,6 +50855,7 @@ var invoicesService = {
         },
         department: { select: { id: true, name: true, code: true } },
         doctor: { select: { id: true, fullName: true, employeeId: true } },
+        appointment: { select: { doctor: { select: { id: true, fullName: true, employeeId: true } } } },
         rmo: { select: { id: true, fullName: true, employeeId: true } },
         lines: { select: { id: true, lineNet: true, quantity: true } },
         paymentReceipts: { select: { id: true, receiptNumber: true, amount: true, method: true, isReversed: true, collectedAt: true, paymentAccount: true, collectedBy: { select: { username: true } } } }

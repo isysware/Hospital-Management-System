@@ -38,15 +38,7 @@ export interface StoredSession {
   portal?: string;
 }
 
-/**
- * `AuthContext.tsx` persists its own `UserSession` shape (field `token`) to
- * this SAME localStorage key on every render after login, overwriting the
- * `{accessToken, refreshToken, ...}` shape `setStoredSession` below just
- * wrote — both target `STORAGE_KEY_SESSION`. Reading either field name
- * here (rather than only `accessToken`) means whichever of the two last
- * wrote to the key still yields the real JWT, instead of every request
- * silently going out unauthenticated.
- */
+/* `AuthContext.tsx` persists its own `UserSession` shape (field `token`) to this SAME localStorage key on every render after login, overwriting the `{accessToken, refreshToken, ...}` shape `setStoredSession` below just wrote — both target `STORAGE_KEY_SESSION`. Reading either field name here (rather than only `accessToken`) means whichever of the two last wrote to the key still yields the real JWT, instead of every request silently going out unauthenticated. */
 export function getStoredAccessToken(): string | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEY_SESSION);

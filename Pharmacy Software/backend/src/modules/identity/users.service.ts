@@ -6,12 +6,7 @@ import type { CreateUserBody, UpdateUserStatusBody, ResetPasswordBody } from './
 
 const BCRYPT_ROUNDS = 12;
 
-/**
- * pharmacy.md §2.1/§13 — "Super Admin creates Admin accounts only. Admin
- * creates Sales accounts only." Enforced precisely here (not by the coarse
- * per-module `authorize` policy) — this is exactly the governance step
- * hms-backend's Pharmacy roles are missing today (pharmacy.md §19.1).
- */
+/* pharmacy.md §2.1/§13 — "Super Admin creates Admin accounts only. Admin creates Sales accounts only." Enforced precisely here (not by the coarse per-module `authorize` policy) — this is exactly the governance step hms-backend's Pharmacy roles are missing today (pharmacy.md §19.1). */
 const WHO_CAN_CREATE: Record<PortalRole, PortalRole[]> = {
   SUPER_ADMIN: ['ADMIN', 'SALES_DISPENSING'],
   ADMIN: ['SALES_DISPENSING'],

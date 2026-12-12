@@ -4,12 +4,7 @@ import { fetchAdmissions, AdmissionRecord } from '../../services/admissionServic
 import { ActiveAdmissionsView } from './ActiveAdmissionsView';
 import { HospitalKpiHeader, KpiItem } from '../../components/common/HospitalKpiHeader';
 
-/**
- * Medication Fulfillment Mode — reuses the shared active-admissions table
- * (still the right place to drill into one admission's Medication Mode
- * tab), with real Self vs Hospital-Managed telemetry computed from the
- * live `/admissions?status=ACTIVE` database stream.
- */
+/* Medication Fulfillment Mode — reuses the shared active-admissions table (still the right place to drill into one admission's Medication Mode tab), with real Self vs Hospital-Managed telemetry computed from the live `/admissions?status=ACTIVE` database stream. */
 export const MedicationFulfillmentModeView: React.FC = () => {
   const [active, setActive] = useState<AdmissionRecord[]>([]);
 

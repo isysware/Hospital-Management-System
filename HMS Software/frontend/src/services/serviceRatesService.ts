@@ -17,13 +17,7 @@ import { getHospitalProfile } from './hospitalProfileService';
 import { formatDisplayDate } from '../utils/dateConstants';
 import { generateNextCode } from '../utils/codeGenerator';
 
-/**
- * Live Services & Rates service â€” every read/write round-trips through
- * `/api/v1/setup/services-rates*`. Same in-memory-cache pattern as
- * `departmentService.ts`: `cachedServices` mirrors the last real fetch
- * (never localStorage) so synchronous readers (`getServices`, `getKPIs`,
- * `filterServices`) keep working for the KPI bar / filter bar.
- */
+/* Live Services & Rates service â€” every read/write round-trips through `/api/v1/setup/services-rates*`. Same in-memory-cache pattern as `departmentService.ts`: `cachedServices` mirrors the last real fetch (never localStorage) so synchronous readers (`getServices`, `getKPIs`, `filterServices`) keep working for the KPI bar / filter bar. */
 
 export const VALID_SERVICE_CATEGORIES: ServiceCategory[] = [
   'Consultation',
@@ -538,10 +532,7 @@ export class ServiceRatesService {
     return { totalRows: rawRows.length, validRows, invalidRows };
   }
 
-  /**
-   * Persists each validated import row against the real backend, one
-   * `POST /setup/services-rates` at a time. Returns { imported, failures }.
-   */
+  /* Persists each validated import row against the real backend, one `POST /setup/services-rates` at a time. Returns { imported, failures }. */
   static async importServices(
     validRows: ServiceImportRow[],
     _currentUser?: User | null,

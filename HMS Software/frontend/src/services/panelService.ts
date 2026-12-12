@@ -4,11 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { queryClient, queryKeys } from '../queryClient';
 import { formatDisplayDate } from '../utils/dateConstants';
 
-/**
- * Live Corporate Panels service â€” backed by `/api/v1/setup/corporate-panels`.
- * Same in-memory-cache pattern as the other rewired services â€” never a
- * hardcoded demo list.
- */
+/* Live Corporate Panels service â€” backed by `/api/v1/setup/corporate-panels`. Same in-memory-cache pattern as the other rewired services â€” never a hardcoded demo list. */
 export interface PanelDiscountRule {
   id: string;
   serviceRateId?: string | null;

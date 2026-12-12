@@ -1,11 +1,7 @@
 import 'dotenv/config';
 import { z } from 'zod';
 
-/**
- * The only place `process.env` is read. Validated at boot with Zod so the
- * process exits non-zero on invalid/missing configuration rather than
- * failing unpredictably later.
- */
+/* The only place `process.env` is read. Validated at boot with Zod so the process exits non-zero on invalid/missing configuration rather than failing unpredictably later. */
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.union([z.coerce.number().int().positive(), z.string()]).default(4100),

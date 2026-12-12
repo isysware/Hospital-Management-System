@@ -43,17 +43,7 @@ type Tab = 'petty_cash' | 'expenses';
 type DateFilter = 'ALL' | 'TODAY' | 'YESTERDAY' | 'THIS_WEEK' | 'THIS_MONTH';
 type PettyCashTypeFilter = 'ALL' | 'OPENING_FLOAT' | 'TOP_UP' | 'OTHER';
 
-/**
- * Petty Cash & Expenses (inventory.md §6.1, §9 step 13) — one screen, two
- * tabs, so the navigation stays small without mixing the two accounting
- * records.
- * Features:
- * - Top green KPI summary cards (Total Received, Incurred Expenses, Available Float, Breakdown)
- * - Real-time keyword search, type filter, and date-preset filter bar
- * - Formatted ID badges (#PC-XXXXXXXX and #EXP-XX)
- * - Beautiful date/time splitting and user authority avatars
- * - Smart note parser rendering Opening Float / Top-Up pills and clear descriptions
- */
+/* Petty Cash & Expenses (inventory.md §6.1, §9 step 13) — one screen, two tabs, so the navigation stays small without mixing the two accounting records. Features: - Top green KPI summary cards (Total Received, Incurred Expenses, Available Float, Breakdown) - Real-time keyword search, type filter, and date-preset filter bar - Formatted ID badges (#PC-XXXXXXXX and #EXP-XX) - Beautiful date/time splitting and user authority avatars - Smart note parser rendering Opening Float / Top-Up pills and clear descriptions */
 export const PettyCashExpensesView: React.FC = () => {
   const { currentUser } = useAuth();
   const toast = useToast();

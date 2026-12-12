@@ -1,8 +1,4 @@
-/**
- * purchase-costing-plan — pure calculation helpers mirroring the backend's
- * createPurchase pipeline EXACTLY (vendors.service.ts), so the Purchase
- * form's live "AUTO" fields never drift from what actually gets posted.
- */
+/* purchase-costing-plan — pure calculation helpers mirroring the backend's createPurchase pipeline EXACTLY (vendors.service.ts), so the Purchase form's live "AUTO" fields never drift from what actually gets posted. */
 
 export interface PurchaseLineCalcInput {
   purchaseUnitQuantity: number;

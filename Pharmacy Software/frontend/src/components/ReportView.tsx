@@ -168,13 +168,7 @@ export const ALL_REPORTS_LIST = [
   { page: 'reports-settlement', type: 'BALANCE_SETTLEMENT' as ReportType, label: 'Drawer Settlement' },
 ];
 
-/**
- * Report table + date filter + export (Excel/CSV/Print) for ONE report type —
- * each report now lives on its own page/URL rather than behind a type dropdown
- * on a single shared screen. Column definitions and rendering are unchanged
- * from the original single-page ReportsPage, just parameterized by `type`
- * instead of switched via local state.
- */
+/* Report table + date filter + export (Excel/CSV/Print) for ONE report type — each report now lives on its own page/URL rather than behind a type dropdown on a single shared screen. Column definitions and rendering are unchanged from the original single-page ReportsPage, just parameterized by `type` instead of switched via local state. */
 export const ReportView: React.FC<Props> = ({ type, title, subtitle, onNavigate, currentPage }) => {
   if (type === 'INCOME_EXPENSE') {
     return <PharmacyIncomeExpenseReportPage onNavigate={onNavigate} />;

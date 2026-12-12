@@ -1,7 +1,4 @@
-/**
- * PERMANENT REGRESSION TEST SUITE FOR PHARMACY ERP CACHING & STOCK SYNCHRONIZATION
- * Framework: TanStack Query v5 (@tanstack/react-query) + Zustand
- */
+/* PERMANENT REGRESSION TEST SUITE FOR PHARMACY ERP CACHING & STOCK SYNCHRONIZATION Framework: TanStack Query v5 (@tanstack/react-query) + Zustand */
 
 import { QueryClient } from '@tanstack/react-query';
 import { usePharmacyUIStore } from '../store/usePharmacyUIStore';

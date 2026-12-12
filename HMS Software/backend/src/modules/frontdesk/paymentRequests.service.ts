@@ -21,12 +21,7 @@ const requestInclude = {
   paymentReceipts: { where: { isReversed: false } },
 } as const;
 
-/**
- * Front Desk queue for `AdmissionPaymentRequest` — the Admission portal
- * raises these (`POST /admissions/:id/request-advance`) but until now
- * nothing let Front Desk see or collect against them (HMS_V7.2_NEW_REQUIREMENTS.md
- * §3.3's "Admission Payment Requests" nav item).
- */
+/* Front Desk queue for `AdmissionPaymentRequest` — the Admission portal raises these (`POST /admissions/:id/request-advance`) but until now nothing let Front Desk see or collect against them (HMS_V7.2_NEW_REQUIREMENTS.md §3.3's "Admission Payment Requests" nav item). */
 export const paymentRequestsService = {
   async listPaymentRequests(query: ListPaymentRequestsQuery) {
     return prisma.admissionPaymentRequest.findMany({

@@ -27,19 +27,7 @@ export interface ResetSummary {
 }
 
 export const dataResetService = {
-  /**
-   * Resets all runtime transactional data (appointments, invoices, receipts,
-   * cashier ledgers, admissions, patient encounters, panel patients, corporate
-   * panels, the Main Cash Fund) AND the Staff / Department / Ward-Room-Bed
-   * master directories — while preserving Portal User login accounts
-   * (Super Admin, Admin, and every operational role's username/password),
-   * Services & Rates, and the Hospital Profile itself.
-   *
-   * Staff/Department/Ward carry deep RESTRICT foreign keys across HR,
-   * attendance, payroll, and requisition tables — each must be cleared in
-   * dependency order (children before parents) or the whole transaction
-   * fails atomically with no partial deletion.
-   */
+  /* Resets all runtime transactional data (appointments, invoices, receipts, cashier ledgers, admissions, patient encounters, panel patients, corporate panels, the Main Cash Fund) AND the Staff / Department / Ward-Room-Bed master directories — while preserving Portal User login accounts (Super Admin, Admin, and every operational role's username/password), Services & Rates, and the Hospital Profile itself. Staff/Department/Ward carry deep RESTRICT foreign keys across HR, attendance, payroll, and requisition tables — each must be cleared in dependency order (children before parents) or the whole transaction fails atomically with no partial deletion. */
   resetTransactionalData: async (actorId: string, actorRole?: string): Promise<{ success: boolean; summary: ResetSummary }> => {
     if (actorRole && actorRole !== 'SUPER_ADMIN') {
       throw new AuthorizationError('Only Super Admin can reset transactional data.');

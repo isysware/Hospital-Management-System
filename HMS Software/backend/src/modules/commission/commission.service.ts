@@ -25,11 +25,7 @@ export function commissionStatement<T extends Parameters<typeof commissionBalanc
 }
 
 export const commissionService = {
-  /**
-   * Core Doctor Commission calculation engine (§4.5, §8.6, D15 §4).
-   * Resolves doctor-specific rules with fallback to doctor default rule.
-   * Calculates Doctor Commission & Hospital Remaining Share.
-   */
+  /* Core Doctor Commission calculation engine (§4.5, §8.6, D15 §4). Resolves doctor-specific rules with fallback to doctor default rule. Calculates Doctor Commission & Hospital Remaining Share. */
   async calculateAndAccrueCommission(
     tx: Prisma.TransactionClient,
     lineItem: {
@@ -147,10 +143,7 @@ export const commissionService = {
     }
   },
 
-  /**
-   * Commission reversal engine — called when a service line is refunded or cancelled
-   * Never silently deletes the original statement; creates a linked reversal (§4.5, D16 p.21).
-   */
+  /* Commission reversal engine — called when a service line is refunded or cancelled Never silently deletes the original statement; creates a linked reversal (§4.5, D16 p.21). */
   async reverseCommissionAccrual(
     tx: Prisma.TransactionClient,
     invoiceLineItemId: string,

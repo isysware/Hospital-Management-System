@@ -9,14 +9,7 @@ import type { ContractResolutionQuery, RecordPanelRemittanceBody } from './panel
 
 import { generateRemittanceNumber } from '@/shared/idGenerator';
 
-/**
- * Panel Billing (HMS_V7.2_NEW_REQUIREMENTS.md §2.5/§3.3): Panel Verification,
- * Contract Resolution, Panel Interim Statement, and Panel Remittance. Reuses
- * the existing `resolvePanelCoverage()` helper (already shared by Appointments
- * and Admission billing) so coverage math never drifts, and mirrors
- * `admissionBilling.service.ts`'s payment-allocation algorithm exactly for
- * remittance allocation across department invoices.
- */
+/* Panel Billing (HMS_V7.2_NEW_REQUIREMENTS.md §2.5/§3.3): Panel Verification, Contract Resolution, Panel Interim Statement, and Panel Remittance. Reuses the existing `resolvePanelCoverage()` helper (already shared by Appointments and Admission billing) so coverage math never drifts, and mirrors `admissionBilling.service.ts`'s payment-allocation algorithm exactly for remittance allocation across department invoices. */
 export const panelBillingService = {
   /** Panel Verification — confirms active membership before any billing action. */
   async verifyPanelPatient(panelPatientId: string) {
@@ -94,16 +87,7 @@ export const panelBillingService = {
     };
   },
 
-  /**
-   * Panel Interim Statement — every invoice with a panel receivable for this
-   * panel (optionally one patient). Patient Share (collected/outstanding)
-   * and Panel Receivable (realized via remittance/outstanding) are always
-   * reported separately, never blended (v7.2 hard rule). Patient Share
-   * Collected is derived as `min(paidTotal, patientShare)` — Front Desk only
-   * ever collects Patient Share in cash from a panel patient (panel
-   * receivable is realized solely via remittance, never patient cash), so
-   * this holds exactly under correct operation.
-   */
+  /* Panel Interim Statement — every invoice with a panel receivable for this panel (optionally one patient). Patient Share (collected/outstanding) and Panel Receivable (realized via remittance/outstanding) are always reported separately, never blended (v7.2 hard rule). Patient Share Collected is derived as `min(paidTotal, patientShare)` — Front Desk only ever collects Patient Share in cash from a panel patient (panel receivable is realized solely via remittance, never patient cash), so this holds exactly under correct operation. */
   async getPanelStatement(corporatePanelId: string, panelPatientId?: string) {
     const corporatePanel = await prisma.corporatePanel.findUnique({ where: { id: corporatePanelId } });
     if (!corporatePanel) throw new NotFoundError('Corporate panel not found');
@@ -196,12 +180,7 @@ export const panelBillingService = {
     };
   },
 
-  /**
-   * Panel Remittance — record an incoming payment from the panel company and
-   * allocate it across this panel's outstanding department invoices. Never
-   * touches `HospitalInvoice.paidTotal`/`status` (those track patient cash
-   * only); realization lives entirely in `PanelRemittanceAllocation`.
-   */
+  /* Panel Remittance — record an incoming payment from the panel company and allocate it across this panel's outstanding department invoices. Never touches `HospitalInvoice.paidTotal`/`status` (those track patient cash only); realization lives entirely in `PanelRemittanceAllocation`. */
   async recordRemittance(corporatePanelId: string, body: RecordPanelRemittanceBody, actorId: string) {
     return prisma.$transaction(async (tx) => {
       const corporatePanel = await tx.corporatePanel.findUnique({ where: { id: corporatePanelId } });
@@ -318,14 +297,7 @@ export const panelBillingService = {
     });
   },
 
-  /**
-   * Panel Company Ledger — one chronological, running-balance statement of
-   * the company's payable: every panel-covered invoice is a debit (the
-   * company's receivable portion only, never the patient's share) and every
-   * recorded remittance is a credit. Patient co-pay is reported alongside as
-   * a separate total and never folded into the company balance (v7.2 hard
-   * rule: patient share and panel receivable are always distinct).
-   */
+  /* Panel Company Ledger — one chronological, running-balance statement of the company's payable: every panel-covered invoice is a debit (the company's receivable portion only, never the patient's share) and every recorded remittance is a credit. Patient co-pay is reported alongside as a separate total and never folded into the company balance (v7.2 hard rule: patient share and panel receivable are always distinct). */
   async getPanelLedger(corporatePanelId: string) {
     const corporatePanel = await prisma.corporatePanel.findUnique({ where: { id: corporatePanelId } });
     if (!corporatePanel) throw new NotFoundError('Corporate panel not found');

@@ -27,12 +27,7 @@ import type {
   OperatingProfitQuery,
 } from './managementReports.schemas';
 
-/**
- * Admin / Super Admin management reports (Super Admin_Admin Reporting.pdf,
- * reporting.md §8.3). Read-only views over the same posted tables Front
- * Desk, Admission, Payroll and Inventory already write — no mock rows.
- * Admission & Bed Summary (#4) uses `/reports/admission/summary` directly.
- */
+/* Admin / Super Admin management reports (Super Admin_Admin Reporting.pdf, reporting.md §8.3). Read-only views over the same posted tables Front Desk, Admission, Payroll and Inventory already write — no mock rows. Admission & Bed Summary (#4) uses `/reports/admission/summary` directly. */
 
 const ZERO = () => new Decimal(0);
 const sumOf = <T>(rows: T[], pick: (r: T) => Decimal) =>
@@ -441,11 +436,7 @@ export const managementReportsService = {
     return { period: periodOf(start, end, label), rows };
   },
 
-  /**
-   * #3 Outstanding / Panel — every invoice with money still owed. A Panel invoice
-   * can be PAID by the patient (their share) while the company still owes its
-   * receivable, so rows are chosen by amount due, not by invoice status.
-   */
+  /* #3 Outstanding / Panel — every invoice with money still owed. A Panel invoice can be PAID by the patient (their share) while the company still owes its receivable, so rows are chosen by amount due, not by invoice status. */
   async getOutstandingPanel(query: OutstandingPanelQuery) {
     const { start, end, label } = resolveDateRange(query);
     const invoices = await prisma.hospitalInvoice.findMany({
@@ -508,11 +499,7 @@ export const managementReportsService = {
     };
   },
 
-  /**
-   * #6 Balance Sheet & Account Settlements — one row per user per cash portal.
-   * Expected cash = carry-forward before the period + physical cash in − physical
-   * cash out. Card/Bank/Online is shown separately and never counted as cash.
-   */
+  /* #6 Balance Sheet & Account Settlements — one row per user per cash portal. Expected cash = carry-forward before the period + physical cash in − physical cash out. Card/Bank/Online is shown separately and never counted as cash. */
   async getBalanceSettlements(query: BalanceSettlementsQuery) {
     const { start, end, label } = resolveDateRange(query);
     const scope = query.portal ? { moduleScope: query.portal } : {};

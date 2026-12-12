@@ -102,11 +102,7 @@ const ReportTable: React.FC<{ title: string; note?: string; head: React.ReactNod
 
 const ROW = 'hover:bg-slate-50/90 transition-colors border-b border-slate-200 last:border-b-0';
 
-/**
- * Front Desk / Billing Summary — same theme as the other Front Desk reports
- * (filter bar → banner → export toolbar → bordered tables), with the figures
- * shown as three full-width tables instead of KPI cards.
- */
+/* Front Desk / Billing Summary — same theme as the other Front Desk reports (filter bar → banner → export toolbar → bordered tables), with the figures shown as three full-width tables instead of KPI cards. */
 export const FrontDeskBillingReportsView: React.FC = () => {
   const { currentUser } = useAuth();
   const todayISO = formatDateISO(getHospitalCurrentDate());

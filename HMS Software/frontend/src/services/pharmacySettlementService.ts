@@ -2,16 +2,7 @@ import apiClient from './apiClient';
 import { formatDisplayDate } from '../utils/dateConstants';
 import { queryClient, queryKeys } from '../queryClient';
 
-/**
- * Pharmacy ↔ HMS inter-entity settlement — money the HMS Front Desk
- * collected from admitted patients on Pharmacy's behalf (admission-linked
- * dispenses) that Pharmacy has requested back. Backed by
- * `/api/v1/pharmacy-bridge/settlements`. Releasing a payment is restricted
- * server-side to SUPER_ADMIN / ADMIN only (`pharmacy-bridge.service.ts`'s
- * `releaseSettlement`) — this screen is reachable only from the Super
- * Admin / Admin portals (`SuperAdminModuleView`'s shared nav), never Front
- * Desk or Admission.
- */
+/* Pharmacy ↔ HMS inter-entity settlement — money the HMS Front Desk collected from admitted patients on Pharmacy's behalf (admission-linked dispenses) that Pharmacy has requested back. Backed by `/api/v1/pharmacy-bridge/settlements`. Releasing a payment is restricted server-side to SUPER_ADMIN / ADMIN only (`pharmacy-bridge.service.ts`'s `releaseSettlement`) — this screen is reachable only from the Super Admin / Admin portals (`SuperAdminModuleView`'s shared nav), never Front Desk or Admission. */
 
 export type SettlementPaymentMethod = 'CASH' | 'BANK' | 'ONLINE';
 

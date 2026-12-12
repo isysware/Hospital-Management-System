@@ -38,14 +38,7 @@ const Row: React.FC<{ label: React.ReactNode; children: React.ReactNode; strong?
   </tr>
 );
 
-/**
- * My Account Settlement — Inventory's own (inventory.md §6.3, §9 step 13).
- * Mirrors `features/frontDesk/settlement/MyAccountSettlementView.tsx`
- * file-for-file; `submitSettlement`/`fetchMySettlements` are already the
- * same generic `/cash/settlements*` calls Front Desk uses — scope-resolved
- * server-side from the caller's own role (§7.3 fix), so no change needed
- * there, only the balance-sheet source and the "View Balance Sheet" route.
- */
+/* My Account Settlement — Inventory's own (inventory.md §6.3, §9 step 13). Mirrors `features/frontDesk/settlement/MyAccountSettlementView.tsx` file-for-file; `submitSettlement`/`fetchMySettlements` are already the same generic `/cash/settlements*` calls Front Desk uses — scope-resolved server-side from the caller's own role (§7.3 fix), so no change needed there, only the balance-sheet source and the "View Balance Sheet" route. */
 export const MyAccountSettlementView: React.FC = () => {
   const toast = useToast();
   const { navigate } = useRouter();

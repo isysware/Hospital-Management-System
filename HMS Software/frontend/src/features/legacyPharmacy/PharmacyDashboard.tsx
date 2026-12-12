@@ -1,12 +1,4 @@
-/**
- * STANDALONE PHARMACY PROJECT (ISOLATED LEGACY COMPONENT)
- * 
- * Pharmacy is NOT an HMS portal in the finalized 5-portal architecture.
- * This component is preserved and isolated here so it can later be moved
- * into the standalone Pharmacy project and integrated with the main HMS.
- * 
- * Do NOT delete this component or merge its logic into General Inventory.
- */
+/* STANDALONE PHARMACY PROJECT (ISOLATED LEGACY COMPONENT) Pharmacy is NOT an HMS portal in the finalized 5-portal architecture. This component is preserved and isolated here so it can later be moved into the standalone Pharmacy project and integrated with the main HMS. Do NOT delete this component or merge its logic into General Inventory. */
 
 import React from 'react';
 import {

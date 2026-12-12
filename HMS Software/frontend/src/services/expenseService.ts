@@ -5,10 +5,7 @@ import { formatDateDDMMYYYY, formatDateTimeDDMMYYYY } from '../utils/formatters'
 import type { ReportDatePreset } from '../components/reports/GenericReportView';
 import { queryClient, queryKeys } from '../queryClient';
 
-/**
- * Expense Management — `/api/v1/expenses` (`hms-backend/src/modules/expenses`).
- * Super Admin and Admin only. Entries are voided, never deleted.
- */
+/* Expense Management — `/api/v1/expenses` (`hms-backend/src/modules/expenses`). Super Admin and Admin only. Entries are voided, never deleted. */
 
 export type ExpenseCategory =
   | 'UTILITIES'

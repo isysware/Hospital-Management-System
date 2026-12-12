@@ -141,9 +141,7 @@ export const INSTRUCTIONS_ROWS = [
   { 'Column Name': 'Purchase / Cost Rate (PKR)', 'Mandatory': 'NO', 'Description': 'Distributor Trade Price (TP) per Purchase Unit (Box/Pack). System auto-derives per-tablet cost: Box Cost / Base Units per Box.' },
 ];
 
-/**
- * Generates and triggers download of the standard Excel template (.xlsx)
- */
+/* Generates and triggers download of the standard Excel template (.xlsx) */
 export function downloadSampleTemplate(): void {
   const wb = XLSX.utils.book_new();
 
@@ -202,17 +200,13 @@ export function downloadSampleTemplate(): void {
   XLSX.writeFile(wb, `pharmacy_bulk_import_template_${new Date().toISOString().slice(0, 10)}.xlsx`);
 }
 
-/**
- * Normalize and extract text value safely
- */
+/* Normalize and extract text value safely */
 function cleanStr(val: any): string {
   if (val === undefined || val === null) return '';
   return String(val).trim();
 }
 
-/**
- * Find value by fuzzy header matching with strict protection against cross-column collisions
- */
+/* Find value by fuzzy header matching with strict protection against cross-column collisions */
 function findValue(row: Record<string, any>, candidateKeys: string[]): any {
   // Pass 1: Exact normalized match across all candidates
   for (const cand of candidateKeys) {
@@ -247,9 +241,7 @@ function findValue(row: Record<string, any>, candidateKeys: string[]): any {
   return undefined;
 }
 
-/**
- * Format date value from Excel into YYYY-MM-DD
- */
+/* Format date value from Excel into YYYY-MM-DD */
 function parseExcelDate(val: any): string | null {
   if (!val) return null;
   if (typeof val === 'number') {
@@ -272,9 +264,7 @@ export interface ParseResult {
   totalRows: number;
 }
 
-/**
- * Inspects a worksheet to find the actual header row (scanning rows 0..9)
- */
+/* Inspects a worksheet to find the actual header row (scanning rows 0..9) */
 function findHeaderRowIndex(ws: XLSX.WorkSheet): number {
   const json: any[][] = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
   const maxScan = Math.min(json.length, 10);
@@ -293,9 +283,7 @@ function findHeaderRowIndex(ws: XLSX.WorkSheet): number {
   return 0;
 }
 
-/**
- * Parse uploaded .xlsx / .xls / .csv file
- */
+/* Parse uploaded .xlsx / .xls / .csv file */
 export async function parseExcelFile(file: File): Promise<ParseResult> {
   const data = await file.arrayBuffer();
   const workbook = XLSX.read(data, { type: 'array' });
@@ -408,9 +396,7 @@ export async function parseExcelFile(file: File): Promise<ParseResult> {
   };
 }
 
-/**
- * Export full inventory rows into structured 19-column Excel workbook
- */
+/* Export full inventory rows into structured 19-column Excel workbook */
 export function exportMedicinesFullExcel(medicines: MedicineRow[]): void {
   const exportData = medicines.map((m) => {
     return {

@@ -31,9 +31,7 @@ interface FrontDeskModuleViewProps {
   groupTitle: string;
 }
 
-/**
- * Front Desk portal route dispatcher.
- */
+/* Front Desk portal route dispatcher. */
 export const FrontDeskModuleView: React.FC<FrontDeskModuleViewProps> = ({ moduleId, moduleName, groupTitle }) => {
   switch (moduleId) {
     case 'discharged_patients':

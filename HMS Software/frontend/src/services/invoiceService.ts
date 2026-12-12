@@ -3,9 +3,7 @@ import { formatDisplayDate } from '../utils/dateConstants';
 import { getPatientById } from './patientRegistryService';
 import { queryClient, queryKeys } from '../queryClient';
 
-/**
- * Hospital Invoices / Billing API service.
- */
+/* Hospital Invoices / Billing API service. */
 
 export type InvoiceStatus = 'UNPAID' | 'PARTIALLY_PAID' | 'PAID' | 'VOID' | 'REFUNDED';
 export type EncounterType = 'OPD' | 'OBSERVATION' | 'EMERGENCY' | 'CUSTOM';

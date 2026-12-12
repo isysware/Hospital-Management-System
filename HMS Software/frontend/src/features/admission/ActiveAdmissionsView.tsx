@@ -24,12 +24,7 @@ interface ActiveAdmissionsViewProps {
   children?: React.ReactNode;
 }
 
-/**
- * Shared "every admission" list, reused for `active_admissions`,
- * `hospital_services_procedures`, and Super Admin/Admin's `admission_overview`.
- * Conforms 100% to design.md standards with real DB data, dark emerald strip,
- * and clean telemetry.
- */
+/* Shared "every admission" list, reused for `active_admissions`, `hospital_services_procedures`, and Super Admin/Admin's `admission_overview`. Conforms 100% to design.md standards with real DB data, dark emerald strip, and clean telemetry. */
 export const ActiveAdmissionsView: React.FC<ActiveAdmissionsViewProps> = ({
   title,
   subtitle,

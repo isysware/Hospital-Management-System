@@ -1,10 +1,6 @@
 import type { Prisma } from '@prisma/client';
 
-/**
- * Evaluate source records: Only DISPENSED, unpaid pharmacy charges block discharge!
- * If a medicine request was never dispensed (unfulfilled in queue), no medicines
- * were issued from pharmacy stock and the patient owes nothing, so discharge can proceed.
- */
+/* Evaluate source records: Only DISPENSED, unpaid pharmacy charges block discharge! If a medicine request was never dispensed (unfulfilled in queue), no medicines were issued from pharmacy stock and the patient owes nothing, so discharge can proceed. */
 export async function pharmacyDischargeBlocked(tx: Pick<Prisma.TransactionClient, 'pharmacyClearance' | 'hmsPharmacyCharge'> | any, admissionId: string) {
   if (typeof tx?.hmsPharmacyCharge?.count === 'function') {
     const unpaid = await tx.hmsPharmacyCharge.count({

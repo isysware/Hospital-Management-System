@@ -33,13 +33,7 @@ type TxKind = 'deposit' | 'withdraw' | null;
 
 const emptyForm = { amount: '', note: '' };
 
-/**
- * Main Cash Fund — the hospital's central physical cash reserve that
- * Super Admin deposits into (from the bank) and petty cash is issued FROM.
- * Every "Issue Petty Cash" action (Finance Control → Petty Cash Issuance)
- * automatically debits this fund; this screen is its own ledger/statement,
- * same reporting-table pattern as every other Finance Control screen.
- */
+/* Main Cash Fund — the hospital's central physical cash reserve that Super Admin deposits into (from the bank) and petty cash is issued FROM. Every "Issue Petty Cash" action (Finance Control → Petty Cash Issuance) automatically debits this fund; this screen is its own ledger/statement, same reporting-table pattern as every other Finance Control screen. */
 export const MainCashFundView: React.FC = () => {
   const toast = useToast();
   const { filters, bind, reset } = useReportFilters({ type: '' });

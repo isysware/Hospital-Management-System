@@ -4,12 +4,7 @@ import { logger } from '@/shared/logger';
 
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 
-/**
- * Writes `audit_logs` for mutating requests (§7.6 step 9, §7.14). Registered
- * as response-finish middleware so it captures the actual outcome/status
- * code, not just the intent. Satisfies the "actual user attribution"
- * requirement even where no dedicated Audit Log UI page exists (D17 p.2).
- */
+/* Writes `audit_logs` for mutating requests (§7.6 step 9, §7.14). Registered as response-finish middleware so it captures the actual outcome/status code, not just the intent. Satisfies the "actual user attribution" requirement even where no dedicated Audit Log UI page exists (D17 p.2). */
 export function auditLog(req: Request, res: Response, next: NextFunction) {
   if (!MUTATING_METHODS.has(req.method)) {
     next();

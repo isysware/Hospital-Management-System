@@ -30,9 +30,7 @@ export function formatFilterSummary(filters: ShiftFilterState): string {
   return parts.length > 0 ? parts.join(' | ') : 'All Shift Records';
 }
 
-/**
- * Download real .pdf document for Shift Management Directory
- */
+/* Download real .pdf document for Shift Management Directory */
 export async function downloadShiftsPDF(
   shifts: Shift[],
   filters: ShiftFilterState,
@@ -235,9 +233,7 @@ export async function downloadShiftsPDF(
   doc.save(`Shift_Management_Master_${dateStr}.pdf`);
 }
 
-/**
- * Download real .xlsx workbook for Shift Management Directory
- */
+/* Download real .xlsx workbook for Shift Management Directory */
 export function downloadShiftsExcel(
   shifts: Shift[],
   filters: ShiftFilterState,
@@ -330,9 +326,7 @@ export function downloadShiftsExcel(
   XLSX.writeFile(wb, `Shift_Management_Master_${dateStr}.xlsx`);
 }
 
-/**
- * Print formatted shifts registry view
- */
+/* Print formatted shifts registry view */
 export function printShifts(
   shifts: Shift[],
   filters: ShiftFilterState,

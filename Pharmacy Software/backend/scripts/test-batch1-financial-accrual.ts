@@ -1,7 +1,4 @@
-/**
- * Pharmacy ERP — Batch 1 Financial Accrual Accounting Verification Suite
- * Tests all 8 scenarios mandated by Batch 1 specifications in a live PostgreSQL transaction with automatic rollback.
- */
+/* Pharmacy ERP — Batch 1 Financial Accrual Accounting Verification Suite Tests all 8 scenarios mandated by Batch 1 specifications in a live PostgreSQL transaction with automatic rollback. */
 import 'dotenv/config';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';

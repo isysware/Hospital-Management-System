@@ -1,8 +1,4 @@
-/**
- * Cross-cutting constants. Business-rule constants that belong to a single
- * module (e.g. commission rule types) live in that module's `*.types.ts`
- * instead — this file is for values shared across the whole app.
- */
+/* Cross-cutting constants. Business-rule constants that belong to a single module (e.g. commission rule types) live in that module's `*.types.ts` instead — this file is for values shared across the whole app. */
 
 // Portal roles — mirrors prisma `PortalRole` enum and PROJECT_MASTER_SPEC.md §3.1.
 export const PORTAL_ROLES = [

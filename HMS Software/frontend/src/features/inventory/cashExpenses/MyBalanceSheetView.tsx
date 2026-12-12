@@ -80,14 +80,7 @@ const PRINT_COLUMNS: ExportColumn<BalanceSheetTransaction>[] = [
   { header: 'Occurred At', align: 'right', cell: (t) => formatDateTimeDDMMYYYY(t.occurredAt) },
 ];
 
-/**
- * "My Balance Sheet" — Inventory's own live, unsettled cash custody
- * (inventory.md §6.2, §9 step 13). Mirrors
- * `features/frontDesk/billing/MyBalanceSheetView.tsx` file-for-file, backed
- * by the same generic `/cash/balance-sheet` endpoint (scope-resolved
- * server-side from the caller's own role, §7.3 fix) — no oversight `userId`
- * prop here, this screen is always the logged-in Inventory user's own.
- */
+/* "My Balance Sheet" — Inventory's own live, unsettled cash custody (inventory.md §6.2, §9 step 13). Mirrors `features/frontDesk/billing/MyBalanceSheetView.tsx` file-for-file, backed by the same generic `/cash/balance-sheet` endpoint (scope-resolved server-side from the caller's own role, §7.3 fix) — no oversight `userId` prop here, this screen is always the logged-in Inventory user's own. */
 export const MyBalanceSheetView: React.FC = () => {
   const { navigate } = useRouter();
   const { currentUser } = useAuth();

@@ -3,12 +3,7 @@ import { toErrorMessage } from '../utils/apiErrors';
 import { formatPKR, formatDateTimeDDMMYYYY } from '../utils/formatters';
 import type { ReportDatePreset, ReportResult } from '../components/reports/GenericReportView';
 
-/**
- * Front Desk / Billing report fetchers — backed by `/api/v1/reports/frontdesk/*`
- * (`hms-backend/src/modules/reports/frontdeskReports.*`). Reporting Guide
- * v7.5 §3–4. Every function returns `GenericReportView`'s `ReportResult<T>`
- * shape directly — no mock fallback.
- */
+/* Front Desk / Billing report fetchers — backed by `/api/v1/reports/frontdesk/*` (`hms-backend/src/modules/reports/frontdeskReports.*`). Reporting Guide v7.5 §3–4. Every function returns `GenericReportView`'s `ReportResult<T>` shape directly — no mock fallback. */
 
 type RangeParams = { preset: ReportDatePreset; fromDate?: string; toDate?: string; signal?: AbortSignal };
 

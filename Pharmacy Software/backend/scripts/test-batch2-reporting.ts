@@ -1,8 +1,4 @@
-/**
- * Pharmacy ERP — Batch 2 Reporting Corrections Verification Suite
- * Tests M05 (Purchase Inward), M06 (Stock Movement Audit), M07 (Vendor Payables), and M09 (Returns & Refunds)
- * in a live PostgreSQL transaction with automatic rollback.
- */
+/* Pharmacy ERP — Batch 2 Reporting Corrections Verification Suite Tests M05 (Purchase Inward), M06 (Stock Movement Audit), M07 (Vendor Payables), and M09 (Returns & Refunds) in a live PostgreSQL transaction with automatic rollback. */
 import 'dotenv/config';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';

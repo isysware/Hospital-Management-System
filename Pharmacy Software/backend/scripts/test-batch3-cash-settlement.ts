@@ -1,7 +1,4 @@
-/**
- * Pharmacy ERP — Batch 3 Expense, Cash Balance & Settlement Verification Suite
- * Tests all 10 independent financial scenarios in a live PostgreSQL transaction with automatic rollback.
- */
+/* Pharmacy ERP — Batch 3 Expense, Cash Balance & Settlement Verification Suite Tests all 10 independent financial scenarios in a live PostgreSQL transaction with automatic rollback. */
 import 'dotenv/config';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';

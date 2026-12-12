@@ -7,11 +7,7 @@ interface ValidationSchemas {
   params?: ZodTypeAny;
 }
 
-/**
- * Zod schema validation wrapper. On success, replaces `req.body`/`query`/
- * `params` with the parsed (coerced/defaulted) values. On failure, throws
- * `ZodError`, caught by `errorHandler` and mapped to `400 VALIDATION_ERROR`.
- */
+/* Zod schema validation wrapper. On success, replaces `req.body`/`query`/ `params` with the parsed (coerced/defaulted) values. On failure, throws `ZodError`, caught by `errorHandler` and mapped to `400 VALIDATION_ERROR`. */
 export function validate(schemas: ValidationSchemas) {
   return (req: Request, _res: Response, next: NextFunction) => {
     if (schemas.body) req.body = schemas.body.parse(req.body);

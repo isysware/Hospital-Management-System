@@ -1,10 +1,4 @@
-/**
- * PERMANENT REGRESSION TEST SUITE FOR HMS FRONTEND CACHING & DEDUPLICATION
- * Framework: TanStack Query v5 (@tanstack/react-query)
- * Verification of Step 1: Foundation, Cache Safety, and Pilot Services
- * Verification of Step 2: Reference Data Caching
- * Verification of Step 3: Dashboard, Admissions, Patients, Inventory Caching
- */
+/* PERMANENT REGRESSION TEST SUITE FOR HMS FRONTEND CACHING & DEDUPLICATION Framework: TanStack Query v5 (@tanstack/react-query) Verification of Step 1: Foundation, Cache Safety, and Pilot Services Verification of Step 2: Reference Data Caching Verification of Step 3: Dashboard, Admissions, Patients, Inventory Caching */
 
 import { QueryClient } from '@tanstack/react-query';
 import { queryKeys } from '../queryClient';

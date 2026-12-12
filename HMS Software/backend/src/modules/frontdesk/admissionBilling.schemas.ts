@@ -4,14 +4,7 @@ export const admissionIdParamsSchema = z.object({
   id: z.string().uuid(),
 });
 
-/**
- * Front Desk discretionary discount on an admission's hospital-service
- * charges — same shape/rules as `invoices.schemas.ts`'s `applyDiscountSchema`
- * (OPD/encounter invoices): strictly Hospital Services only, Pharmacy /
- * Outsourced Lab & Radiology lines are never eligible (enforced in
- * `admissionBilling.service.ts`'s `applyDiscount` via
- * `@/shared/discountEligibility`).
- */
+/* Front Desk discretionary discount on an admission's hospital-service charges — same shape/rules as `invoices.schemas.ts`'s `applyDiscountSchema` (OPD/encounter invoices): strictly Hospital Services only, Pharmacy / Outsourced Lab & Radiology lines are never eligible (enforced in `admissionBilling.service.ts`'s `applyDiscount` via `@/shared/discountEligibility`). */
 export const applyAdmissionDiscountSchema = z
   .object({
     lineItemId: z.string().uuid().optional(), // If targeting a specific line item
@@ -32,11 +25,7 @@ export const collectAdmissionPaymentSchema = z.object({
   amount: z.coerce.number().positive('Amount must be greater than zero'),
   paymentMethod: z.enum(['CASH', 'CARD', 'BANK', 'ONLINE']).default('CASH'),
   reference: z.string().optional(),
-  /**
-   * Explicit per-department-invoice allocation (v7.2 §2.11). When omitted,
-   * the amount is auto-allocated proportionally to each invoice's current
-   * outstanding balance.
-   */
+  /* Explicit per-department-invoice allocation (v7.2 §2.11). When omitted, the amount is auto-allocated proportionally to each invoice's current outstanding balance. */
   allocations: z
     .array(
       z.object({

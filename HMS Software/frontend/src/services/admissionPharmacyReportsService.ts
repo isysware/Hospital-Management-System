@@ -3,13 +3,7 @@ import { toErrorMessage } from '../utils/apiErrors';
 import { formatDateTimeDDMMYYYY, formatPKR } from '../utils/formatters';
 import type { ReportDatePreset, ReportResult } from '../components/reports/GenericReportView';
 
-/**
- * Admission-side Pharmacy-linked report fetchers — backed by
- * `/api/v1/reports/admission/{pharmacy-requests,medicine-fulfillment,
- * high-value-approvals,pharmacy-clearance-status}` (Reporting Guide v7.5
- * §5.9–5.12). Read-only — detailed Pharmacy stock/cash ledger stays
- * Pharmacy-owned.
- */
+/* Admission-side Pharmacy-linked report fetchers — backed by `/api/v1/reports/admission/{pharmacy-requests,medicine-fulfillment, high-value-approvals,pharmacy-clearance-status}` (Reporting Guide v7.5 §5.9–5.12). Read-only — detailed Pharmacy stock/cash ledger stays Pharmacy-owned. */
 
 type RangeParams = { preset: ReportDatePreset; fromDate?: string; toDate?: string };
 

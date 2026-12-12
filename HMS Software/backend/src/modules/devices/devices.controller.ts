@@ -39,9 +39,7 @@ export class DevicesController {
     return res.json({ data: unmapped });
   }
 
-  /**
-   * Public HTTP Ingest Endpoint (device calls this directly)
-   */
+  /* Public HTTP Ingest Endpoint (device calls this directly) */
   async reprocess(req: Request, res: Response) {
     const input = z.object({ deviceId: z.string().uuid().optional() }).parse(req.body);
     res.json({ data: await devicesService.processPending(input.deviceId) });

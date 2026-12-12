@@ -62,14 +62,7 @@ interface HospitalInvoicesViewProps {
   overviewEncounterType?: OverviewEncounterType;
 }
 
-/**
- * Resolves the operational care/queue category for an invoice:
- * - ADM: Admission / Inpatient stay
- * - ER: Emergency encounter
- * - OBS: Observation bed encounter
- * - CUSTOM: Ad-hoc / Custom Billing encounter (e.g. lab-test-only walk-in)
- * - OPD: Outpatient consultation / walk-in encounter
- */
+/* Resolves the operational care/queue category for an invoice: - ADM: Admission / Inpatient stay - ER: Emergency encounter - OBS: Observation bed encounter - CUSTOM: Ad-hoc / Custom Billing encounter (e.g. lab-test-only walk-in) - OPD: Outpatient consultation / walk-in encounter */
 export function getInvoiceCareQueue(inv: InvoiceSummary): 'OPD' | 'ER' | 'OBS' | 'ADM' | 'CUSTOM' {
   if (inv.sourceType === 'ADMISSION') return 'ADM';
   if (inv.encounterType === 'EMERGENCY') return 'ER';

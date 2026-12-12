@@ -159,10 +159,7 @@ const NewRequestModal: React.FC<{ admissions: AdmissionRecord[]; onClose: () => 
   );
 };
 
-/**
- * Hospital Payment Requests (Admission-portal view) — raise requests to
- * Front Desk Cashier and track collection status against live DB records.
- */
+/* Hospital Payment Requests (Admission-portal view) — raise requests to Front Desk Cashier and track collection status against live DB records. */
 export const AdmissionPaymentRequestsView: React.FC = () => {
   const [requests, setRequests] = useState<PaymentRequestRecord[]>([]);
   const [activeAdmissions, setActiveAdmissions] = useState<AdmissionRecord[]>([]);

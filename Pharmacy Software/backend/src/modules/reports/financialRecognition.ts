@@ -425,11 +425,7 @@ export function financialReport(
 
 export type TimelineInterval = { id: string; gte?: Date; lte?: Date };
 
-/**
- * High-performance single-pass financial aggregator across multiple discrete or rolling intervals.
- * Replaces N separate quadratic calls to financialReport() with a single O(invoices) pass.
- * Results match financialReport(data, range).totals with 100.000% mathematical parity.
- */
+/* High-performance single-pass financial aggregator across multiple discrete or rolling intervals. Replaces N separate quadratic calls to financialReport() with a single O(invoices) pass. Results match financialReport(data, range).totals with 100.000% mathematical parity. */
 export function summarizeFinancialTimeline(
   data: Awaited<ReturnType<typeof loadFinancialData>>,
   intervals: TimelineInterval[],

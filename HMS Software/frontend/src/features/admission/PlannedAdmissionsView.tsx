@@ -18,11 +18,7 @@ interface PlannedAdmissionsViewProps {
   showCheckIn?: boolean;
 }
 
-/**
- * Planned/Confirmed admissions handed off from Front Desk (§2.9) —
- * strictly adheres to canonical design.md specs (dark emerald table header,
- * clean filter toolbar, and standard page header block).
- */
+/* Planned/Confirmed admissions handed off from Front Desk (§2.9) — strictly adheres to canonical design.md specs (dark emerald table header, clean filter toolbar, and standard page header block). */
 export const PlannedAdmissionsView: React.FC<PlannedAdmissionsViewProps> = ({
   title,
   subtitle,

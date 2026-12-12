@@ -3,12 +3,7 @@ import { toErrorMessage } from '../utils/apiErrors';
 import { formatPKR, formatDateTimeDDMMYYYY } from '../utils/formatters';
 import type { ReportDatePreset, ReportResult } from '../components/reports/GenericReportView';
 
-/**
- * Admission report fetchers — backed by `/api/v1/reports/admission/*`
- * (`hms-backend/src/modules/reports/admissionReports.*`). Reporting Guide
- * v7.5 §5. Admission has no cashier Balance Sheet / Account Settlement —
- * these are case lifecycle, bed and read-only financial status only.
- */
+/* Admission report fetchers — backed by `/api/v1/reports/admission/*` (`hms-backend/src/modules/reports/admissionReports.*`). Reporting Guide v7.5 §5. Admission has no cashier Balance Sheet / Account Settlement — these are case lifecycle, bed and read-only financial status only. */
 
 type RangeParams = { preset: ReportDatePreset; fromDate?: string; toDate?: string; signal?: AbortSignal };
 

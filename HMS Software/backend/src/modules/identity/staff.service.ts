@@ -28,14 +28,7 @@ const BCRYPT_ROUNDS = 12;
 // globally omitted at the Prisma client level (`src/db/client.ts`), so it's
 // structurally absent from every query result everywhere, not just this file.
 
-/**
- * System-generated Employee ID (§16 Q-01 — exact format not specified by
- * the client; `EMP-<year>-<sequence>` is this phase's placeholder).
- * Generation + insert is retried on a unique-constraint race rather than
-/**
- * System-generated purely numeric Employee ID (e.g. 1001, 1002, 1003...).
- * Automatically scans existing staff to find the highest numeric code and increments it sequentially.
- */
+/* System-generated Employee ID (§16 Q-01 — exact format not specified by the client; `EMP-<year>-<sequence>` is this phase's placeholder). Generation + insert is retried on a unique-constraint race rather than /** System-generated purely numeric Employee ID (e.g. 1001, 1002, 1003...). Automatically scans existing staff to find the highest numeric code and increments it sequentially. */
 async function generateNumericEmployeeId(attempt: number = 0): Promise<string> {
   const { rows } = await staffRepository.findMany({ pageSize: 1000, page: 1 });
   let maxNum = 1000;
@@ -122,10 +115,7 @@ async function writeSalaryProfile(tx: Tx, staffId: string, body: CreateSalaryPro
   });
 }
 
-/**
- * PDF §7/§14 — replaces the staff member's commission setup: every open rule is
- * closed at the new effectiveFrom (history kept) and the new service-wise rules start.
- */
+/* PDF §7/§14 — replaces the staff member's commission setup: every open rule is closed at the new effectiveFrom (history kept) and the new service-wise rules start. */
 async function writeCommissionRules(tx: Tx, staffId: string, setup: CommissionSetup, actorId: string) {
   await tx.doctorCommissionRule.updateMany({
     where: { staffId, effectiveTo: null },

@@ -46,13 +46,7 @@ interface Props {
   onCreated: (medicine: any) => void;
 }
 
-/**
- * "Add Medicine to Formulary" — extracted from MedicinesPage so it can also
- * be opened from inside the New Purchase form ("+ Add New Medicine") without
- * duplicating the Medicine Master form. Same fields, same validation, same
- * API call as before the extraction (MedicinesPage's own Edit Medicine modal
- * keeps its own separate form/packaging state, untouched by this file).
- */
+/* "Add Medicine to Formulary" — extracted from MedicinesPage so it can also be opened from inside the New Purchase form ("+ Add New Medicine") without duplicating the Medicine Master form. Same fields, same validation, same API call as before the extraction (MedicinesPage's own Edit Medicine modal keeps its own separate form/packaging state, untouched by this file). */
 export const AddMedicineModal: React.FC<Props> = ({ open, onClose, units, onUnitCreated, onCreated }) => {
   const toast = useToast();
   const [form, setForm] = useState(emptyForm);

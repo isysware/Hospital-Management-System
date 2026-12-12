@@ -1,8 +1,4 @@
-/**
- * Automatically generates the next sequential unique code for a given entity type.
- * Extracts the highest sequence number from existing codes and increments by 1.
- * Guarantees a unique candidate code that doesn't collide with existing codes.
- */
+/* Automatically generates the next sequential unique code for a given entity type. Extracts the highest sequence number from existing codes and increments by 1. Guarantees a unique candidate code that doesn't collide with existing codes. */
 export function generateNextCode(
   existingCodes: (string | undefined | null)[],
   prefix: string,

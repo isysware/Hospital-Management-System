@@ -36,8 +36,7 @@ function minutesFromHHMM(hhmm: string): number {
   return Number(parts[0] ?? 0) * 60 + Number(parts[1] ?? 0);
 }
 
-/** Minutes-since-midnight of a timestamp, read as UTC — the same convention
- * `payroll.calc.ts` (`utcDay`) already uses for every date-only field here. */
+/* Minutes-since-midnight of a timestamp, read as UTC — the same convention `payroll.calc.ts` (`utcDay`) already uses for every date-only field here. */
 function minutesOfDay(d: Date): number {
   try {
     const timeStr = d.toLocaleTimeString('en-GB', { timeZone: 'Asia/Karachi', hour12: false, hour: '2-digit', minute: '2-digit' });
@@ -54,13 +53,7 @@ interface ShiftWindow {
   toleranceMinutes: number;
 }
 
-/**
- * The staff member's applicable shift start/end and Late-In grace / Early-Out
- * tolerance for one attendance day (staff.md §8/§11) — their own Weekly
- * Timing override when set, otherwise their assigned Shift's defaults (Shift
- * Management "Attendance Timing Defaults"). When no shift is explicitly assigned,
- * defaults to hospital standard duty timings (09:00 - 17:00, 15m grace).
- */
+/* The staff member's applicable shift start/end and Late-In grace / Early-Out tolerance for one attendance day (staff.md §8/§11) — their own Weekly Timing override when set, otherwise their assigned Shift's defaults (Shift Management "Attendance Timing Defaults"). When no shift is explicitly assigned, defaults to hospital standard duty timings (09:00 - 17:00, 15m grace). */
 async function resolveShiftWindow(staffId: string, attendanceDate: Date): Promise<ShiftWindow | null> {
   const dayOfWeek = WEEKDAY_NAMES[attendanceDate.getUTCDay()];
   const staff = await prisma.staff.findUnique({

@@ -10,9 +10,7 @@ import {
 import { formatDisplayDate } from '../utils/dateConstants';
 import { DepartmentService } from './departmentService';
 
-/**
- * Dynamic YYYY-MM-DD string
- */
+/* Dynamic YYYY-MM-DD string */
 export function getDynamicDateString(date = new Date()): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -20,16 +18,12 @@ export function getDynamicDateString(date = new Date()): string {
   return `${year}-${month}-${day}`;
 }
 
-/**
- * Format currency amount
- */
+/* Format currency amount */
 export function formatCurrencyRate(amount?: number | null, currency = 'PKR'): string {
   return `${currency} ${(amount ?? 0).toLocaleString('en-PK')}`;
 }
 
-/**
- * Download real .pdf document for Services & Rates
- */
+/* Download real .pdf document for Services & Rates */
 export async function downloadServicesPDF(
   services: HospitalService[],
   filters: ServiceFilterState,
@@ -216,9 +210,7 @@ export async function downloadServicesPDF(
   doc.save(filename);
 }
 
-/**
- * Download real .xlsx workbook for Services & Rates
- */
+/* Download real .xlsx workbook for Services & Rates */
 export async function downloadServicesExcel(
   services: HospitalService[],
   filters: ServiceFilterState,
@@ -320,9 +312,7 @@ export async function downloadServicesExcel(
 
 import { downloadServicesBulkTemplate } from '../utils/hmsBulkImportTemplates';
 
-/**
- * Generate and download Excel Import Template with professional Navy Blue styling and Instructions tab
- */
+/* Generate and download Excel Import Template with professional Navy Blue styling and Instructions tab */
 export function downloadServicesImportTemplate(): void {
   downloadServicesBulkTemplate();
 }

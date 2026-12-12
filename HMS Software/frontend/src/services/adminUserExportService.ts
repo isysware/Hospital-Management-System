@@ -25,9 +25,7 @@ export function formatFilterSummary(filters: AdminUserFilterState): string {
   return parts.length > 0 ? parts.join(' | ') : 'All Active & Inactive Administrative Records';
 }
 
-/**
- * Download real .pdf document for Admin Users Directory
- */
+/* Download real .pdf document for Admin Users Directory */
 export async function downloadAdminUsersPDF(
   users: AdminUser[],
   filters: AdminUserFilterState,
@@ -215,9 +213,7 @@ export async function downloadAdminUsersPDF(
   doc.save(`Admin_Users_Directory_${dateStr}.pdf`);
 }
 
-/**
- * Download real .xlsx workbook with two structured sheets
- */
+/* Download real .xlsx workbook with two structured sheets */
 export function downloadAdminUsersExcel(
   users: AdminUser[],
   filters: AdminUserFilterState,
@@ -297,9 +293,7 @@ export function downloadAdminUsersExcel(
   XLSX.writeFile(workbook, `Admin_Users_Directory_${dateStr}.xlsx`);
 }
 
-/**
- * Print formatted admin directory
- */
+/* Print formatted admin directory */
 export function printAdminUsers(
   users: AdminUser[],
   filters: AdminUserFilterState,

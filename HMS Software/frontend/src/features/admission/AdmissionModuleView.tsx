@@ -25,20 +25,7 @@ interface AdmissionModuleViewProps {
   groupTitle: string;
 }
 
-/**
- * Admission portal dispatcher — mirrors `FrontDeskModuleView`'s pattern.
- * `active_admissions` / `hospital_services_procedures` still point at the
- * shared `ActiveAdmissionsView` + `AdmissionDetailModal` (pre-selecting a
- * different tab), since posting a service charge or reading full detail
- * genuinely requires picking one admission first. `medication_fulfillment_mode`,
- * `pharmacy_requests` and `discharge_clearances` each got their own
- * purpose-built view instead, so they show real, distinct data (mode
- * split, a flat cross-admission request feed, a 3-gate status board) rather
- * than looking like a copy of Active Admissions with a different title.
- * Every nav item is real; none fall through to `ModulePlaceholderView` —
- * `dashboard` was the one gap (silently falling through to the hardcoded
- * placeholder), fixed by routing it to `AdmissionDashboardView`.
- */
+/* Admission portal dispatcher — mirrors `FrontDeskModuleView`'s pattern. `active_admissions` / `hospital_services_procedures` still point at the shared `ActiveAdmissionsView` + `AdmissionDetailModal` (pre-selecting a different tab), since posting a service charge or reading full detail genuinely requires picking one admission first. `medication_fulfillment_mode`, `pharmacy_requests` and `discharge_clearances` each got their own purpose-built view instead, so they show real, distinct data (mode split, a flat cross-admission request feed, a 3-gate status board) rather than looking like a copy of Active Admissions with a different title. Every nav item is real; none fall through to `ModulePlaceholderView` — `dashboard` was the one gap (silently falling through to the hardcoded placeholder), fixed by routing it to `AdmissionDashboardView`. */
 export const AdmissionModuleView: React.FC<AdmissionModuleViewProps> = ({ moduleId, moduleName, groupTitle }) => {
   switch (moduleId) {
     case 'discharged_patients':

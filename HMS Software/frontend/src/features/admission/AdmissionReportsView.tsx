@@ -94,17 +94,7 @@ const EXPORT_COLUMNS: ExportColumn<AdmissionExportRow>[] = [
   { header: 'Count / Value', align: 'right', cell: (r) => r.countOrValue },
 ];
 
-/**
- * Admission Reports — Re-architected with modern Hospital ERP aesthetics:
- * - Real multi-format export toolbar (Excel, CSV, PDF, Print)
- * - Hospital green gradient banner (#0a4636 -> #08775A) with real-time status indicators
- * - Interactive filter bar (Status filter pill selector + Payer type filter)
- * - 6 primary inpatient KPI metric cards (Admissions, Active, Planned, Clearances, Discharges, Estimated Intake)
- * - Dual side-by-side bordered tables (Status Breakdown vs Department Breakdown)
- * - Top Admitting Doctors ranking table with specialization
- * - Inpatient Census & Clinical Clearance Summary card
- * - Quick drill-down shortcuts to operational registers (Census, Bed Occupancy, Discharge Clearance, LOS)
- */
+/* Admission Reports — Re-architected with modern Hospital ERP aesthetics: - Real multi-format export toolbar (Excel, CSV, PDF, Print) - Hospital green gradient banner (#0a4636 -> #08775A) with real-time status indicators - Interactive filter bar (Status filter pill selector + Payer type filter) - 6 primary inpatient KPI metric cards (Admissions, Active, Planned, Clearances, Discharges, Estimated Intake) - Dual side-by-side bordered tables (Status Breakdown vs Department Breakdown) - Top Admitting Doctors ranking table with specialization - Inpatient Census & Clinical Clearance Summary card - Quick drill-down shortcuts to operational registers (Census, Bed Occupancy, Discharge Clearance, LOS) */
 export const AdmissionReportsView: React.FC = () => {
   const { currentUser } = useAuth();
   const { navigate, currentPortal } = useRouter();

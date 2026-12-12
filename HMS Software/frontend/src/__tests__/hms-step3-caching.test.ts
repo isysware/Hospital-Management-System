@@ -1,8 +1,4 @@
-/**
- * STEP 3 REGRESSION TESTS — Dashboard, Admissions, Patients & Inventory Caching
- * Framework: TanStack Query v5 (@tanstack/react-query)
- * Tests 13-18 covering Step 3: Dashboard & Operational Modules caching.
- */
+/* STEP 3 REGRESSION TESTS — Dashboard, Admissions, Patients & Inventory Caching Framework: TanStack Query v5 (@tanstack/react-query) Tests 13-18 covering Step 3: Dashboard & Operational Modules caching. */
 
 import { QueryClient } from '@tanstack/react-query';
 import { queryKeys } from '../queryClient';

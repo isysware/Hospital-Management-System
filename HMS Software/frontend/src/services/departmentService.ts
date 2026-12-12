@@ -14,22 +14,9 @@ import {
 import { User } from '../types';
 import { formatDisplayDate } from '../utils/dateConstants';
 
-/**
- * Live Departments service â€” every read/write round-trips through
- * `/api/v1/setup/departments*`. `cachedDepartments` is an in-memory-only
- * mirror of the last real fetch (never localStorage) so the many other
- * screens that need a synchronous department list for dropdowns (Services
- * & Rates, Wards/Rooms/Beds, Staff Users, Shift Management) keep working
- * without every one of them becoming async â€” call `primeDepartmentsCache()`
- * once per session (see `AuthContext`) to warm it.
- */
+/* Live Departments service â€” every read/write round-trips through `/api/v1/setup/departments*`. `cachedDepartments` is an in-memory-only mirror of the last real fetch (never localStorage) so the many other screens that need a synchronous department list for dropdowns (Services & Rates, Wards/Rooms/Beds, Staff Users, Shift Management) keep working without every one of them becoming async â€” call `primeDepartmentsCache()` once per session (see `AuthContext`) to warm it. */
 
-/**
- * Helper to build standard audit user string e.g. "Prof. Dr. Tariq Saeed (Super Admin)"
- * Kept for callers that still pass a `currentUser` â€” the backend now resolves
- * and returns the authoritative actor label itself, so this is only used as
- * a last-resort local fallback before a create/update response arrives.
- */
+/* Helper to build standard audit user string e.g. "Prof. Dr. Tariq Saeed (Super Admin)" Kept for callers that still pass a `currentUser` â€” the backend now resolves and returns the authoritative actor label itself, so this is only used as a last-resort local fallback before a create/update response arrives. */
 export const formatAuditUser = (user?: User | null): string => {
   if (!user) return 'System';
   return `${user.name} (${user.role})`;
@@ -42,10 +29,7 @@ export const formatAuditTimestamp = (): string => {
   return `${dateStr}, ${timeStr}`;
 };
 
-/**
- * OPD and Observation are care encounter services (managed under Services & Rates),
- * not departments. Departments are clinical, surgical, diagnostic, and administrative units.
- */
+/* OPD and Observation are care encounter services (managed under Services & Rates), not departments. Departments are clinical, surgical, diagnostic, and administrative units. */
 export function isProtectedCoreDepartment(_dept?: { code?: string | null; name?: string | null; isDefaultPharmacy?: boolean } | null): boolean {
   if (!_dept) return false;
   return _dept.isDefaultPharmacy === true || _dept.code === 'DEP-0004' || _dept.name?.trim().toLowerCase() === 'pharmacy';
@@ -126,15 +110,7 @@ function toDepartment(raw: Record<string, any>): Department {
   };
 }
 
-/**
- * Maps the frontend form shape onto the backend request body.
- * NOTE: `headUserId` is only forwarded when it is a real Staff UUID â€” the
- * "Head / In-charge" picker still sources its options from
- * `departmentMockData.ts`'s placeholder `DOC-xxx` ids until Staff Users
- * (Phase 2.8 of `SUPERADMIN_COMPLETION_PLAN.md`) is wired to real Staff
- * records, so a placeholder id is intentionally left unset rather than
- * sent to a foreign key that doesn't exist.
- */
+/* Maps the frontend form shape onto the backend request body. NOTE: `headUserId` is only forwarded when it is a real Staff UUID â€” the "Head / In-charge" picker still sources its options from `departmentMockData.ts`'s placeholder `DOC-xxx` ids until Staff Users (Phase 2.8 of `SUPERADMIN_COMPLETION_PLAN.md`) is wired to real Staff records, so a placeholder id is intentionally left unset rather than sent to a foreign key that doesn't exist. */
 function toBackendPayload(payload: DepartmentFormValues): Record<string, unknown> {
   const body: Record<string, unknown> = {
     // Left blank, the backend auto-generates a unique code.
@@ -190,9 +166,7 @@ export async function primeDepartmentsCache(): Promise<void> {
   }
 }
 
-/**
- * Client service layer for Departments module â€” backed by the live API.
- */
+/* Client service layer for Departments module â€” backed by the live API. */
 import { downloadDepartmentsBulkTemplate } from '../utils/hmsBulkImportTemplates';
 
 export class DepartmentService {
@@ -202,10 +176,7 @@ export class DepartmentService {
     return fromQuery && fromQuery.length > 0 ? fromQuery : cachedDepartments;
   }
 
-  /**
-   * Legacy entry point kept for existing call sites: returns the real,
-   * backend-sourced cache rather than reading/seeding localStorage.
-   */
+  /* Legacy entry point kept for existing call sites: returns the real, backend-sourced cache rather than reading/seeding localStorage. */
   static loadDepartmentsFromStorage(_initialData?: Department[]): Department[] {
     return DepartmentService.getLiveList();
   }
@@ -215,10 +186,7 @@ export class DepartmentService {
     // Intentionally empty.
   }
 
-  /**
-   * Canonical helper to resolve a department reference (id, code, or exact
-   * name) into a standardized { id, name, code }.
-   */
+  /* Canonical helper to resolve a department reference (id, code, or exact name) into a standardized { id, name, code }. */
   static resolveCanonicalDepartment(
     rawId?: string | null,
     rawName?: string | null,
@@ -377,10 +345,7 @@ export class DepartmentService {
     });
   }
 
-  /**
-   * Future API endpoint: POST /departments/import
-   * Validate uploaded Excel / CSV rows against schema and existing data
-   */
+  /* Future API endpoint: POST /departments/import Validate uploaded Excel / CSV rows against schema and existing data */
   static validateImportRows(
     rows: any[],
     existingDepartments: Department[],

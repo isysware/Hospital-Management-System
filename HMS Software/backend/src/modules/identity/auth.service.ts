@@ -87,11 +87,7 @@ export const authService = {
     };
   },
 
-  /**
-   * Rotates the refresh token on every use (§7.8). Replaying an
-   * already-revoked token is treated as possible theft and revokes every
-   * active session for that user.
-   */
+  /* Rotates the refresh token on every use (§7.8). Replaying an already-revoked token is treated as possible theft and revokes every active session for that user. */
   async refresh(rawRefreshToken: string, meta: { userAgent?: string; ipAddress?: string }) {
     const tokenHash = hashToken(rawRefreshToken);
     const existing = await authRepository.findRefreshTokenByHash(tokenHash);

@@ -10,10 +10,7 @@ import {
   listExpensesQuerySchema,
 } from './expenses.schemas';
 
-/**
- * Expense Management — only SUPER_ADMIN and ADMIN hold the `expenses`
- * module (see `authorize.ts`); every other role gets 403.
- */
+/* Expense Management — only SUPER_ADMIN and ADMIN hold the `expenses` module (see `authorize.ts`); every other role gets 403. */
 const router = Router();
 const view = authorize('expenses', 'view');
 

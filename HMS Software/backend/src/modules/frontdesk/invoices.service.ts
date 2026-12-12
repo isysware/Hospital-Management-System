@@ -29,10 +29,7 @@ import {
 } from '@/shared/discountEligibility';
 
 export const invoicesService = {
-  /**
-   * Create immediate encounter (Walk-In, OPD, Observation, Emergency) — §4.6 Sub-flow B
-   * D16 p.9: "Observation and Emergency are encounter/workflow types, not separate login portals."
-   */
+  /* Create immediate encounter (Walk-In, OPD, Observation, Emergency) — §4.6 Sub-flow B D16 p.9: "Observation and Emergency are encounter/workflow types, not separate login portals." */
   async createEncounter(body: CreateEncounterBody, actorId: string) {
     return prisma.$transaction(async (tx) => {
       let selfPayEncounterId = body.selfPayEncounterId;
@@ -206,11 +203,7 @@ export const invoicesService = {
     });
   },
 
-  /**
-   * Add billable service line item to an invoice — §4.6, §8.7
-   * Captures rateSnapshot, auto-applies Panel discount rules, updates totals,
-   * and triggers doctor commission accrual calculation.
-   */
+  /* Add billable service line item to an invoice — §4.6, §8.7 Captures rateSnapshot, auto-applies Panel discount rules, updates totals, and triggers doctor commission accrual calculation. */
   async addServiceLine(
     invoiceId: string,
     body: AddServiceLineBody,
@@ -401,9 +394,7 @@ export const invoicesService = {
     });
   },
 
-  /**
-   * Capture or renew a panel encounter's case authorization/guarantee.
-   */
+  /* Capture or renew a panel encounter's case authorization/guarantee. */
   async setAuthorization(invoiceId: string, body: SetInvoiceAuthorizationBody) {
     const invoice = await prisma.hospitalInvoice.findUnique({ where: { id: invoiceId } });
     if (!invoice) throw new NotFoundError('Invoice not found');
@@ -419,11 +410,7 @@ export const invoicesService = {
     });
   },
 
-  /**
-   * Request / apply line or invoice-level discount — §4.6, §8.7
-   * Strictly restricted to Hospital Services; Outsourced Lab / Radiology / Pharmacy
-   * cannot receive discounts.
-   */
+  /* Request / apply line or invoice-level discount — §4.6, §8.7 Strictly restricted to Hospital Services; Outsourced Lab / Radiology / Pharmacy cannot receive discounts. */
   async applyDiscount(
     invoiceId: string,
     body: ApplyDiscountBody,
@@ -601,11 +588,7 @@ export const invoicesService = {
     });
   },
 
-  /**
-   * Collect payment against a Hospital Invoice — §4.6, §8.7
-   * Adjusts prior advance payment, creates official receipt, updates paidTotal,
-   * and feeds cashier physical cash vs digital balance (§4.9, §8.12).
-   */
+  /* Collect payment against a Hospital Invoice — §4.6, §8.7 Adjusts prior advance payment, creates official receipt, updates paidTotal, and feeds cashier physical cash vs digital balance (§4.9, §8.12). */
   async collectPayment(invoiceId: string, body: CollectPaymentBody, actorId: string) {
     const result = await prisma.$transaction(async (tx) => {
       const identity = await tx.hospitalInvoice.findUnique({ where: { id: invoiceId }, select: { admissionRecordId: true } });
@@ -810,11 +793,7 @@ export const invoicesService = {
     return { receipt: result.receipt, invoice: result.invoice };
   },
 
-  /**
-   * Process refund against an invoice / receipt with strict audit trail — §4.6, §8.7
-   * Decreases cashier physical cash (if cash), reduces invoice paidTotal,
-   * and creates linked Doctor Commission reversal if commission was accrued.
-   */
+  /* Process refund against an invoice / receipt with strict audit trail — §4.6, §8.7 Decreases cashier physical cash (if cash), reduces invoice paidTotal, and creates linked Doctor Commission reversal if commission was accrued. */
   async refundPayment(invoiceId: string, body: RefundPaymentBody, actorId: string) {
     const result = await prisma.$transaction(async (tx) => {
       const identity = await tx.hospitalInvoice.findUnique({ where: { id: invoiceId }, select: { admissionRecordId: true } });
@@ -942,9 +921,7 @@ export const invoicesService = {
     return { refundReceipt: result.refundReceipt, invoice: result.invoice };
   },
 
-  /**
-   * Printable receipt & invoice view payload (§8.7, D17 p.8)
-   */
+  /* Printable receipt & invoice view payload (§8.7, D17 p.8) */
   async getReceipt(invoiceId: string) {
     const invoice = await prisma.hospitalInvoice.findUnique({
       where: { id: invoiceId },

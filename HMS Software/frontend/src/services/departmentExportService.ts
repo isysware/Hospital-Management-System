@@ -10,9 +10,7 @@ import {
 } from './hospitalProfileService';
 import { formatDisplayDate } from '../utils/dateConstants';
 
-/**
- * Generates dynamic YYYY-MM-DD date string based on current local date
- */
+/* Generates dynamic YYYY-MM-DD date string based on current local date */
 export function getDynamicDateString(date = new Date()): string {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, '0');
@@ -20,9 +18,7 @@ export function getDynamicDateString(date = new Date()): string {
   return `${year}-${month}-${day}`;
 }
 
-/**
- * Formats operational capabilities into a clean comma-separated string
- */
+/* Formats operational capabilities into a clean comma-separated string */
 export function formatDepartmentCapabilities(d: Department): string {
   const caps: string[] = [];
   if (d.opdEnabled) caps.push('OPD');
@@ -33,9 +29,7 @@ export function formatDepartmentCapabilities(d: Department): string {
   return caps.length > 0 ? caps.join(', ') : 'None';
 }
 
-/**
- * Generate and download a real PDF file for filtered departments
- */
+/* Generate and download a real PDF file for filtered departments */
 export async function downloadDepartmentPDF(
   departments: Department[],
   filters: DepartmentFilterState,
@@ -263,9 +257,7 @@ export async function downloadDepartmentPDF(
   doc.save(filename);
 }
 
-/**
- * Generate and download a real Excel (.xlsx) workbook for filtered departments
- */
+/* Generate and download a real Excel (.xlsx) workbook for filtered departments */
 export async function downloadDepartmentExcel(
   departments: Department[],
   filters: DepartmentFilterState,

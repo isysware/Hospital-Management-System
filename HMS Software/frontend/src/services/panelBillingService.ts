@@ -1,14 +1,7 @@
 import apiClient from './apiClient';
 import { toErrorMessage } from '../utils/apiErrors';
 
-/**
- * Panel Billing — Panel Verification, Contract Resolution, Panel Interim
- * Statement, and Panel Remittance (HMS_V7.2_NEW_REQUIREMENTS.md §2.5/§3.3).
- * Backed by `/api/v1/panel-billing*`. Reuses `PanelDiscountRule`'s shape
- * from `panelService.ts` rather than redefining it — Contract Resolution
- * reads the exact same `coveragePercent`/`capAmount`/`preauthorizationRequired`
- * fields Super Admin's discount-rule editor already writes.
- */
+/* Panel Billing — Panel Verification, Contract Resolution, Panel Interim Statement, and Panel Remittance (HMS_V7.2_NEW_REQUIREMENTS.md §2.5/§3.3). Backed by `/api/v1/panel-billing*`. Reuses `PanelDiscountRule`'s shape from `panelService.ts` rather than redefining it — Contract Resolution reads the exact same `coveragePercent`/`capAmount`/`preauthorizationRequired` fields Super Admin's discount-rule editor already writes. */
 
 export type PanelRemittanceMethod = 'CASH' | 'BANK_TRANSFER' | 'CHEQUE' | 'ONLINE';
 

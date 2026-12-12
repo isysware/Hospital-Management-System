@@ -72,13 +72,7 @@ function payableAmount(a: AppointmentRecord): number {
   return a.estimatedAmount;
 }
 
-/**
- * v7.2 §3.3 Front Desk Appointments — real, DB-backed (HMS_V7.2_NEW_REQUIREMENTS.md).
- * Booking, advance collection, reschedule, cancel and Check-In (which creates
- * the real department-tagged `HospitalInvoice`) all round-trip through
- * `appointmentsApiService` → `/api/v1/appointments*`. Zero hard-coded
- * operational data — every row, KPI and dropdown option comes from a live API.
- */
+/* v7.2 §3.3 Front Desk Appointments — real, DB-backed (HMS_V7.2_NEW_REQUIREMENTS.md). Booking, advance collection, reschedule, cancel and Check-In (which creates the real department-tagged `HospitalInvoice`) all round-trip through `appointmentsApiService` → `/api/v1/appointments*`. Zero hard-coded operational data — every row, KPI and dropdown option comes from a live API. */
 export const AppointmentsView: React.FC = () => {
   const toast = useToast();
   const { currentUser } = useAuth();

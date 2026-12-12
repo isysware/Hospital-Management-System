@@ -47,9 +47,7 @@ export function formatShortRef(id: string | null | undefined): string {
   return id.slice(0, 8).toUpperCase();
 }
 
-/**
- * Pakistani 11-digit mobile phone number: 03XX-XXXXXXX with auto-formatting & strict 11-digit max length.
- */
+/* Pakistani 11-digit mobile phone number: 03XX-XXXXXXX with auto-formatting & strict 11-digit max length. */
 export function formatPhoneInput(raw?: string | null): string {
   if (!raw) return '';
   let cleanDigits = raw.replace(/\D/g, '');

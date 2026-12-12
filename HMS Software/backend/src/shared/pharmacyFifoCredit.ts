@@ -1,16 +1,6 @@
 import { Decimal } from '@prisma/client/runtime/library';
 
-/**
- * How much of a `[previousPaidTotal, newPaidTotal)` payment window lands on
- * this invoice's PHARMACY-sourced lines. Charges on an admission's single
- * consolidated invoice settle FIFO by posting order (same convention
- * `admissionBillingService.getLedger` uses for its per-line paid/due
- * display) — walk every line in that order, accumulate each line's own
- * `patientShare` into a running position, and credit the overlap between
- * the payment window and each PHARMACY line's span.
- *
- * `lines` must already be ordered by `createdAt` ascending.
- */
+/* How much of a `[previousPaidTotal, newPaidTotal)` payment window lands on this invoice's PHARMACY-sourced lines. Charges on an admission's single consolidated invoice settle FIFO by posting order (same convention `admissionBillingService.getLedger` uses for its per-line paid/due display) — walk every line in that order, accumulate each line's own `patientShare` into a running position, and credit the overlap between the payment window and each PHARMACY line's span. `lines` must already be ordered by `createdAt` ascending. */
 export function computePharmacyPortion(
   lines: { billingSource: string; patientShare: Decimal }[],
   previousPaidTotal: Decimal,

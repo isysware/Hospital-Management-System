@@ -1,9 +1,6 @@
 import { z } from 'zod';
 
-/**
- * Admin / Super Admin management reports (Super Admin_Admin Reporting.pdf,
- * reporting.md §8.3). Same date-range shape as every other report.
- */
+/* Admin / Super Admin management reports (Super Admin_Admin Reporting.pdf, reporting.md §8.3). Same date-range shape as every other report. */
 const dateRangeSchema = z.object({
   preset: z.enum(['today', 'yesterday', 'this_week', 'this_month', 'custom']).default('today'),
   fromDate: z.string().optional(),

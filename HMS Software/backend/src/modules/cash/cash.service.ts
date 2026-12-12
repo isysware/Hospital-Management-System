@@ -5,16 +5,7 @@ import { resolveCashModuleScope } from './moduleScope.util';
 import type { MyBalanceSheetQuery } from './financeControl.schemas';
 
 export const cashService = {
-  /**
-   * Cashier Balance Sheet — §4.9, §8.12, D04 p.2–3
-   * Computes opening float, cash collections, non-cash collections, refunds,
-   * and net expected physical cash for the logged-in cashier.
-   *
-   * reporting.md §2 #8 — `preset: 'shift'` (default) is the live, unsettled
-   * custody the cashier settles next. Any other preset (Day / Week / Month /
-   * Custom) is a read-only historical view over every ledger entry in that
-   * range, settled or not, plus the settlements submitted in it.
-   */
+  /* Cashier Balance Sheet — §4.9, §8.12, D04 p.2–3 Computes opening float, cash collections, non-cash collections, refunds, and net expected physical cash for the logged-in cashier. reporting.md §2 #8 — `preset: 'shift'` (default) is the live, unsettled custody the cashier settles next. Any other preset (Day / Week / Month / Custom) is a read-only historical view over every ledger entry in that range, settled or not, plus the settlements submitted in it. */
   async getCashierBalanceSheet(portalUserId: string, query?: MyBalanceSheetQuery) {
     const isShift = !query || query.preset === 'shift';
     const range = isShift ? null : resolveDateRange({ preset: query.preset as Exclude<MyBalanceSheetQuery['preset'], 'shift'>, fromDate: query.fromDate, toDate: query.toDate });

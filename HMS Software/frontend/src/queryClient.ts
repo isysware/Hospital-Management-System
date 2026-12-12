@@ -1,11 +1,7 @@
 import { scopedKey, onSessionReset } from './sessionScope';
 import { QueryClient } from '@tanstack/react-query';
 
-/**
- * Global Singleton TanStack Query Client for Hospital Management System (HMS)
- * Configured for instant warm navigation, request deduplication, memory safety,
- * and zero-retry financial and clinical transactional safety.
- */
+/* Global Singleton TanStack Query Client for Hospital Management System (HMS) Configured for instant warm navigation, request deduplication, memory safety, and zero-retry financial and clinical transactional safety. */
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -21,10 +17,7 @@ export const queryClient = new QueryClient({
   },
 });
 
-/**
- * Canonical Type-Safe Query Keys Factory for HMS Software
- * Guarantees consistent naming, parameter scoping, and multi-user/portal isolation.
- */
+/* Canonical Type-Safe Query Keys Factory for HMS Software Guarantees consistent naming, parameter scoping, and multi-user/portal isolation. */
 export { scopedKey } from './sessionScope';
 
 onSessionReset(() => { void queryClient.cancelQueries(); queryClient.clear(); });
@@ -139,9 +132,7 @@ export const queryKeys = {
   },
 };
 
-/**
- * Common Invalidation Utilities
- */
+/* Common Invalidation Utilities */
 export const queryInvalidation = {
   /** Purges 100% of cached data on logout or session expiration */
   clearAll: () => {

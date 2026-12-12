@@ -16,12 +16,7 @@ import type {
   DischargeClearanceQuery,
 } from './admissionReports.schemas';
 
-/**
- * Admission reporting (Front Desk + Admission Reporting Guide v7.5 §5).
- * Admission has no cashier Balance Sheet / Account Settlement — these
- * reports are case lifecycle, bed, length-of-stay and read-only financial
- * status only. See `reporting.md`.
- */
+/* Admission reporting (Front Desk + Admission Reporting Guide v7.5 §5). Admission has no cashier Balance Sheet / Account Settlement — these reports are case lifecycle, bed, length-of-stay and read-only financial status only. See `reporting.md`. */
 
 const patientNameSelect = {
   panelPatient: { select: { id: true, fullName: true, mrNumber: true } },

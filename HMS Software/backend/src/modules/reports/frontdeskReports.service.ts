@@ -19,12 +19,7 @@ import type {
   FinancialExceptionsQuery,
 } from './frontdeskReports.schemas';
 
-/**
- * Front Desk / Billing reporting (Front Desk + Admission Reporting Guide
- * v7.5 §3.2–3.6, §4.1–4.4). Every report here reads the same posted source
- * tables Front Desk's live billing flow already writes to — no separate
- * reporting table, no mock rows. See `reporting.md`.
- */
+/* Front Desk / Billing reporting (Front Desk + Admission Reporting Guide v7.5 §3.2–3.6, §4.1–4.4). Every report here reads the same posted source tables Front Desk's live billing flow already writes to — no separate reporting table, no mock rows. See `reporting.md`. */
 
 const userSummarySelect = { id: true, displayName: true, username: true, role: true } as const;
 const patientNameSelect = {
@@ -685,13 +680,7 @@ export const frontdeskReportsService = {
     return { period: { label, start: start.toISOString(), end: end.toISOString() }, rows: Array.from(byPayer.values()).sort((a, b) => b.net.comparedTo(a.net)) };
   },
 
-  /**
-   * Guide §9 menu — "Receipt Reprint / Exception Log". `PaymentReceipt` only
-   * tracks whether a receipt was EVER printed (`printedAt`), not a count of
-   * individual reprints — there is no separate reprint-event log in the
-   * schema. This report is honestly scoped to what's actually tracked:
-   * printed receipts plus voided ones, not a reprint counter.
-   */
+  /* Guide §9 menu — "Receipt Reprint / Exception Log". `PaymentReceipt` only tracks whether a receipt was EVER printed (`printedAt`), not a count of individual reprints — there is no separate reprint-event log in the schema. This report is honestly scoped to what's actually tracked: printed receipts plus voided ones, not a reprint counter. */
   async getReceiptExceptionLog(query: ReceiptExceptionLogQuery) {
     const { start, end, label } = resolveDateRange(query);
     const rows = await prisma.paymentReceipt.findMany({
@@ -751,14 +740,7 @@ export const frontdeskReportsService = {
     };
   },
 
-  /**
-   * reporting.md §2 #7 — ONE combined exception report (Discounts / Refunds /
-   * Voids) with a Type filter, replacing the separate Discount and
-   * Refund/Void menu items. Reuses the two existing queries so figures stay
-   * identical to what those reports showed. There is no discount-approval
-   * record in the schema, so "Performed By" is the invoice creator for
-   * discounts and the cashier for refunds/voids.
-   */
+  /* reporting.md §2 #7 — ONE combined exception report (Discounts / Refunds / Voids) with a Type filter, replacing the separate Discount and Refund/Void menu items. Reuses the two existing queries so figures stay identical to what those reports showed. There is no discount-approval record in the schema, so "Performed By" is the invoice creator for discounts and the cashier for refunds/voids. */
   async getFinancialExceptions(query: FinancialExceptionsQuery) {
     const { start, end, label } = resolveDateRange(query);
     const wantDiscount = !query.type || query.type === 'DISCOUNT';

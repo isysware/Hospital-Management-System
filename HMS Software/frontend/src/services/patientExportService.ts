@@ -17,9 +17,7 @@ export function formatPatientFilterSummary(filters: PatientFilterState): string 
   return parts.length > 0 ? parts.join(' | ') : 'All Active, Inactive & Deceased Patient Records';
 }
 
-/**
- * Generate and download real .pdf for Patient Registry Directory
- */
+/* Generate and download real .pdf for Patient Registry Directory */
 export async function downloadPatientsPDF(
   patients: Patient[],
   filters: PatientFilterState,
@@ -194,9 +192,7 @@ export async function downloadPatientsPDF(
   doc.save(`patient_registry_${dateStr}.pdf`);
 }
 
-/**
- * Generate and download real .xlsx for Patient Registry
- */
+/* Generate and download real .xlsx for Patient Registry */
 export async function downloadPatientsExcel(
   patients: Patient[],
   filters: PatientFilterState,
@@ -306,16 +302,12 @@ export async function downloadPatientsExcel(
   XLSX.writeFile(wb, `patient_registry_${dateStr}.xlsx`);
 }
 
-/**
- * Generate standardized .xlsx import template for Patients
- */
+/* Generate standardized .xlsx import template for Patients */
 export function downloadPatientImportTemplate(): void {
   downloadPatientsBulkTemplate();
 }
 
-/**
- * Download error rows from import operation
- */
+/* Download error rows from import operation */
 export function downloadImportErrorRows(errorRows: ImportPatientRowResult[]): void {
   const rows = errorRows.map((r) => ({
     'Row #': r.rowNumber,

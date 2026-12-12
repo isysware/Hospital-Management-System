@@ -13,14 +13,7 @@ export async function getMainFundBalance(client: Pick<typeof prisma, 'mainCashFu
   return rows.reduce((sum, r) => (r.direction === 'IN' ? sum.plus(r.amount) : sum.minus(r.amount)), new Decimal(0));
 }
 
-/**
- * Hospital's central physical cash reserve ("Main Fund") — the source
- * `financeControl.service.ts`'s `issuePettyCash` debits from. Super Admin
- * deposits into it (money brought in from the bank) and can withdraw from it
- * (money banked back); every petty-cash issuance posts a matching debit here
- * automatically, so the two ledgers (`MainCashFundEntry` and
- * `UserCashBalance`) always move together.
- */
+/* Hospital's central physical cash reserve ("Main Fund") — the source `financeControl.service.ts`'s `issuePettyCash` debits from. Super Admin deposits into it (money brought in from the bank) and can withdraw from it (money banked back); every petty-cash issuance posts a matching debit here automatically, so the two ledgers (`MainCashFundEntry` and `UserCashBalance`) always move together. */
 export const mainFundService = {
   async getSummary() {
     const entries = await prisma.mainCashFundEntry.findMany({ select: { direction: true, amount: true, type: true } });

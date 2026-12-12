@@ -9,13 +9,7 @@ const includeDetail = {
   lines: { include: { medicine: true, requiredUnit: true } },
 };
 
-/**
- * Purchase Order — the simple procurement reminder/order screen (what we
- * want to order). Deliberately isolated from vendors.service.ts's
- * createPurchase/postPurchase pipeline (what we actually received): nothing
- * here ever touches StockLedgerEntry, MedicineBatch, VendorLedgerEntry or
- * CashLedgerEntry. A PO is never required before a real Purchase.
- */
+/* Purchase Order — the simple procurement reminder/order screen (what we want to order). Deliberately isolated from vendors.service.ts's createPurchase/postPurchase pipeline (what we actually received): nothing here ever touches StockLedgerEntry, MedicineBatch, VendorLedgerEntry or CashLedgerEntry. A PO is never required before a real Purchase. */
 export const purchaseOrdersService = {
   /** Preview only — not reserved. See `peekNextCode` doc comment. */
   async peekNextOrderCode() {

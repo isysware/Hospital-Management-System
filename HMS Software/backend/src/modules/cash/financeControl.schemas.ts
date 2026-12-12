@@ -15,11 +15,7 @@ export const listBalanceSheetsQuerySchema = dateRangeSchema.extend({
 });
 export type ListBalanceSheetsQuery = z.infer<typeof listBalanceSheetsQuerySchema>;
 
-/**
- * reporting.md §2 #8 — My Balance Sheet period: `shift` (default) is the live
- * unsettled custody the cashier settles; any other preset is a historical
- * view over every ledger entry in that range, settled or not.
- */
+/* reporting.md §2 #8 — My Balance Sheet period: `shift` (default) is the live unsettled custody the cashier settles; any other preset is a historical view over every ledger entry in that range, settled or not. */
 export const myBalanceSheetQuerySchema = z.object({
   preset: z.enum(['shift', 'today', 'yesterday', 'this_week', 'this_month', 'custom']).default('shift'),
   fromDate: z.string().optional(),
@@ -66,14 +62,7 @@ export const reverseSettlementBodySchema = z.object({
 });
 export type ReverseSettlementBody = z.infer<typeof reverseSettlementBodySchema>;
 
-/**
- * Super Admin "Issue Petty Cash" (opening float / top-up) to a cash-handling
- * staff user — Finance Control oversight, not a self-service cashier action.
- * `issueType` is a UI-facing distinction only; both post as the same
- * `CashCategory.PETTY_CASH_ISSUE` row (`financeControl.service.ts`
- * `issuePettyCash`) so `cash.service.ts`'s existing "Petty Cash Received"
- * total keeps working unchanged.
- */
+/* Super Admin "Issue Petty Cash" (opening float / top-up) to a cash-handling staff user — Finance Control oversight, not a self-service cashier action. `issueType` is a UI-facing distinction only; both post as the same `CashCategory.PETTY_CASH_ISSUE` row (`financeControl.service.ts` `issuePettyCash`) so `cash.service.ts`'s existing "Petty Cash Received" total keeps working unchanged. */
 export const issuePettyCashBodySchema = z.object({
   portalUserId: z.string().uuid(),
   amount: z.coerce.number().positive('Amount must be greater than zero.'),

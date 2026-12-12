@@ -1,10 +1,7 @@
 import apiClient from './apiClient';
 import { PayrollFilters, PayrollPreview, PayrollRun, SalarySlip } from '../types/payroll';
 
-/**
- * Payroll Run — Daily/Monthly/Custom, attendance-driven (staff.md §19).
- * Every figure comes from `/api/v1/payroll*`; nothing is computed client-side.
- */
+/* Payroll Run — Daily/Monthly/Custom, attendance-driven (staff.md §19). Every figure comes from `/api/v1/payroll*`; nothing is computed client-side. */
 
 export async function previewPayrollRun(filters: PayrollFilters): Promise<PayrollPreview> {
   const res = await apiClient.post<{ data: PayrollPreview }>('/payroll/preview', filters);

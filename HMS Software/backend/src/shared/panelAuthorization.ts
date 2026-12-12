@@ -1,9 +1,7 @@
 import { ValidationError } from './errors/AppError';
 import { panelBusinessDate } from './panelCoverage';
 
-/**
- * Case authorization and guarantee enforcement helper.
- */
+/* Case authorization and guarantee enforcement helper. */
 export interface CaseAuthorizationFields {
   authorizationNumber?: string | null;
   authorizationValidUntil?: Date | null;

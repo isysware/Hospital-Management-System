@@ -18,14 +18,7 @@ const BCRYPT_ROUNDS = 12;
 /** Only these two tiers are "administrative" for the guard below — every other role is Staff. */
 const ADMIN_TIER_ROLES: PortalRole[] = ['SUPER_ADMIN', 'ADMIN'];
 
-/**
- * Governance rule: an ADMIN actor may provision/manage Staff accounts freely
- * (§3.3 Access-Control Matrix grants `identity: full` at the module level),
- * but may never create, promote into, or otherwise manage an ADMIN or
- * SUPER_ADMIN tier account — that is reserved for SUPER_ADMIN. This
- * record-scoped check can't live in the coarse module policy map
- * (`authorize.ts`), so it's enforced here per §7.9.
- */
+/* Governance rule: an ADMIN actor may provision/manage Staff accounts freely (§3.3 Access-Control Matrix grants `identity: full` at the module level), but may never create, promote into, or otherwise manage an ADMIN or SUPER_ADMIN tier account — that is reserved for SUPER_ADMIN. This record-scoped check can't live in the coarse module policy map (`authorize.ts`), so it's enforced here per §7.9. */
 function assertActorMayManageRole(actorRole: PortalRole, targetRole: PortalRole, verb: string) {
   if (actorRole === 'ADMIN' && ADMIN_TIER_ROLES.includes(targetRole)) {
     throw new AuthorizationError(

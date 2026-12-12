@@ -26,12 +26,7 @@ interface AdmissionStatementModalProps {
   onChanged?: () => void;
 }
 
-/**
- * Running Bill / Interim Statement + Payment Allocation
- * (HMS_V7.2_NEW_REQUIREMENTS.md §2.2/§2.10/§2.11) — every department
- * invoice for this admission, shown separately (never merged), plus one
- * form to collect a payment and allocate it across them.
- */
+/* Running Bill / Interim Statement + Payment Allocation (HMS_V7.2_NEW_REQUIREMENTS.md §2.2/§2.10/§2.11) — every department invoice for this admission, shown separately (never merged), plus one form to collect a payment and allocate it across them. */
 export const AdmissionStatementModal: React.FC<AdmissionStatementModalProps> = ({ admissionId, onClose, onChanged }) => {
   const toast = useToast();
   const [statement, setStatement] = useState<AdmissionStatement | null>(null);

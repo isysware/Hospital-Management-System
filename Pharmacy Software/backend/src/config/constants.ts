@@ -1,6 +1,4 @@
-/**
- * Cross-cutting constants shared across the whole app.
- */
+/* Cross-cutting constants shared across the whole app. */
 
 // Mirrors prisma `PortalRole` enum. pharmacy.md §2 — collapsed from the older
 // 3-portal design: SUPER_ADMIN + ADMIN share one Management Portal.

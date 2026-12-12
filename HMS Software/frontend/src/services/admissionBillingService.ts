@@ -35,13 +35,7 @@ function resolveMrNumber(raw: Record<string, any>): string | null {
   return raw.patientMrNumber || null;
 }
 
-/**
- * Front Desk's consolidated view + payment collection over an admission's
- * multiple department invoices — backed by `/api/v1/admission-billing/:id/*`
- * (HMS_V7.2_NEW_REQUIREMENTS.md §2.2/§2.10/§2.11). Each department invoice
- * stays independently owned; this is the presentation/allocation layer, not
- * a merge — the "consolidated" totals here are a display sum only.
- */
+/* Front Desk's consolidated view + payment collection over an admission's multiple department invoices — backed by `/api/v1/admission-billing/:id/*` (HMS_V7.2_NEW_REQUIREMENTS.md §2.2/§2.10/§2.11). Each department invoice stays independently owned; this is the presentation/allocation layer, not a merge — the "consolidated" totals here are a display sum only. */
 
 export type PaymentMethod = 'CASH' | 'CARD' | 'BANK' | 'ONLINE';
 
@@ -209,13 +203,7 @@ export async function fetchAdmissionStatement(admissionId: string): Promise<Admi
   }
 }
 
-/**
- * Manual "Resync to Pharmacy" — for when the automatic webhook inside
- * `collectPayment` silently failed to tell the standalone Pharmacy system
- * how much of this admission's bill was actually collected (network blip,
- * Pharmacy backend unreachable at that moment). Re-sends the already-correct
- * amount HMS has on file; safe to click more than once.
- */
+/* Manual "Resync to Pharmacy" — for when the automatic webhook inside `collectPayment` silently failed to tell the standalone Pharmacy system how much of this admission's bill was actually collected (network blip, Pharmacy backend unreachable at that moment). Re-sends the already-correct amount HMS has on file; safe to click more than once. */
 export async function resyncPharmacyCollection(admissionId: string): Promise<void> {
   try {
     await apiClient.post(`/pharmacy-bridge/charges/${admissionId}/resync`);
@@ -224,12 +212,7 @@ export async function resyncPharmacyCollection(admissionId: string): Promise<voi
   }
 }
 
-/**
- * Front Desk discretionary discount on an admission's running bill —
- * strictly Hospital Services only (ward/room, doctor fee, procedures);
- * Pharmacy and Outsourced Lab/Radiology lines are never eligible (enforced
- * server-side in `admissionBilling.service.ts`'s `applyDiscount`).
- */
+/* Front Desk discretionary discount on an admission's running bill — strictly Hospital Services only (ward/room, doctor fee, procedures); Pharmacy and Outsourced Lab/Radiology lines are never eligible (enforced server-side in `admissionBilling.service.ts`'s `applyDiscount`). */
 export async function applyAdmissionDiscount(
   admissionId: string,
   values: {
@@ -268,14 +251,7 @@ export async function collectAdmissionPayment(
   }
 }
 
-/**
- * Admission Patient Records + Running Ledger (Front Desk) — one row per
- * checked-in admission (not per department invoice), and one flattened
- * chronological ledger per admission across every department invoice's
- * lines AND every payment receipt (allocated or unallocated advance/
- * deposit) — backed by `/api/v1/admission-billing/records` and
- * `/api/v1/admission-billing/:id/ledger`.
- */
+/* Admission Patient Records + Running Ledger (Front Desk) — one row per checked-in admission (not per department invoice), and one flattened chronological ledger per admission across every department invoice's lines AND every payment receipt (allocated or unallocated advance/ deposit) — backed by `/api/v1/admission-billing/records` and `/api/v1/admission-billing/:id/ledger`. */
 
 export type AdmissionBillingStatus = 'NO_CHARGES' | 'UNPAID' | 'PARTIALLY_PAID' | 'PAID';
 

@@ -31,14 +31,9 @@ function decoratePanelPatient(
 
 import { generateMrNumber } from '@/shared/idGenerator';
 
-/**
- * §4.6 Patient identity model — Panel Patient (permanent master) vs.
- * Self-Pay Encounter (temporary, per-visit identity), D16 p.7.
- */
+/* §4.6 Patient identity model — Panel Patient (permanent master) vs. Self-Pay Encounter (temporary, per-visit identity), D16 p.7. */
 export const patientsService = {
-  /**
-   * Checks both identity tables for duplicate CNIC, phone, MRN, or member ID.
-   */
+  /* Checks both identity tables for duplicate CNIC, phone, MRN, or member ID. */
   async checkDuplicate(query: CheckDuplicateQuery) {
     const cnic = query.cnic ? normalizeCnic(query.cnic) : undefined;
     const phone = query.phone ? normalizePhone(query.phone) : undefined;

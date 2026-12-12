@@ -263,11 +263,7 @@ export const pharmacyService = {
   },
 
   // ── FEFO Allocation Engine (D09 p.1) ────────────────────────────────────────
-  /**
-   * Sorts active batches by earliest expiryDate first.
-   * Discards expired batches (expiryDate <= now) to prevent dispensing expired stock.
-   * Allocates quantity across available batches.
-   */
+  /* Sorts active batches by earliest expiryDate first. Discards expired batches (expiryDate <= now) to prevent dispensing expired stock. Allocates quantity across available batches. */
   async allocateFefoBatches(
     medicineId: string,
     requestedQuantity: Decimal,

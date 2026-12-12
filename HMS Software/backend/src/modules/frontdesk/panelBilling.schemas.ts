@@ -26,11 +26,7 @@ export const recordPanelRemittanceSchema = z.object({
   reference: z.string().max(100).optional(),
   remarks: z.string().max(1000).optional(),
   receivedAt: z.coerce.date().optional(),
-  /**
-   * Explicit per-department-invoice allocation (mirrors admission billing's
-   * §2.11 payment allocation). When omitted, the amount is auto-allocated
-   * proportionally to each invoice's current outstanding panel receivable.
-   */
+  /* Explicit per-department-invoice allocation (mirrors admission billing's §2.11 payment allocation). When omitted, the amount is auto-allocated proportionally to each invoice's current outstanding panel receivable. */
   allocations: z
     .array(
       z.object({

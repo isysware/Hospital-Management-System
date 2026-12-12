@@ -39,13 +39,7 @@ import {
   generateReceiptNumber,
 } from '@/shared/idGenerator';
 
-/**
- * Recomputes and persists a HospitalInvoice's aggregate totals from its
- * current line items (v7.2 §2.2 — always scoped to ONE department invoice).
- * Shared by every action that appends a line item to an admission's
- * department invoice, so `addAdmissionService` and `closeHospitalDay` can
- * never drift on how a total/status is derived from its lines.
- */
+/* Recomputes and persists a HospitalInvoice's aggregate totals from its current line items (v7.2 §2.2 — always scoped to ONE department invoice). Shared by every action that appends a line item to an admission's department invoice, so `addAdmissionService` and `closeHospitalDay` can never drift on how a total/status is derived from its lines. */
 async function recalcInvoiceTotals(
   tx: Prisma.TransactionClient,
   invoice: { id: string; paidTotal: Decimal; panelPatientId?: string | null },
@@ -92,24 +86,13 @@ async function recalcInvoiceTotals(
   }
 }
 
-/**
- * Look up the optional legacy "Room / Bed Accommodation Charges"
- * ServiceRate for historical panel contracts only —
- * uses a stable service code for automatic accommodation charges.
- * Its own `standardRate` is never billed; each posted line snapshots the
- * admitted room's OWN configured daily rate instead (rates differ per
- * room/bed, one shared rate card wouldn't fit).
- */
+/* Look up the optional legacy "Room / Bed Accommodation Charges" ServiceRate for historical panel contracts only — uses a stable service code for automatic accommodation charges. Its own `standardRate` is never billed; each posted line snapshots the admitted room's OWN configured daily rate instead (rates differ per room/bed, one shared rate card wouldn't fit). */
 async function findLegacyRoomCoverageService(tx: Prisma.TransactionClient, _fallbackDepartmentId: string, _actorId: string) {
   // Optional legacy reference for existing panel contracts only. Never create a master row.
   return tx.serviceRate.findFirst({ where: { code: 'ROOM-ACC' } });
 }
 
-/**
- * One-time fixed Ward charge integration.
- * Posts a one-time fixed fee line item if the occupied bed's ward has a configured `fixedPrice > 0`.
- * If `fixedPrice` is 0 or null, strictly nothing is billed.
- */
+/* One-time fixed Ward charge integration. Posts a one-time fixed fee line item if the occupied bed's ward has a configured `fixedPrice > 0`. If `fixedPrice` is 0 or null, strictly nothing is billed. */
 async function postWardFixedChargeIfApplicable(
   tx: Prisma.TransactionClient,
   admissionId: string,
@@ -211,11 +194,7 @@ async function postWardFixedChargeIfApplicable(
   return createdLine;
 }
 
-/**
- * One-time fixed Department charge integration.
- * Posts a one-time fixed fee line item if the admission's department has a configured `fixedPrice > 0`.
- * If `fixedPrice` is 0 or null, strictly nothing is billed.
- */
+/* One-time fixed Department charge integration. Posts a one-time fixed fee line item if the admission's department has a configured `fixedPrice > 0`. If `fixedPrice` is 0 or null, strictly nothing is billed. */
 async function postDepartmentFixedChargeIfApplicable(
   tx: Prisma.TransactionClient,
   admissionId: string,
@@ -379,13 +358,7 @@ async function postInitialRoomChargeIfApplicable(tx: Prisma.TransactionClient, a
   return line;
 }
 
-/**
- * v7.2 §2.4 — resolves the doctor from their own discharge credential.
- * `db/client.ts`'s global `omit` hides `clinicalAuthPasswordHash` from every
- * Staff query by design; this is the one legitimate server-side read that
- * needs it, so it is un-omitted for this query only. Same generic error for
- * unknown user / wrong password / inactive credential.
- */
+/* v7.2 §2.4 — resolves the doctor from their own discharge credential. `db/client.ts`'s global `omit` hides `clinicalAuthPasswordHash` from every Staff query by design; this is the one legitimate server-side read that needs it, so it is un-omitted for this query only. Same generic error for unknown user / wrong password / inactive credential. */
 async function findDoctorByDischargeCredential(db: Prisma.TransactionClient | typeof prisma, username: string, password: string) {
   const doctor = await db.staff.findUnique({
     where: { clinicalAuthUsername: username.trim() },
@@ -401,11 +374,7 @@ async function findDoctorByDischargeCredential(db: Prisma.TransactionClient | ty
 }
 
 export const admissionService = {
-  /**
-   * Discharge popup step 1 — confirms the credential and returns only who the
-   * doctor is, so the Admission user sees the authorizing doctor's name before
-   * the Discharge Summary is written. Nothing is changed.
-   */
+  /* Discharge popup step 1 — confirms the credential and returns only who the doctor is, so the Admission user sees the authorizing doctor's name before the Discharge Summary is written. Nothing is changed. */
   async verifyDischargeDoctor(username: string, password: string) {
     const doctor = await findDoctorByDischargeCredential(prisma, username, password);
     return {
@@ -417,11 +386,7 @@ export const admissionService = {
     };
   },
 
-  /**
-   * Create Planned Inpatient Admission (§4.7 Sub-flow A, D16 p.10)
-   * Note: Tentative bed preference is recorded, but bed becomes OCCUPIED
-   * only upon check-in / arrival, never during planned booking.
-   */
+  /* Create Planned Inpatient Admission (§4.7 Sub-flow A, D16 p.10) Note: Tentative bed preference is recorded, but bed becomes OCCUPIED only upon check-in / arrival, never during planned booking. */
   async createPlannedAdmission(body: CreatePlannedAdmissionBody, actorId: string) {
     const result = await prisma.$transaction(async (tx) => {
       let selfPayEncounterId = body.selfPayEncounterId;
@@ -803,10 +768,7 @@ export const admissionService = {
     });
   },
 
-  /**
-   * Raise payment request to Front Desk / Billing queue (§4.7, D04 p.2).
-   * Admission portal NEVER receives cash.
-   */
+  /* Raise payment request to Front Desk / Billing queue (§4.7, D04 p.2). Admission portal NEVER receives cash. */
   async requestPayment(admissionId: string, body: RequestPaymentBody, actorId: string) {
     const admission = await prisma.admissionRecord.findUnique({ where: { id: admissionId } });
     if (!admission) throw new NotFoundError('Admission record not found');
@@ -874,11 +836,7 @@ export const admissionService = {
     return createdRequest;
   },
 
-  /**
-   * Admission Check-In / Assign Bed (§4.7 Sub-flow B, §8.8)
-   * Transitions Bed status from AVAILABLE to OCCUPIED.
-   * Initializes running HospitalInvoice and 3-Key Discharge Clearances.
-   */
+  /* Admission Check-In / Assign Bed (§4.7 Sub-flow B, §8.8) Transitions Bed status from AVAILABLE to OCCUPIED. Initializes running HospitalInvoice and 3-Key Discharge Clearances. */
   async checkInAdmission(admissionId: string, body: CheckInAdmissionBody, actorId: string) {
     return prisma.$transaction(async (tx) => {
       const admission = await tx.admissionRecord.findUnique({
@@ -999,11 +957,7 @@ export const admissionService = {
     }, { maxWait: 15000, timeout: 30000 });
   },
 
-  /**
-   * Bed Transfer (§4.7, D16 p.11)
-   * Frees previous bed to AVAILABLE, marks target bed OCCUPIED,
-   * and records immutable BedTransferHistory audit row.
-   */
+  /* Bed Transfer (§4.7, D16 p.11) Frees previous bed to AVAILABLE, marks target bed OCCUPIED, and records immutable BedTransferHistory audit row. */
   async transferBed(admissionId: string, body: TransferBedBody, actorId: string) {
     return prisma.$transaction(async (tx) => {
       const admission = await tx.admissionRecord.findUnique({
@@ -1077,9 +1031,7 @@ export const admissionService = {
     }, { maxWait: 15000, timeout: 30000 });
   },
 
-  /**
-   * Append running hospital service or procedure charge (§4.7, D16 p.11)
-   */
+  /* Append running hospital service or procedure charge (§4.7, D16 p.11) */
   async addAdmissionService(admissionId: string, body: AddAdmissionServiceBody, actorId: string) {
     return prisma.$transaction(async (tx) => {
       const admission = await tx.admissionRecord.findUnique({
@@ -1274,10 +1226,7 @@ export const admissionService = {
     }, { maxWait: 15000, timeout: 30000 });
   },
 
-  /**
-   * Toggle Medication Fulfillment Mode (SELF vs HOSPITAL_MANAGED) — §4.7 Sub-flow C, D16 p.12
-   * Requires mandatory reason. Writes immutable MedicationModeHistory audit entry.
-   */
+  /* Toggle Medication Fulfillment Mode (SELF vs HOSPITAL_MANAGED) — §4.7 Sub-flow C, D16 p.12 Requires mandatory reason. Writes immutable MedicationModeHistory audit entry. */
   async changeMedicationMode(admissionId: string, body: ChangeMedicationModeBody, actorId: string) {
     return prisma.$transaction(async (tx) => {
       const admission = await tx.admissionRecord.findUnique({
@@ -1321,9 +1270,7 @@ export const admissionService = {
     });
   },
 
-  /**
-   * Helper: Dispatches an authorized or pending pharmacy clearance request to the Standalone Pharmacy API.
-   */
+  /* Helper: Dispatches an authorized or pending pharmacy clearance request to the Standalone Pharmacy API. */
   async dispatchToPharmacyBridge(
     clearanceId: string,
     highCostMeta?: { isHighCost?: boolean; isApproved?: boolean; highCostStatus?: string },
@@ -1389,10 +1336,7 @@ export const admissionService = {
     }
   },
 
-  /**
-   * Create medicine request for Standalone Pharmacy queue (§4.7, §8.8)
-   * Permitted ONLY when medicationMode is HOSPITAL_MANAGED.
-   */
+  /* Create medicine request for Standalone Pharmacy queue (§4.7, §8.8) Permitted ONLY when medicationMode is HOSPITAL_MANAGED. */
   async createPharmacyRequest(admissionId: string, body: CreatePharmacyRequestBody, actorId: string) {
     // 1. Validate admission exists and is HOSPITAL_MANAGED before doing external sync or opening transaction
     const admissionCheck = await prisma.admissionRecord.findUnique({
@@ -1573,14 +1517,7 @@ export const admissionService = {
     return result;
   },
 
-  /**
-   * High-Cost Medicine Authorization (HMS_V7.2_NEW_REQUIREMENTS.md §2.6) —
-   * captures whichever of attendant confirmation / management credential
-   * approval the policy requires, evaluates `combinedLogic`, and releases
-   * the pharmacy request back to `REQUESTED` only once satisfied. Never a
-   * free-typed approver name — management approval validates a real
-   * `PortalUser` (ADMIN/SUPER_ADMIN) credential.
-   */
+  /* High-Cost Medicine Authorization (HMS_V7.2_NEW_REQUIREMENTS.md §2.6) — captures whichever of attendant confirmation / management credential approval the policy requires, evaluates `combinedLogic`, and releases the pharmacy request back to `REQUESTED` only once satisfied. Never a free-typed approver name — management approval validates a real `PortalUser` (ADMIN/SUPER_ADMIN) credential. */
   async authorizeHighCostMedicine(
     admissionId: string,
     clearanceId: string,
@@ -1727,9 +1664,7 @@ export const admissionService = {
     return result;
   },
 
-  /**
-   * List all high-cost medicine authorizations that are pending management/guardian approval.
-   */
+  /* List all high-cost medicine authorizations that are pending management/guardian approval. */
   async listPendingHighCostAuthorizations() {
     return prisma.highCostMedicineAuthorization.findMany({
       where: { status: 'PENDING' },
@@ -1773,10 +1708,7 @@ export const admissionService = {
     });
   },
 
-  /**
-   * Grant Clearance stream (§4.7 Sub-flow D, D16 p.13)
-   * Streams: CLINICAL, HOSPITAL_BILLING, PHARMACY
-   */
+  /* Grant Clearance stream (§4.7 Sub-flow D, D16 p.13) Streams: CLINICAL, HOSPITAL_BILLING, PHARMACY */
   async grantClearance(admissionId: string, body: GrantClearanceBody, actorId: string) {
     // v7.2 §2.4 — Clinical discharge is doctor-credential-only; an Admission
     // user may never self-clear this gate. Use `clinicalDischarge` instead.
@@ -1938,14 +1870,7 @@ export const admissionService = {
     }, { maxWait: 15000, timeout: 30000 });
   },
 
-  /**
-   * Reconcile / evaluate discharge readiness (§4.7, §8.8, v7.2 §2.4)
-   * 1. Checks total charges vs total receipts across this admission. If <= 0, auto-clears HOSPITAL_BILLING.
-   * 2. Checks all 3 gates (CLINICAL, HOSPITAL_BILLING, PHARMACY).
-   * 3. If all gates are CLEARED or NOT_APPLICABLE, and admission is ACTIVE or DISCHARGE_PENDING:
-   *    - Updates admissionRecord.status to 'DISCHARGED', sets dischargedAt = new Date()
-   *    - Automatically frees bed to 'AVAILABLE'.
-   */
+  /* Reconcile / evaluate discharge readiness (§4.7, §8.8, v7.2 §2.4) 1. Checks total charges vs total receipts across this admission. If <= 0, auto-clears HOSPITAL_BILLING. 2. Checks all 3 gates (CLINICAL, HOSPITAL_BILLING, PHARMACY). 3. If all gates are CLEARED or NOT_APPLICABLE, and admission is ACTIVE or DISCHARGE_PENDING: - Updates admissionRecord.status to 'DISCHARGED', sets dischargedAt = new Date() - Automatically frees bed to 'AVAILABLE'. */
   async reconcileAdmissionDischarge(tx: any, admissionId: string, actorId?: string | null) {
     const admission = await tx.admissionRecord.findUnique({
       where: { id: admissionId },
@@ -2075,18 +2000,7 @@ export const admissionService = {
     return { isDischarged: false, isDischargePending: admission.status === 'DISCHARGE_PENDING', admission };
   },
 
-  /**
-   * Doctor Clinical Discharge Authorization (HMS_V7.2_NEW_REQUIREMENTS.md
-   * §2.4) — the only way the CLINICAL clearance gate can be cleared. Verifies
-   * the doctor's own clinical-authorization credential (separate from
-   * `PortalUser` login — a doctor can be Staff-Record-Only and still hold
-   * this), captures the Discharge Summary, clears the CLINICAL gate the same
-   * way `grantClearance` would (so `getClearances`/`dischargePatient` need no
-   * changes), and immediately routes the case to Front Desk by setting
-   * status to `DISCHARGE_PENDING` ("Clinically Discharged - Billing
-   * Pending", PDF 23 §12's status chain) — HOSPITAL_BILLING/PHARMACY
-   * clearance and final discharge are unaffected, still gated as before.
-   */
+  /* Doctor Clinical Discharge Authorization (HMS_V7.2_NEW_REQUIREMENTS.md §2.4) — the only way the CLINICAL clearance gate can be cleared. Verifies the doctor's own clinical-authorization credential (separate from `PortalUser` login — a doctor can be Staff-Record-Only and still hold this), captures the Discharge Summary, clears the CLINICAL gate the same way `grantClearance` would (so `getClearances`/`dischargePatient` need no changes), and immediately routes the case to Front Desk by setting status to `DISCHARGE_PENDING` ("Clinically Discharged - Billing Pending", PDF 23 §12's status chain) — HOSPITAL_BILLING/PHARMACY clearance and final discharge are unaffected, still gated as before. */
   async clinicalDischarge(admissionId: string, body: ClinicalDischargeBody, actorId: string) {
     const result = await prisma.$transaction(async (tx) => {
       const admission = await tx.admissionRecord.findUnique({
@@ -2181,9 +2095,7 @@ export const admissionService = {
     return result;
   },
 
-  /**
-   * Get 3-Key Discharge Clearances status (§4.7, §8.8)
-   */
+  /* Get 3-Key Discharge Clearances status (§4.7, §8.8) */
   async getClearances(admissionId: string) {
     // Reconcile billing clearance if patient has 0 balance
     const admission = await prisma.admissionRecord.findUnique({
@@ -2237,12 +2149,7 @@ export const admissionService = {
     };
   },
 
-  /**
-   * Attempt Final Discharge — Strict Dual / 3-Key Discharge Gate (§4.7 Sub-flow D, D16 p.13)
-   * Formula: Clinical Ready + Hospital Billing Clearance + Pharmacy Clearance = Final Discharge.
-   * If any clearance is PENDING, discharge is blocked by the API.
-   * On success: marks admission DISCHARGED and automatically frees Bed to AVAILABLE.
-   */
+  /* Attempt Final Discharge — Strict Dual / 3-Key Discharge Gate (§4.7 Sub-flow D, D16 p.13) Formula: Clinical Ready + Hospital Billing Clearance + Pharmacy Clearance = Final Discharge. If any clearance is PENDING, discharge is blocked by the API. On success: marks admission DISCHARGED and automatically frees Bed to AVAILABLE. */
   async dischargePatient(admissionId: string, _actorId: string) {
     const result = await prisma.$transaction(async (tx) => {
       // First attempt to reconcile: auto-clears billing if balance is 0, auto-discharges if ready
@@ -2367,9 +2274,7 @@ export const admissionService = {
     return result;
   },
 
-  /**
-   * Revert a DISCHARGE_PENDING admission back to ACTIVE inpatient stay.
-   */
+  /* Revert a DISCHARGE_PENDING admission back to ACTIVE inpatient stay. */
   async resumeActiveStay(admissionId: string, _actorId: string) {
     return prisma.$transaction(async (tx) => {
       const admission = await tx.admissionRecord.findUnique({
@@ -2401,10 +2306,7 @@ export const admissionService = {
     });
   },
 
-  /**
-   * Consolidated Discharge Summary (§8.8, D16 p.13)
-   * Shows hospital charges, payments, medication history, and clearance sign-offs.
-   */
+  /* Consolidated Discharge Summary (§8.8, D16 p.13) Shows hospital charges, payments, medication history, and clearance sign-offs. */
   async getDischargeSummary(admissionId: string) {
     const admission = await prisma.admissionRecord.findUnique({
       where: { id: admissionId },

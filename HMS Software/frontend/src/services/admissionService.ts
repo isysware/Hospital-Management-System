@@ -4,21 +4,7 @@ import { formatDisplayDate } from '../utils/dateConstants';
 import { getPatientById } from './patientRegistryService';
 import { queryClient, queryKeys } from '../queryClient';
 
-/**
- * Live Admission service — backed by `/api/v1/admission*`. This is the
- * v7.2 §2.9 relocation (HMS_V7.2_NEW_REQUIREMENTS.md): admission creation
- * now happens at Front Desk (this service is consumed by
- * `features/frontDesk/newAdmission/NewAdmissionView.tsx`), while the
- * Admission Portal keeps managing the stay after handoff — every stay
- * action (check-in, bed transfer, services, medication mode, pharmacy
- * requests, payment requests, clearances, discharge) lives here too.
- *
- * Discharge/clearance functions below reflect the CURRENT backend
- * mechanism — any portal user can grant any of the 3 clearance gates, and
- * discharge goes straight to `DISCHARGED`. The v7.2 doctor-credential
- * re-authentication + Discharge Summary capture (§2.4) is a deliberately
- * separate, not-yet-built pass — this file does not pretend otherwise.
- */
+/* Live Admission service — backed by `/api/v1/admission*`. This is the v7.2 §2.9 relocation (HMS_V7.2_NEW_REQUIREMENTS.md): admission creation now happens at Front Desk (this service is consumed by `features/frontDesk/newAdmission/NewAdmissionView.tsx`), while the Admission Portal keeps managing the stay after handoff — every stay action (check-in, bed transfer, services, medication mode, pharmacy requests, payment requests, clearances, discharge) lives here too. Discharge/clearance functions below reflect the CURRENT backend mechanism — any portal user can grant any of the 3 clearance gates, and discharge goes straight to `DISCHARGED`. The v7.2 doctor-credential re-authentication + Discharge Summary capture (§2.4) is a deliberately separate, not-yet-built pass — this file does not pretend otherwise. */
 
 export type MedicationMode = 'SELF' | 'HOSPITAL_MANAGED';
 export type AdmissionStatus = 'PLANNED' | 'CONFIRMED' | 'ACTIVE' | 'DISCHARGE_PENDING' | 'DISCHARGED' | 'CANCELLED';
@@ -533,11 +519,7 @@ export async function fetchAdmissionDetail(id: string): Promise<AdmissionDetail>
   }
 }
 
-/**
- * Front Desk creates the admission file (v7.2 §2.9). Exactly one of
- * `panelPatientId` / `selfPayEncounterId` should be set — the caller
- * resolves which from the selected `Patient.payerType`.
- */
+/* Front Desk creates the admission file (v7.2 §2.9). Exactly one of `panelPatientId` / `selfPayEncounterId` should be set — the caller resolves which from the selected `Patient.payerType`. */
 export async function createAdmission(
   values: CreateAdmissionFormValues,
 ): Promise<{ admission: AdmissionRecord; advanceReceipt: AdmissionAdvanceReceipt | null; invoice: { id: string; invoiceNumber: string } | null }> {

@@ -50,12 +50,7 @@ const CLINICAL_STATUS_BADGE: Record<string, string> = {
   DISCHARGED: 'bg-slate-100 text-slate-600 border border-slate-200',
 };
 
-/**
- * Front Desk / Billing — "Admission Patient Records" (source-of-truth: the
- * user's admission ledger spec §2). One row per registered admission (never
- * per department invoice, unlike `HospitalInvoicesView`'s ADM queue) — the
- * single entry point into an admission's Running Ledger (`AdmissionLedgerModal`).
- */
+/* Front Desk / Billing — "Admission Patient Records" (source-of-truth: the user's admission ledger spec §2). One row per registered admission (never per department invoice, unlike `HospitalInvoicesView`'s ADM queue) — the single entry point into an admission's Running Ledger (`AdmissionLedgerModal`). */
 export const AdmissionPatientRecordsView: React.FC = () => {
   const [rows, setRows] = useState<AdmissionPatientRecordRow[]>([]);
   const [isLoading, setIsLoading] = useState(true);

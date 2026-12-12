@@ -22,15 +22,7 @@ const STATUS_STYLE: Record<string, string> = {
   REJECTED: 'bg-rose-50 text-rose-700',
 };
 
-/**
- * Pharmacy Integration — Settlement Release (HMS_V7.2_NEW_REQUIREMENTS.md
- * Pharmacy Bridge §Inter-Entity Settlement). Pharmacy requests money back
- * for admission-linked dispenses HMS Front Desk already collected from the
- * patient; releasing that money is the one place this amount actually
- * moves, so it's restricted to Super Admin / Admin both here (this view is
- * only reachable from their shared module nav) and server-side
- * (`pharmacy-bridge.service.ts`'s `releaseSettlement`).
- */
+/* Pharmacy Integration — Settlement Release (HMS_V7.2_NEW_REQUIREMENTS.md Pharmacy Bridge §Inter-Entity Settlement). Pharmacy requests money back for admission-linked dispenses HMS Front Desk already collected from the patient; releasing that money is the one place this amount actually moves, so it's restricted to Super Admin / Admin both here (this view is only reachable from their shared module nav) and server-side (`pharmacy-bridge.service.ts`'s `releaseSettlement`). */
 export const PharmacySettlementsView: React.FC = () => {
   const toast = useToast();
   const [statusFilter, setStatusFilter] = useState<'All' | 'PENDING' | 'SETTLED'>('PENDING');

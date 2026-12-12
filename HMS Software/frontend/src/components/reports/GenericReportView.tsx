@@ -92,13 +92,7 @@ const accentClass: Record<NonNullable<ReportKpi['accent']>, string> = {
   warning: 'text-amber-700',
 };
 
-/**
- * Reusable reporting view matching hospital ERP theme & reference reporting UI:
- * - Clean title & filter bar
- * - Dark hospital theme banner with icon and period label
- * - Colorful Export Toolbar (Excel, CSV, PDF, Print)
- * - Complete bordered table grid with # row numbering & subtle dividers
- */
+/* Reusable reporting view matching hospital ERP theme & reference reporting UI: - Clean title & filter bar - Dark hospital theme banner with icon and period label - Colorful Export Toolbar (Excel, CSV, PDF, Print) - Complete bordered table grid with # row numbering & subtle dividers */
 export function GenericReportView<T>({
   title,
   subtitle,
@@ -233,8 +227,7 @@ export function GenericReportView<T>({
         {headerActions && <div className="flex items-center gap-2">{headerActions}</div>}
       </div>
 
-      {/* Filter Bar — change filters, then press Filter to re-query. Point-in-time
-          reports (noDateFilter) still get the bar when they have their own filters. */}
+      {/* Filter Bar — change filters, then press Filter to re-query. Point-in-time reports (noDateFilter) still get the bar when they have their own filters. */}
       {(!noDateFilter || extraFilters) && (
         <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-xs flex items-end gap-3 flex-wrap">
           {!noDateFilter && (

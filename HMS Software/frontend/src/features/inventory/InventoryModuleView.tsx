@@ -22,13 +22,7 @@ interface InventoryModuleViewProps {
   groupTitle: string;
 }
 
-/**
- * Deliberately NOT `ModulePlaceholderView` — that component's generic mock
- * data generator matches `moduleId.includes('stock')` (and falls back to
- * fake patient records otherwise), which would put fabricated medicine/
- * patient rows on Stock Overview, Supplier Ledger, etc. Every screen this
- * portal hasn't built yet gets an honest "not built" state instead.
- */
+/* Deliberately NOT `ModulePlaceholderView` — that component's generic mock data generator matches `moduleId.includes('stock')` (and falls back to fake patient records otherwise), which would put fabricated medicine/ patient rows on Stock Overview, Supplier Ledger, etc. Every screen this portal hasn't built yet gets an honest "not built" state instead. */
 const InventoryComingSoon: React.FC<{ moduleName: string; groupTitle: string }> = ({ moduleName, groupTitle }) => (
   <div className="bg-white rounded-lg border border-slate-200 shadow-xs">
     <EmptyState
@@ -40,9 +34,7 @@ const InventoryComingSoon: React.FC<{ moduleName: string; groupTitle: string }> 
   </div>
 );
 
-/**
- * Inventory portal dispatcher — each distinct screen is rendered directly.
- */
+/* Inventory portal dispatcher — each distinct screen is rendered directly. */
 export const InventoryModuleView: React.FC<InventoryModuleViewProps> = ({ moduleId, moduleName, groupTitle }) => {
   switch (moduleId) {
     case 'dashboard':

@@ -104,12 +104,7 @@ interface MyBalanceSheetViewProps {
   filterExtra?: React.ReactNode;
 }
 
-/**
- * "My Balance Sheet" (Guide §3) — the logged-in cashier's live, unsettled
- * custody position, backed by `GET /cash/balance-sheet`. With `userId` the
- * same screen shows another user's sheet for Admin / Super Admin
- * (`GET /cash/balance-sheet/:userId`).
- */
+/* "My Balance Sheet" (Guide §3) — the logged-in cashier's live, unsettled custody position, backed by `GET /cash/balance-sheet`. With `userId` the same screen shows another user's sheet for Admin / Super Admin (`GET /cash/balance-sheet/:userId`). */
 export const MyBalanceSheetView: React.FC<MyBalanceSheetViewProps> = ({ userId, userName, title = 'My Balance Sheet', filterExtra }) => {
   const { navigate } = useRouter();
   const { currentUser } = useAuth();

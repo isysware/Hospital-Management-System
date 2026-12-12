@@ -1,14 +1,4 @@
-/**
- * Add-Medicine-form fix — regression suite for the "Fix and improve the
- * existing 'Add Medicine to Formulary' form" task: new basic fields
- * (strength, genericName, dosageForm), optional saleRate, the exact
- * "Panadol Extra" worked example from the spec (1 Box = 10 Strip, 1 Strip
- * = 10 Tablet -> 1 Box = 100 Tablet), packaging validations, sale-unit
- * generation, and edit-flow persistence.
- *
- * Self-contained against the running dev API (no test framework wired into
- * this project). Run with: npx tsx scripts/test-add-medicine-form.ts
- */
+/* Add-Medicine-form fix — regression suite for the "Fix and improve the existing 'Add Medicine to Formulary' form" task: new basic fields (strength, genericName, dosageForm), optional saleRate, the exact "Panadol Extra" worked example from the spec (1 Box = 10 Strip, 1 Strip = 10 Tablet -> 1 Box = 100 Tablet), packaging validations, sale-unit generation, and edit-flow persistence. Self-contained against the running dev API (no test framework wired into this project). Run with: npx tsx scripts/test-add-medicine-form.ts */
 import { PrismaClient } from '@prisma/client';
 
 const API_BASE = 'http://localhost:4100/api/v1';

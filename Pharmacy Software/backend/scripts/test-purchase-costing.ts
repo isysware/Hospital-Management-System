@@ -1,12 +1,4 @@
-/**
- * purchase-costing-plan — regression test suite for landed-cost calculation,
- * markup-rule selling-price suggestion, packaging override + snapshot, and
- * packaging-aware purchase return. Self-contained against the running dev
- * API (no test framework wired into this project yet — see
- * scripts/test-packaging-architecture.ts for the same approach).
- *
- * Run with: npx tsx scripts/test-purchase-costing.ts
- */
+/* purchase-costing-plan — regression test suite for landed-cost calculation, markup-rule selling-price suggestion, packaging override + snapshot, and packaging-aware purchase return. Self-contained against the running dev API (no test framework wired into this project yet — see scripts/test-packaging-architecture.ts for the same approach). Run with: npx tsx scripts/test-purchase-costing.ts */
 import { PrismaClient } from '@prisma/client';
 
 const API_BASE = 'http://localhost:4100/api/v1';

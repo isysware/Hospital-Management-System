@@ -1,8 +1,4 @@
-/**
- * One-time backfill: creates a StaffDepartment junction row (isPrimary=true)
- * for every Staff row that doesn't have one yet.
- * Safe to re-run — uses upsert on the unique (staffId, departmentId) key.
- */
+/* One-time backfill: creates a StaffDepartment junction row (isPrimary=true) for every Staff row that doesn't have one yet. Safe to re-run — uses upsert on the unique (staffId, departmentId) key. */
 import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();

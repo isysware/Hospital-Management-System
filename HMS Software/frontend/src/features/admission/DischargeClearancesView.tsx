@@ -52,10 +52,7 @@ function isAdmissionFullyCleared(admission: AdmissionRecord): boolean {
   return GATES.every((g) => ['CLEARED', 'NOT_APPLICABLE'].includes(gateStatus(admission, g.type)));
 }
 
-/**
- * Discharge Clearances — Dual-gate status board (Clinical & Hospital Billing)
- * formatted to Hospital Design System (design.md) standards.
- */
+/* Discharge Clearances — Dual-gate status board (Clinical & Hospital Billing) formatted to Hospital Design System (design.md) standards. */
 export const DischargeClearancesView: React.FC = () => {
   const [admissions, setAdmissions] = useState<AdmissionRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);

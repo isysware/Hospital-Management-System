@@ -1,10 +1,4 @@
-/**
- * ToastContext — thin wrapper around react-toastify.
- *
- * All existing `useToast()` call-sites (success / error / warning / info)
- * continue to work unchanged.  The ToastProvider now simply mounts the
- * react-toastify <ToastContainer> so callers don't have to import it.
- */
+/* ToastContext — thin wrapper around react-toastify. All existing `useToast()` call-sites (success / error / warning / info) continue to work unchanged. The ToastProvider now simply mounts the react-toastify <ToastContainer> so callers don't have to import it. */
 import React, { createContext, useContext, useCallback } from 'react';
 import { toast, ToastContainer, Id } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';

@@ -65,9 +65,7 @@ export interface ThermalReceiptData {
   panelReceivable?: number;
 }
 
-/**
- * Formats date and time cleanly: e.g. "10-Oct-2026, 07:18 PM"
- */
+/* Formats date and time cleanly: e.g. "10-Oct-2026, 07:18 PM" */
 export function formatReceiptDateTime(raw?: string | null): string {
   if (!raw) return '';
   const d = new Date(raw);
@@ -97,10 +95,7 @@ function escapeHtml(str: string): string {
     .replace(/'/g, '&#39;');
 }
 
-/**
- * Builds canonical ThermalReceiptData directly from real DB encounter billing lines & receipts.
- * Nothing is hardcoded: every valid service line from the ledger is preserved dynamically.
- */
+/* Builds canonical ThermalReceiptData directly from real DB encounter billing lines & receipts. Nothing is hardcoded: every valid service line from the ledger is preserved dynamically. */
 export function buildThermalReceiptData(
   invoice: InvoiceDetail,
   receipt?: PaymentReceiptRow | null,
@@ -336,11 +331,7 @@ export function buildThermalReceiptData(
   };
 }
 
-/**
- * Generates compact 80mm thermal receipt HTML with authentic POS monospace typography.
- * Strictly monochrome black & white without colorful ink.
- * Height grows dynamically with any number of real service lines without clipping or truncation.
- */
+/* Generates compact 80mm thermal receipt HTML with authentic POS monospace typography. Strictly monochrome black & white without colorful ink. Height grows dynamically with any number of real service lines without clipping or truncation. */
 export function generateThermalReceiptHtml(
   data: ThermalReceiptData,
   profile?: HospitalProfile
@@ -782,10 +773,7 @@ export function generateThermalReceiptHtml(
 </html>`;
 }
 
-/**
- * Prints thermal receipt via an isolated hidden iframe.
- * Never blocked by popup blockers and ONLY prints the pure receipt (no modals, no buttons, no UI chrome).
- */
+/* Prints thermal receipt via an isolated hidden iframe. Never blocked by popup blockers and ONLY prints the pure receipt (no modals, no buttons, no UI chrome). */
 export function printThermalReceiptViaIframe(
   data: ThermalReceiptData,
   profile?: HospitalProfile
@@ -838,9 +826,7 @@ export function printThermalReceiptViaIframe(
   setTimeout(doPrint, 350);
 }
 
-/**
- * Triggers direct 80mm thermal receipt printing via isolated iframe.
- */
+/* Triggers direct 80mm thermal receipt printing via isolated iframe. */
 export function printThermalReceipt(
   data: ThermalReceiptData,
   profile?: HospitalProfile
@@ -857,12 +843,7 @@ export interface ThermalPaymentReceiptProps {
   className?: string;
 }
 
-/**
- * Authentic 80mm Thermal Receipt Preview component:
- * - 100% Monochrome Black & White (No colorful ink)
- * - Dynamic height for 1, 3, 10, or 25+ real service lines
- * - Real DB encounter lines are the single source of truth
- */
+/* Authentic 80mm Thermal Receipt Preview component: - 100% Monochrome Black & White (No colorful ink) - Dynamic height for 1, 3, 10, or 25+ real service lines - Real DB encounter lines are the single source of truth */
 export const ThermalPaymentReceipt: React.FC<ThermalPaymentReceiptProps> = ({
   encounterType,
   receipt,
@@ -1200,10 +1181,7 @@ export interface ThermalReceiptModalProps {
   receipt: ThermalReceiptData | null;
 }
 
-/**
- * Modal wrapper for displaying and printing the 80mm thermal receipt.
- * Clean, high-contrast backdrop (z-[70]) without cheap stacked blur distortion.
- */
+/* Modal wrapper for displaying and printing the 80mm thermal receipt. Clean, high-contrast backdrop (z-[70]) without cheap stacked blur distortion. */
 export const ThermalReceiptModal: React.FC<ThermalReceiptModalProps> = ({
   isOpen,
   onClose,

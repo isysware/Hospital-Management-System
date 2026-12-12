@@ -37,13 +37,7 @@ interface InvoiceDetailModalProps {
   invoiceId: string;
   onClose: () => void;
   onChanged?: () => void;
-  /**
-   * When true (fresh Walk-In / New Admission encounter), the modal opens
-   * straight into the Collect Payment form — same one-continuous-flow
-   * pattern as patient registration — with the amount pre-filled to the
-   * full balance due, and shows a prominent "Done" action once paid.
-   * Superseded by `initialAction` when both are given.
-   */
+  /* When true (fresh Walk-In / New Admission encounter), the modal opens straight into the Collect Payment form — same one-continuous-flow pattern as patient registration — with the amount pre-filled to the full balance due, and shows a prominent "Done" action once paid. Superseded by `initialAction` when both are given. */
   autoOpenPayment?: boolean;
   /** Opens straight into a specific action form — used by the row-level "Add Service" / "Refund" quick actions on the invoices list. */
   initialAction?: InvoiceModalAction;
@@ -85,14 +79,7 @@ export function getInvoiceEncounterLabel(inv?: InvoiceDetail | null): string {
   return inv.encounterType ? `${inv.encounterType} Intake` : 'OPD Intake';
 }
 
-/**
- * Real invoice detail + billing actions (Add Service Line, Discount,
- * Collect Payment, Refund) — all real `POST /invoices/:id/*` calls, no
- * fabricated totals. Reused across Hospital Invoices / Outstanding
- * Balances / Payments-Receipts / Discounts / Refunds nav items (Front
- * Desk's real billing surface today is this one invoice model — see
- * `services/invoiceService.ts`'s header comment on the pending §2.2 split).
- */
+/* Real invoice detail + billing actions (Add Service Line, Discount, Collect Payment, Refund) — all real `POST /invoices/:id/*` calls, no fabricated totals. Reused across Hospital Invoices / Outstanding Balances / Payments-Receipts / Discounts / Refunds nav items (Front Desk's real billing surface today is this one invoice model — see `services/invoiceService.ts`'s header comment on the pending §2.2 split). */
 export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
   invoiceId,
   onClose,
@@ -1122,9 +1109,7 @@ export const InvoiceDetailModal: React.FC<InvoiceDetailModalProps> = ({
                           <Tag className="h-3 w-3" /> Discount
                         </button>
                       )}
-                      {/* Refunds can only ever return money actually collected — matches the backend's
-                          `refundAmount <= invoice.paidTotal` guard (invoices.service.ts), so this is
-                          available as soon as anything has been paid, not only once fully paid. */}
+                      {/* Refunds can only ever return money actually collected — matches the backend's `refundAmount <= invoice.paidTotal` guard (invoices.service.ts), so this is available as soon as anything has been paid, not only once fully paid. */}
                       {!isVoid && !isRefunded && invoice.paidTotal > 0 && (
                         <button
                           type="button"

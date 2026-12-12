@@ -20,11 +20,7 @@ export function doctorsForEncounter(staff: StaffUser[], encounterType: string): 
   });
 }
 
-/**
- * Returns RMOs eligible for a given encounter workflow.
- * STRICT REQUIREMENT: RMOs are eligible ONLY for EMERGENCY and ADMISSION.
- * RMOs must NEVER appear in OPD, Observation, or Custom encounters.
- */
+/* Returns RMOs eligible for a given encounter workflow. STRICT REQUIREMENT: RMOs are eligible ONLY for EMERGENCY and ADMISSION. RMOs must NEVER appear in OPD, Observation, or Custom encounters. */
 export function rmosForEncounter(staff: StaffUser[], encounterType: string): StaffUser[] {
   if (encounterType !== 'EMERGENCY' && encounterType !== 'ADMISSION') {
     return [];

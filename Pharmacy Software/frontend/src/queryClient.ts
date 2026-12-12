@@ -1,9 +1,6 @@
 import { QueryClient } from '@tanstack/react-query';
 
-/**
- * Global TanStack Query Client for Pharmacy ERP
- * Configured for instant navigation, background SWR, and request deduplication.
- */
+/* Global TanStack Query Client for Pharmacy ERP Configured for instant navigation, background SWR, and request deduplication. */
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -19,9 +16,7 @@ export const queryClient = new QueryClient({
   },
 });
 
-/**
- * Type-safe, centralized Query Keys matrix
- */
+/* Type-safe, centralized Query Keys matrix */
 export const queryKeys = {
   medicines: {
     all: ['medicines'] as const,

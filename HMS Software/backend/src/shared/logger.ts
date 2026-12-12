@@ -23,10 +23,7 @@ function log(level: Level, message: string, meta?: Record<string, unknown>) {
   }
 }
 
-/**
- * Minimal structured JSON logger. Swap for pino/winston later without
- * touching call sites — every call site imports this module, not `console`.
- */
+/* Minimal structured JSON logger. Swap for pino/winston later without touching call sites — every call site imports this module, not `console`. */
 export const logger = {
   debug: (message: string, meta?: Record<string, unknown>) => log('debug', message, meta),
   info: (message: string, meta?: Record<string, unknown>) => log('info', message, meta),

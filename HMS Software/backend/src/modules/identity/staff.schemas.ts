@@ -168,12 +168,7 @@ export const clinicalAuthCredentialSchema = z.object({
 export type WeeklyScheduleInput = z.infer<typeof weeklyScheduleSchema>;
 export type BankAccountInput = z.infer<typeof bankAccountSchema>;
 
-/**
- * §4.1 Staff Master fields, rebuilt to the short-form contract (staff.md §2).
- * `employeeId` is intentionally absent — always system-generated.
- * Only fullName / fatherGuardianName / cnic / dateOfBirth / category / phone
- * are mandatory; everything else is optional and deferred to Staff 360.
- */
+/* §4.1 Staff Master fields, rebuilt to the short-form contract (staff.md §2). `employeeId` is intentionally absent — always system-generated. Only fullName / fatherGuardianName / cnic / dateOfBirth / category / phone are mandatory; everything else is optional and deferred to Staff 360. */
 export const createStaffBodySchema = z
   .object({
     fullName: z.string().min(1).max(150),

@@ -24,13 +24,7 @@ const userSummarySelect = { id: true, displayName: true, username: true, role: t
 // PROJECT_MASTER_SPEC.md §4.10) — not this screen's job to review.
 const HMS_OVERSIGHT_SCOPES: CashModuleScope[] = ['BILLING', 'INVENTORY'];
 
-/**
- * Roles Super Admin's "Issue Petty Cash" screen may target — Inventory Store
- * Managers and Front Desk Cashiers per the feature spec. Deliberately
- * narrower than `HMS_OVERSIGHT_SCOPES`/`CASH_ROLES` elsewhere: Pharmacy cash
- * users have their own oversight hierarchy (see the module-scope note above)
- * and are not issued petty cash from this screen.
- */
+/* Roles Super Admin's "Issue Petty Cash" screen may target — Inventory Store Managers and Front Desk Cashiers per the feature spec. Deliberately narrower than `HMS_OVERSIGHT_SCOPES`/`CASH_ROLES` elsewhere: Pharmacy cash users have their own oversight hierarchy (see the module-scope note above) and are not issued petty cash from this screen. */
 const ISSUABLE_ROLES = ['INVENTORY_MANAGEMENT', 'FRONT_DESK_BILLING'] as const;
 
 const REVIEW_ACTION_TO_STATUS = {
@@ -40,14 +34,7 @@ const REVIEW_ACTION_TO_STATUS = {
   REJECT: 'REJECTED',
 } as const;
 
-/**
- * Every cash-handling user's CURRENT outstanding liability — their most
- * recent non-REVERSED settlement's `carryForwardAmount` (same lookup
- * `settlementService.submitSettlement` and `cashService.getCashierBalanceSheet`
- * use). Not date-range scoped: a shortfall from last week still shows up
- * today until it's actually settled, same as guide §5.1's "carried as
- * unsettled" semantics.
- */
+/* Every cash-handling user's CURRENT outstanding liability — their most recent non-REVERSED settlement's `carryForwardAmount` (same lookup `settlementService.submitSettlement` and `cashService.getCashierBalanceSheet` use). Not date-range scoped: a shortfall from last week still shows up today until it's actually settled, same as guide §5.1's "carried as unsettled" semantics. */
 async function getLatestCarryForwardsByUser(portalUserId?: string) {
   const rows = await prisma.accountSettlement.findMany({
     where: {
@@ -67,15 +54,7 @@ async function getLatestCarryForwardsByUser(portalUserId?: string) {
   return map;
 }
 
-/**
- * Admin / Super Admin "Finance Control" oversight (Balance Sheet & Account
- * Settlement Guide §6) — sits alongside `cash.service.ts` (a user's own
- * balance sheet) and `settlement.service.ts` (a user's own settlement
- * submission), but reads *across every cash-handling user* instead of the
- * one attached to the request. Scoped to `HMS_OVERSIGHT_SCOPES` (Billing +
- * Inventory, inventory.md §9 step 2) — Pharmacy is deliberately excluded,
- * it has its own oversight hierarchy.
- */
+/* Admin / Super Admin "Finance Control" oversight (Balance Sheet & Account Settlement Guide §6) — sits alongside `cash.service.ts` (a user's own balance sheet) and `settlement.service.ts` (a user's own settlement submission), but reads *across every cash-handling user* instead of the one attached to the request. Scoped to `HMS_OVERSIGHT_SCOPES` (Billing + Inventory, inventory.md §9 step 2) — Pharmacy is deliberately excluded, it has its own oversight hierarchy. */
 export const financeControlService = {
   async listBalanceSheets(query: ListBalanceSheetsQuery) {
     // `all` (default) — the full live custody picture, not one day's slice
@@ -411,13 +390,7 @@ export const financeControlService = {
     return reviewed;
   },
 
-  /**
-   * Reverses a posted settlement — never edits or deletes the original
-   * amounts (Guide §4.2, §12 rule 3). The underlying `UserCashBalance` rows
-   * that were locked into this settlement go back to `isSettled: false` so
-   * the money reappears on the owning cashier's balance sheet and can be
-   * re-settled — a reversal must never make custody disappear.
-   */
+  /* Reverses a posted settlement — never edits or deletes the original amounts (Guide §4.2, §12 rule 3). The underlying `UserCashBalance` rows that were locked into this settlement go back to `isSettled: false` so the money reappears on the owning cashier's balance sheet and can be re-settled — a reversal must never make custody disappear. */
   async reverseSettlement(id: string, body: ReverseSettlementBody, actorPortalUserId: string) {
     const settlement = await prisma.accountSettlement.findUnique({ where: { id } });
     if (!settlement) throw new NotFoundError('Settlement not found');
@@ -588,12 +561,7 @@ export const financeControlService = {
     return users;
   },
 
-  /**
-   * Super Admin issues petty cash (Opening Float / Top-Up) to a staff user —
-   * posts a `UserCashBalance` row exactly like any other cash-in entry so it
-   * shows up on the recipient's own Balance Sheet / "Petty Cash Received"
-   * total (`cash.service.ts`'s `pettyCash` line) with no separate model.
-   */
+  /* Super Admin issues petty cash (Opening Float / Top-Up) to a staff user — posts a `UserCashBalance` row exactly like any other cash-in entry so it shows up on the recipient's own Balance Sheet / "Petty Cash Received" total (`cash.service.ts`'s `pettyCash` line) with no separate model. */
   async issuePettyCash(body: IssuePettyCashBody, issuedByPortalUserId: string) {
     const target = await prisma.portalUser.findUnique({
       where: { id: body.portalUserId },

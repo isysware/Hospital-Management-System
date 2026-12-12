@@ -75,12 +75,7 @@ const PAYMENT_METHOD_OPTIONS: { label: string; value: PaymentMethod }[] = (
   Object.keys(PAYMENT_METHOD_LABELS) as PaymentMethod[]
 ).map((v) => ({ label: PAYMENT_METHOD_LABELS[v], value: v }));
 
-/**
- * v7.2 Outsourced Provider Master (HMS_V7.2_NEW_REQUIREMENTS.md §2.1) —
- * external Lab/Neurology/etc. providers a Department can link to when its
- * fulfillment ownership is Outsourced. Backed by
- * `/api/v1/setup/outsourced-providers`, real DB, no mock data.
- */
+/* v7.2 Outsourced Provider Master (HMS_V7.2_NEW_REQUIREMENTS.md §2.1) — external Lab/Neurology/etc. providers a Department can link to when its fulfillment ownership is Outsourced. Backed by `/api/v1/setup/outsourced-providers`, real DB, no mock data. */
 export const SuperAdminOutsourcedProvidersView: React.FC = () => {
   const toast = useToast();
   const [providers, setProviders] = useState<OutsourcedProvider[]>(() => getCachedOutsourcedProviders());

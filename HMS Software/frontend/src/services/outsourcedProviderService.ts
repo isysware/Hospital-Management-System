@@ -4,11 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { queryClient, queryKeys } from '../queryClient';
 import { formatDisplayDate } from '../utils/dateConstants';
 
-/**
- * Live Outsourced Providers service â€” backed by `/api/v1/setup/outsourced-providers`
- * (HMS_V7.2_NEW_REQUIREMENTS.md Â§2.1). Same in-memory-cache pattern as the
- * other Setup services â€” never localStorage.
- */
+/* Live Outsourced Providers service â€” backed by `/api/v1/setup/outsourced-providers` (HMS_V7.2_NEW_REQUIREMENTS.md Â§2.1). Same in-memory-cache pattern as the other Setup services â€” never localStorage. */
 
 export type PaymentMethod = 'CASH' | 'BANK_TRANSFER' | 'CHEQUE' | 'ONLINE';
 

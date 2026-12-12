@@ -1,16 +1,10 @@
-/**
- * Dynamic frontend date source for hospital operations and administrative context.
- * Uses the browser/system local date as the frontend source of truth,
- * with architecture prepared for hospital-configured timezone from backend in future.
- */
+/* Dynamic frontend date source for hospital operations and administrative context. Uses the browser/system local date as the frontend source of truth, with architecture prepared for hospital-configured timezone from backend in future. */
 
 export interface HospitalDateContext {
   timezone?: string; // Prepared for future backend setting e.g. 'Asia/Karachi'
 }
 
-/**
- * Get the current operational Date object (local system date).
- */
+/* Get the current operational Date object (local system date). */
 export const getHospitalCurrentDate = (_context?: HospitalDateContext): Date => {
   return new Date();
 };
@@ -75,9 +69,7 @@ export const getEndOfMonth = (d: Date = new Date()): Date => {
   return new Date(d.getFullYear(), d.getMonth() + 1, 0);
 };
 
-/**
- * Returns dynamic period label for dashboard filters based on actual local date.
- */
+/* Returns dynamic period label for dashboard filters based on actual local date. */
 export const getDynamicPeriodLabel = (
   preset: 'today' | 'yesterday' | 'this_week' | 'this_month' | 'custom',
   customFrom?: string,

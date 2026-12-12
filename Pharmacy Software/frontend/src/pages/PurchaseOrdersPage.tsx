@@ -48,15 +48,7 @@ interface Props {
   onConvert: (prefill: StockInPrefill) => void;
 }
 
-/**
- * Purchase Orders — the simple procurement reminder/order screen (what we
- * want to order). Medicine + required quantity/unit + vendor + notes/
- * urgency, printable/WhatsApp-shareable. Creating or editing one NEVER
- * touches stock, batches, cost, payment or the vendor ledger — that only
- * happens in the separate "New Purchase / Stock In" workflow (what we
- * actually received), optionally pre-filled from here via "Receive / Convert
- * to Stock In". A Purchase Order is never mandatory before a Stock In.
- */
+/* Purchase Orders — the simple procurement reminder/order screen (what we want to order). Medicine + required quantity/unit + vendor + notes/ urgency, printable/WhatsApp-shareable. Creating or editing one NEVER touches stock, batches, cost, payment or the vendor ledger — that only happens in the separate "New Purchase / Stock In" workflow (what we actually received), optionally pre-filled from here via "Receive / Convert to Stock In". A Purchase Order is never mandatory before a Stock In. */
 export const PurchaseOrdersPage: React.FC<Props> = ({ canEdit, onConvert }) => {
   const toast = useToast();
   // TanStack Query for Purchase Orders & reference catalogs

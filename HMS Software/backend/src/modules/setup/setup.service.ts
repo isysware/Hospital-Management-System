@@ -37,30 +37,17 @@ import type {
   BulkServiceDiscountBody,
 } from './setup.schemas';
 
-/**
- * §4.2 Hospital Setup & Master Data. Kept as a single service file for this
- * phase (routes → controller → service, no separate repository layer) —
- * each sub-resource here is a thin CRUD wrapper around one Prisma model.
- */
+/* §4.2 Hospital Setup & Master Data. Kept as a single service file for this phase (routes → controller → service, no separate repository layer) — each sub-resource here is a thin CRUD wrapper around one Prisma model. */
 
 type CodeModel = 'department' | 'serviceRate' | 'ward' | 'room' | 'bed' | 'corporatePanel' | 'shift' | 'outsourcedProvider';
 
-/**
- * Trims/uppercases a manually entered code. Returns `undefined` for blank
- * input so callers can tell "not provided" apart from "provided" — on
- * create that means "generate one", on update it means "leave untouched"
- * (Prisma skips `undefined` fields in an update payload).
- */
+/* Trims/uppercases a manually entered code. Returns `undefined` for blank input so callers can tell "not provided" apart from "provided" — on create that means "generate one", on update it means "leave untouched" (Prisma skips `undefined` fields in an update payload). */
 function normalizeCode(raw?: string): string | undefined {
   const trimmed = raw?.trim();
   return trimmed ? trimmed.toUpperCase() : undefined;
 }
 
-/**
- * Auto-generates a unique, human-readable code (e.g. "DEP-0007") for every
- * master-data "Add" form — code is always accepted from the user but never
- * required; this is the fallback when they leave it blank.
- */
+/* Auto-generates a unique, human-readable code (e.g. "DEP-0007") for every master-data "Add" form — code is always accepted from the user but never required; this is the fallback when they leave it blank. */
 async function generateUniqueCode(model: CodeModel, prefix: string): Promise<string> {
   const table = prisma[model] as unknown as {
     findMany: (args?: { select?: { code: boolean } }) => Promise<Array<{ code: string }>>;
@@ -940,12 +927,7 @@ export const setupService = {
     };
   },
 
-  /**
-   * Returns the full hierarchy across all three supported structures:
-   * Ward -> Bed (direct), Ward -> Room -> Bed, and standalone Room -> Bed
-   * (no Ward). `wards[].beds` holds each ward's direct beds; `standaloneRooms`
-   * holds rooms with no parent ward (each with its own `beds`).
-   */
+  /* Returns the full hierarchy across all three supported structures: Ward -> Bed (direct), Ward -> Room -> Bed, and standalone Room -> Bed (no Ward). `wards[].beds` holds each ward's direct beds; `standaloneRooms` holds rooms with no parent ward (each with its own `beds`). */
   async listWardHierarchy() {
     const [wards, standaloneRooms] = await Promise.all([
       prisma.ward.findMany({ include: this.wardHierarchyInclude, orderBy: { name: 'asc' } }),

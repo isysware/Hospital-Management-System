@@ -1,12 +1,7 @@
 import apiClient from './apiClient';
 import { queryClient, queryKeys } from '../queryClient';
 
-/**
- * Front Desk / Billing Reports — backed by `GET /reports/frontdesk-billing`,
- * a real aggregation over the existing billing cash ledger and invoices
- * (HMS_V7.2_NEW_REQUIREMENTS.md §3.3). Same date-preset shape as the Super
- * Admin dashboard (`dashboardService.ts`) for a consistent filter bar.
- */
+/* Front Desk / Billing Reports — backed by `GET /reports/frontdesk-billing`, a real aggregation over the existing billing cash ledger and invoices (HMS_V7.2_NEW_REQUIREMENTS.md §3.3). Same date-preset shape as the Super Admin dashboard (`dashboardService.ts`) for a consistent filter bar. */
 
 export type DatePreset = 'today' | 'yesterday' | 'this_week' | 'this_month' | 'custom';
 

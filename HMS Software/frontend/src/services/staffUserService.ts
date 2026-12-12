@@ -110,16 +110,7 @@ function toBankPayload(v: StaffUserFormValues, effectiveFrom: string) {
   };
 }
 
-/**
- * Live Staff Users service â€” combines two real backend resources into one
- * flattened `StaffUser` row per the frontend's existing contract:
- *   - the HR record: `/api/v1/staff*` (Prisma `Staff`)
- *   - the optional login/portal account linked to it: `/api/v1/portal-users*`
- *     (Prisma `PortalUser`, `staffId` FK) â€” its absence IS the
- *     'STAFF_RECORD_ONLY' access type, a valid, deliberate state.
- * Same in-memory-cache pattern as the other rewired services â€” never
- * localStorage, no fake credential store, no fabricated audit log.
- */
+/* Live Staff Users service â€” combines two real backend resources into one flattened `StaffUser` row per the frontend's existing contract: - the HR record: `/api/v1/staff*` (Prisma `Staff`) - the optional login/portal account linked to it: `/api/v1/portal-users*` (Prisma `PortalUser`, `staffId` FK) â€” its absence IS the 'STAFF_RECORD_ONLY' access type, a valid, deliberate state. Same in-memory-cache pattern as the other rewired services â€” never localStorage, no fake credential store, no fabricated audit log. */
 
 const PORTAL_ROLE_TO_KEY: Record<string, StaffPortalKey> = {
   FRONT_DESK_BILLING: 'front-desk',
@@ -303,12 +294,7 @@ export class StaffUserService {
     return cachedStaffUsers.find((u) => u.username && u.username.toLowerCase() === clean);
   }
 
-  /**
-   * The offline/backend-unreachable fallback login path in `AuthContext.tsx`
-   * calls these â€” there is no more local plaintext-credential store (real
-   * passwords only ever live, hashed, on the backend), so they always
-   * report "no local credential", correctly failing that fallback closed.
-   */
+  /* The offline/backend-unreachable fallback login path in `AuthContext.tsx` calls these â€” there is no more local plaintext-credential store (real passwords only ever live, hashed, on the backend), so they always report "no local credential", correctly failing that fallback closed. */
   static getCredentialByUserId(_staffUserId: string): undefined {
     return undefined;
   }
@@ -381,13 +367,7 @@ export class StaffUserService {
     return d.getTime() < Date.now();
   }
 
-  /**
-   * `POST /staff` â€” the full Add Staff wizard (Staff Portal Access Salary
-   * Commission.pdf Â§2) in ONE request: Staff Master, Weekly Timing, Salary
-   * Profile, Commission Setup and Bank Account are saved in a single backend
-   * transaction, so a failure never leaves a half-created staff member.
-   * Portal access stays a separate workflow.
-   */
+  /* `POST /staff` â€” the full Add Staff wizard (Staff Portal Access Salary Commission.pdf Â§2) in ONE request: Staff Master, Weekly Timing, Salary Profile, Commission Setup and Bank Account are saved in a single backend transaction, so a failure never leaves a half-created staff member. Portal access stays a separate workflow. */
   static async createStaffUser(values: StaffUserFormValues, currentUser: User | null): Promise<{ success: boolean; user?: StaffUser; error?: string }> {
     const invalid = this.validateCoreValues(values);
     if (invalid) return { success: false, error: invalid };
@@ -419,12 +399,7 @@ export class StaffUserService {
     }
   }
 
-  /**
-   * `PATCH /staff/:id` for the Staff Master, then only the wizard sections the
-   * user actually changed â€” each is effective-dated server-side (history kept).
-   * Salary is saved before commission because commission is only allowed on a
-   * "+ Commission" salary type.
-   */
+  /* `PATCH /staff/:id` for the Staff Master, then only the wizard sections the user actually changed â€” each is effective-dated server-side (history kept). Salary is saved before commission because commission is only allowed on a "+ Commission" salary type. */
   static async updateStaffUser(
     id: string,
     values: StaffUserFormValues,
@@ -517,11 +492,7 @@ export class StaffUserService {
     };
   }
 
-  /**
-   * Separate Portal Access workflow (staff.md Â§5) â€” grants an existing
-   * STAFF_RECORD_ONLY staff member a login on one of the existing HMS
-   * portals. Never called from the Add/Edit Staff form.
-   */
+  /* Separate Portal Access workflow (staff.md Â§5) â€” grants an existing STAFF_RECORD_ONLY staff member a login on one of the existing HMS portals. Never called from the Add/Edit Staff form. */
   static async grantPortalAccess(
     staffId: string,
     values: { assignedPortal: StaffPortalKey; username: string; password: string },

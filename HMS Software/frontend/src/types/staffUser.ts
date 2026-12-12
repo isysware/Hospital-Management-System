@@ -148,14 +148,7 @@ export interface StaffCredential {
   updatedAt: string;
 }
 
-/**
- * Add/Edit Staff form values — short form (staff.md §2). Only fullName,
- * fatherGuardianName, cnic, dateOfBirth, phone and staffCategory are
- * mandatory. Shift and Salary are optional wizard steps right here (staff.md
- * §2 Add Wizard steps 5/7) — Portal Access and Doctor Commission stay their
- * own separate workflows (login and per-service rates are a different kind
- * of decision, never bundled into Staff Master).
- */
+/* Add/Edit Staff form values — short form (staff.md §2). Only fullName, fatherGuardianName, cnic, dateOfBirth, phone and staffCategory are mandatory. Shift and Salary are optional wizard steps right here (staff.md §2 Add Wizard steps 5/7) — Portal Access and Doctor Commission stay their own separate workflows (login and per-service rates are a different kind of decision, never bundled into Staff Master). */
 export interface StaffUserFormValues {
   fullName: string;
   employeeCode: string;

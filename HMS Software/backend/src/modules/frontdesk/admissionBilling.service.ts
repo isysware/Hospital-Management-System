@@ -38,43 +38,9 @@ function resolveMrNumber(
   return null;
 }
 
-/**
- * Front Desk's consolidated view + payment collection over an admission's
- * **multiple** department invoices (HMS_V7.2_NEW_REQUIREMENTS.md §2.2/§2.10/
- * §2.11) — each department invoice stays independently owned
- * (`admission.service.ts`'s `addAdmissionService` already creates one per
- * department); this module is the presentation/allocation layer over them,
- * never a merge.
- *
- * v7.2 Admission Patient Records + Running Ledger — `listAdmissionRecords`,
- * `getLedger`, and `generateFinalBill` are the new additions: a single
- * flattened, chronological view across every department invoice's lines
- * PLUS every payment receipt (both invoice-allocated and the unallocated
- * admission-level advance/deposit receipts `getStatement`'s totals never
- * counted before). `collectPayment` gains overpayment handling so a
- * guardian paying more than the current outstanding banks the remainder as
- * a credit instead of being rejected.
- */
+/* Front Desk's consolidated view + payment collection over an admission's **multiple** department invoices (HMS_V7.2_NEW_REQUIREMENTS.md §2.2/§2.10/ §2.11) — each department invoice stays independently owned (`admission.service.ts`'s `addAdmissionService` already creates one per department); this module is the presentation/allocation layer over them, never a merge. v7.2 Admission Patient Records + Running Ledger — `listAdmissionRecords`, `getLedger`, and `generateFinalBill` are the new additions: a single flattened, chronological view across every department invoice's lines PLUS every payment receipt (both invoice-allocated and the unallocated admission-level advance/deposit receipts `getStatement`'s totals never counted before). `collectPayment` gains overpayment handling so a guardian paying more than the current outstanding banks the remainder as a credit instead of being rejected. */
 export const admissionBillingService = {
-  /**
-   * Running Bill / Interim Statement (§2.10) — explicitly not a final
-   * discharge invoice.
-   *
-   * FIX (billing correctness): a payment collected when nothing was yet
-   * outstanding (§2.11's overpayment/pure-advance case — e.g. the deposit
-   * taken at admission creation, or an "additional deposit" collected
-   * later) is stored as an UNALLOCATED `PaymentReceipt`
-   * (`hospitalInvoiceId: null`, `admissionRecordId` set) — it was never
-   * added to any specific department invoice's `paidTotal`. Every prior
-   * version of this function computed outstanding as plain
-   * `invoice.total - invoice.paidTotal`, which completely ignored that
-   * credit and overstated what the patient still owes by exactly the
-   * unallocated amount. `getLedger`/`listAdmissionRecords` already summed
-   * ALL receipts (allocated + unallocated) correctly — this brings
-   * `getStatement` in line with them, netting the credit against the
-   * oldest outstanding invoice(s) first (FIFO) so the per-invoice numbers
-   * shown here still sum to the corrected consolidated total.
-   */
+  /* Running Bill / Interim Statement (§2.10) — explicitly not a final discharge invoice. FIX (billing correctness): a payment collected when nothing was yet outstanding (§2.11's overpayment/pure-advance case — e.g. the deposit taken at admission creation, or an "additional deposit" collected later) is stored as an UNALLOCATED `PaymentReceipt` (`hospitalInvoiceId: null`, `admissionRecordId` set) — it was never added to any specific department invoice's `paidTotal`. Every prior version of this function computed outstanding as plain `invoice.total - invoice.paidTotal`, which completely ignored that credit and overstated what the patient still owes by exactly the unallocated amount. `getLedger`/`listAdmissionRecords` already summed ALL receipts (allocated + unallocated) correctly — this brings `getStatement` in line with them, netting the credit against the oldest outstanding invoice(s) first (FIFO) so the per-invoice numbers shown here still sum to the corrected consolidated total. */
   async getStatement(admissionId: string) {
     const admission = await prisma.admissionRecord.findUnique({
       where: { id: admissionId },
@@ -188,15 +154,7 @@ export const admissionBillingService = {
     };
   },
 
-  /**
-   * Admission Patient Records list (Front Desk) — one row per checked-in
-   * admission (active + historical), never per department invoice. Current
-   * Charges / Total Paid / Outstanding are consolidated across every
-   * department invoice AND every payment receipt on the admission
-   * (allocated or unallocated advance/deposit) — unlike `getStatement`'s
-   * `consolidated.paidTotal`, which only sums `HospitalInvoice.paidTotal`
-   * and so misses unallocated advance receipts.
-   */
+  /* Admission Patient Records list (Front Desk) — one row per checked-in admission (active + historical), never per department invoice. Current Charges / Total Paid / Outstanding are consolidated across every department invoice AND every payment receipt on the admission (allocated or unallocated advance/deposit) — unlike `getStatement`'s `consolidated.paidTotal`, which only sums `HospitalInvoice.paidTotal` and so misses unallocated advance receipts. */
   async listAdmissionRecords() {
     const admissions = await prisma.admissionRecord.findMany({
       where: { OR: [{ admittedAt: { not: null } }, { status: { in: ['PLANNED', 'CONFIRMED'] } }] },
@@ -278,13 +236,7 @@ export const admissionBillingService = {
     });
   },
 
-  /**
-   * Running Admission Ledger — every charge (invoice line) and every
-   * payment (receipt, allocated or unallocated) for this admission,
-   * flattened into one chronological list with a running balance. This is
-   * the read model behind the Front Desk "Admission Patient Record" page —
-   * it never creates or mutates anything.
-   */
+  /* Running Admission Ledger — every charge (invoice line) and every payment (receipt, allocated or unallocated) for this admission, flattened into one chronological list with a running balance. This is the read model behind the Front Desk "Admission Patient Record" page — it never creates or mutates anything. */
   async getLedger(admissionId: string, readOnly = false) {
     const admission = await prisma.admissionRecord.findUnique({
       where: { id: admissionId },
@@ -518,20 +470,7 @@ export const admissionBillingService = {
     };
   },
 
-  /**
-   * Front Desk discretionary discount on an admission's running bill —
-   * strictly restricted to Hospital Services lines (ward/room, doctor fee,
-   * procedures). Pharmacy (`SRV-PHARMACY`) and Outsourced Lab/Radiology
-   * lines living on this same consolidated invoice (addAdmissionService's
-   * "1 Admission = 1 Single Master Invoice", pharmacy-bridge.service.ts's
-   * §8) are never eligible — same rule, same `isEligibleHospitalService`
-   * helper, as `invoices.service.ts`'s OPD-invoice `applyDiscount`, so the
-   * two call sites can't drift apart on what counts as discountable.
-   *
-   * Panel-patient admissions are blocked entirely, same as the OPD
-   * counterpart: panel charges are governed by the corporate contract's
-   * discount rules, not front-desk discretion.
-   */
+  /* Front Desk discretionary discount on an admission's running bill — strictly restricted to Hospital Services lines (ward/room, doctor fee, procedures). Pharmacy (`SRV-PHARMACY`) and Outsourced Lab/Radiology lines living on this same consolidated invoice (addAdmissionService's "1 Admission = 1 Single Master Invoice", pharmacy-bridge.service.ts's §8) are never eligible — same rule, same `isEligibleHospitalService` helper, as `invoices.service.ts`'s OPD-invoice `applyDiscount`, so the two call sites can't drift apart on what counts as discountable. Panel-patient admissions are blocked entirely, same as the OPD counterpart: panel charges are governed by the corporate contract's discount rules, not front-desk discretion. */
   async applyDiscount(admissionId: string, body: ApplyAdmissionDiscountBody, actorId: string, actorRole: string) {
     return prisma.$transaction(async (tx) => {
       const invoice = await tx.hospitalInvoice.findFirst({
@@ -690,23 +629,7 @@ export const admissionBillingService = {
     });
   },
 
-  /**
-   * Payment Allocation (§2.11) — one physical collection, split across
-   * however many department invoices the amount is allocated to. Explicit
-   * `allocations` wins; otherwise auto-allocated proportional to each
-   * invoice's current outstanding (largest-remainder rounding so the split
-   * always sums to exactly the collected amount).
-   *
-   * v7.2 Admission Ledger — overpayment (or a payment collected when
-   * nothing is currently outstanding, including before any department
-   * invoice exists yet) no longer rejects the collection: every outstanding
-   * invoice is settled in full and the remainder is banked as one
-   * unallocated advance/deposit `PaymentReceipt` (`hospitalInvoiceId: null`,
-   * `admissionRecordId` set) — this is the "guardian pays 20,000 advance
-   * against 14,000 of charges, 6,000 becomes Patient Credit" case from the
-   * spec (§7/§8), and the "additional deposit before any service has
-   * posted" case.
-   */
+  /* Payment Allocation (§2.11) — one physical collection, split across however many department invoices the amount is allocated to. Explicit `allocations` wins; otherwise auto-allocated proportional to each invoice's current outstanding (largest-remainder rounding so the split always sums to exactly the collected amount). v7.2 Admission Ledger — overpayment (or a payment collected when nothing is currently outstanding, including before any department invoice exists yet) no longer rejects the collection: every outstanding invoice is settled in full and the remainder is banked as one unallocated advance/deposit `PaymentReceipt` (`hospitalInvoiceId: null`, `admissionRecordId` set) — this is the "guardian pays 20,000 advance against 14,000 of charges, 6,000 becomes Patient Credit" case from the spec (§7/§8), and the "additional deposit before any service has posted" case. */
   async collectPayment(admissionId: string, body: CollectAdmissionPaymentBody, actorId: string) {
     const result = await prisma.$transaction((tx) =>
       this.collectPaymentInTransaction(tx, admissionId, body, actorId));
@@ -979,16 +902,7 @@ export const admissionBillingService = {
 
   },
 
-  /**
-   * Generate Invoice / Final Bill (§10) — idempotent: the first call mints
-   * one `finalBillNumber` on the `AdmissionRecord` and freezes it there;
-   * every later call (double-click, re-print, re-open) returns the exact
-   * same number and a fresh ledger snapshot instead of minting a new one or
-   * touching any charge. Never creates/modifies a `HospitalInvoice` or
-   * `InvoiceLineItem` — the final bill is a read over the ledger that has
-   * already accumulated, per §10 ("must use all eligible charges already
-   * recorded... no duplicate charge may appear").
-   */
+  /* Generate Invoice / Final Bill (§10) — idempotent: the first call mints one `finalBillNumber` on the `AdmissionRecord` and freezes it there; every later call (double-click, re-print, re-open) returns the exact same number and a fresh ledger snapshot instead of minting a new one or touching any charge. Never creates/modifies a `HospitalInvoice` or `InvoiceLineItem` — the final bill is a read over the ledger that has already accumulated, per §10 ("must use all eligible charges already recorded... no duplicate charge may appear"). */
   async generateFinalBill(admissionId: string, actorId: string) {
     const { finalBillNumber, finalBillGeneratedAt } = await prisma.$transaction(async (tx) => {
       const admission = await tx.admissionRecord.findUnique({ where: { id: admissionId } });

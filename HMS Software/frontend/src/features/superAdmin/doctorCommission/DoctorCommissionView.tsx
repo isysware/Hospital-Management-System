@@ -42,13 +42,7 @@ const emptyForm = (): CommissionRuleFormValues => ({
   effectiveFrom: formatDateISO(getHospitalCurrentDate()),
 });
 
-/**
- * v7.2 Doctor Commission (HMS_V7.2_NEW_REQUIREMENTS.md §2.7) — the backend
- * `/commission/rules` endpoint already existed pre-v7.2 (Fixed/% rules,
- * Gross/Net basis); this is the first real frontend for it, plus the new
- * Commission Tax fields. Each rule is effective-dated — adding a new one
- * for the same doctor/service does not edit history in place.
- */
+/* v7.2 Doctor Commission (HMS_V7.2_NEW_REQUIREMENTS.md §2.7) — the backend `/commission/rules` endpoint already existed pre-v7.2 (Fixed/% rules, Gross/Net basis); this is the first real frontend for it, plus the new Commission Tax fields. Each rule is effective-dated — adding a new one for the same doctor/service does not edit history in place. */
 export const DoctorCommissionView: React.FC = () => {
   const toast = useToast();
   const [rules, setRules] = useState<CommissionRule[]>([]);

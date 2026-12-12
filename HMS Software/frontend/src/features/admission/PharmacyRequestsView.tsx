@@ -99,10 +99,7 @@ const STATUS_OPTIONS = [
   { label: 'Integration Error', value: 'INTEGRATION_ERROR' },
 ];
 
-/**
- * Hospital-Managed medicine requests raised from active admissions — live
- * feed backed by `/pharmacy-bridge/requests` database endpoint.
- */
+/* Hospital-Managed medicine requests raised from active admissions — live feed backed by `/pharmacy-bridge/requests` database endpoint. */
 export const PharmacyRequestsView: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState('');
   const [searchTerm, setSearchTerm] = useState('');

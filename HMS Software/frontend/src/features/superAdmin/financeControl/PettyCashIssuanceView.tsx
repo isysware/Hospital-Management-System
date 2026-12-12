@@ -27,16 +27,7 @@ const ISSUE_TYPE_OPTIONS: { value: PettyCashIssueType; label: string }[] = [
 
 const emptyForm = { portalUserId: '', amount: '', issueType: 'OPENING_FLOAT' as PettyCashIssueType, note: '' };
 
-/**
- * Super Admin "Petty Cash Issuance & Management" (Finance Control) —
- * issues an opening float / top-up to a cash-handling staff user and shows
- * every such user's live physical cash-in-hand, total issued, total spent,
- * and carry-forward liability. Same reporting-table pattern as every other
- * Finance Control screen (`GenericReportView`) — no mock data, every figure
- * traces to a real `UserCashBalance` row (`financeControl.service.ts`).
- * The cash issued here is debited from the Main Cash Fund screen alongside
- * this one (Finance Control → Main Cash Fund).
- */
+/* Super Admin "Petty Cash Issuance & Management" (Finance Control) — issues an opening float / top-up to a cash-handling staff user and shows every such user's live physical cash-in-hand, total issued, total spent, and carry-forward liability. Same reporting-table pattern as every other Finance Control screen (`GenericReportView`) — no mock data, every figure traces to a real `UserCashBalance` row (`financeControl.service.ts`). The cash issued here is debited from the Main Cash Fund screen alongside this one (Finance Control → Main Cash Fund). */
 export const PettyCashIssuanceView: React.FC = () => {
   const toast = useToast();
   const issuableUsers = useFilterOptions(fetchIssuablePettyCashUsers, [] as FinanceUserSummary[]);

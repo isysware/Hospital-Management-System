@@ -1,11 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { financialReport, loadFinancialData, FinancialRange } from './financialRecognition';
 
-/**
- * Operating Profit / Loss Report Engine
- * Uses the canonical full-payment revenue recognition and matched COGS policy.
- * Vendor/supplier payments and capital movements are strictly excluded from Operating Expenses.
- */
+/* Operating Profit / Loss Report Engine Uses the canonical full-payment revenue recognition and matched COGS policy. Vendor/supplier payments and capital movements are strictly excluded from Operating Expenses. */
 export async function operatingProfitReport(
   db: Prisma.TransactionClient,
   range: FinancialRange = {}

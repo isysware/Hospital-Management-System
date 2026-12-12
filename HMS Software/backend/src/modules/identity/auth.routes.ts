@@ -6,11 +6,7 @@ import { authController } from './auth.controller';
 import { loginBodySchema, changePasswordBodySchema } from './auth.schemas';
 import { asyncHandler } from '@/shared/asyncHandler';
 
-/**
- * Public auth endpoints (§8.3). Mounted at `/api/v1/auth` BEFORE the
- * blanket `authenticate` middleware in app.ts, except `/change-password`
- * and `/me` which require a valid access token.
- */
+/* Public auth endpoints (§8.3). Mounted at `/api/v1/auth` BEFORE the blanket `authenticate` middleware in app.ts, except `/change-password` and `/me` which require a valid access token. */
 const router = Router();
 
 router.post('/login', authRateLimiter, validate({ body: loginBodySchema }), asyncHandler(authController.login));

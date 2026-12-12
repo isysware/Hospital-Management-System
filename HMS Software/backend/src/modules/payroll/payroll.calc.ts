@@ -1,20 +1,14 @@
 import { Decimal } from '@prisma/client/runtime/library';
 import { PAYABLE_EQUIVALENT } from '../attendance/attendance.service';
 
-/**
- * Pure salary maths for payroll (PDF § 11). Shared by Preview and Generate via
- * payroll.service `computeEligibility`, so both always produce identical figures.
- */
+/* Pure salary maths for payroll (PDF § 11). Shared by Preview and Generate via payroll.service `computeEligibility`, so both always produce identical figures. */
 
 const WEEKDAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const DAY_MS = 86_400_000;
 
 const utcDay = (d: Date) => Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
 
-/**
- * A staff member's working weekdays (PDF § 8): their own Weekly Timing when set
- * (OFF days excluded), otherwise their Shift's weekly-off days, otherwise every day.
- */
+/* A staff member's working weekdays (PDF § 8): their own Weekly Timing when set (OFF days excluded), otherwise their Shift's weekly-off days, otherwise every day. */
 export function workingDaySet(schedule: { dayOfWeek: string; isWorking: boolean }[], shiftOffDays: string[]): Set<string> {
   if (schedule.length > 0) return new Set(schedule.filter((d) => d.isWorking).map((d) => d.dayOfWeek));
   const off = new Set(shiftOffDays);
@@ -88,9 +82,7 @@ function computeTimingDeduction(rule: DeductionRule, totalMinutes: number, occur
   return new Decimal(0);
 }
 
-/**
- * Detects if [start, end] covers a complete calendar month (1st to last day of month).
- */
+/* Detects if [start, end] covers a complete calendar month (1st to last day of month). */
 export function isFullCalendarMonth(start: Date, end: Date): boolean {
   const s = new Date(start);
   const e = new Date(end);
@@ -115,10 +107,7 @@ export interface MonthSlice {
   isFullMonth: boolean;
 }
 
-/**
- * Splits any custom period [start, end] into distinct calendar month slices so that
- * multi-month periods each use their respective month's actual calendar-day divisor.
- */
+/* Splits any custom period [start, end] into distinct calendar month slices so that multi-month periods each use their respective month's actual calendar-day divisor. */
 export function splitIntoMonthSlices(start: Date, end: Date): MonthSlice[] {
   const slices: MonthSlice[] = [];
   const s = new Date(start);
@@ -165,30 +154,7 @@ export function splitIntoMonthSlices(start: Date, end: Date): MonthSlice[] {
   return slices;
 }
 
-/**
- * Attendance-based salary for one staff member over the period.
- *
- *   Attendance Equivalent = Present + Half*0.5 + Paid Leave
- *
- *   MONTHLY and MONTHLY_COMMISSION (Doctor commission is always a fully separate ledger):
- *     DaysInMonth         = Actual calendar days in selected month (28, 29, 30, or 31)
- *     Daily Rate          = Monthly Base / DaysInMonth
- *     Unpaid Deduction    = Daily Rate * Eligible Unpaid Days
- *     Net Earned Base     = Period Base - Unpaid Deduction
- *
- *     Weekly Off and Paid Holidays are PAID and do not reduce monthly salary.
- *     For partial employment periods, prorates using eligible calendar days within employment period.
- *
- *   DAILY:
- *     Daily Rate          = Base Amount (per working day)
- *     Period Base         = Base Amount * Scheduled Working Days
- *     Earned Base         = Base Amount * Attendance Equivalent
- *     Attendance Deductions = Base Amount * Unpaid Working Days
- *
- *   Gross = Earned Base + Allowance;  Tax% = Gross * %;  Net = Gross - Tax - Deduction
- *
- * Returns null when the period has no scheduled working days.
- */
+/* Attendance-based salary for one staff member over the period. Attendance Equivalent = Present + Half*0.5 + Paid Leave MONTHLY and MONTHLY_COMMISSION (Doctor commission is always a fully separate ledger): DaysInMonth = Actual calendar days in selected month (28, 29, 30, or 31) Daily Rate = Monthly Base / DaysInMonth Unpaid Deduction = Daily Rate * Eligible Unpaid Days Net Earned Base = Period Base - Unpaid Deduction Weekly Off and Paid Holidays are PAID and do not reduce monthly salary. For partial employment periods, prorates using eligible calendar days within employment period. DAILY: Daily Rate = Base Amount (per working day) Period Base = Base Amount * Scheduled Working Days Earned Base = Base Amount * Attendance Equivalent Attendance Deductions = Base Amount * Unpaid Working Days Gross = Earned Base + Allowance; Tax% = Gross * %; Net = Gross - Tax - Deduction Returns null when the period has no scheduled working days. */
 export function computeSalaryAmounts(
   profile: SalaryProfileLike,
   working: Set<string>,

@@ -13,13 +13,7 @@ export interface PayerSplit {
   panelReceivable: Decimal;
 }
 
-/**
- * What the PATIENT owes on an invoice. `paidTotal` only ever holds patient
- * cash — a company's share is realized separately through panel remittances —
- * so for a correctly split panel invoice the patient's responsibility is the
- * patient share, not the full total. Self-pay falls back to the full total.
- * Company/panel receivables are NEVER added to patient responsibility.
- */
+/* What the PATIENT owes on an invoice. `paidTotal` only ever holds patient cash — a company's share is realized separately through panel remittances — so for a correctly split panel invoice the patient's responsibility is the patient share, not the full total. Self-pay falls back to the full total. Company/panel receivables are NEVER added to patient responsibility. */
 export function patientResponsibility(inv: PayerSplit): Decimal {
   const isPanel = Boolean(inv.panelPatientId || inv.corporatePanelId || inv.panelReceivable?.greaterThan(0));
   if (isPanel) {
@@ -43,16 +37,7 @@ export function patientBalanceDue(inv: PayerSplit, paidTotal: Decimal): Decimal 
   return diff.greaterThan(0) ? diff : new Decimal(0);
 }
 
-/**
- * Resolves the true financial status, patient due, and panel due of an invoice,
- * taking into account self-pay, panel patient share, payment refunds, and historical full refunds.
- *
- * Rules:
- * 1) Payment refunds return collected cash, increasing patient balance due for active services.
- * 2) Service cancellations / VOID zero out balance due.
- * 3) Historical full refunds (where 100% of collections were refunded) are treated as REFUNDED with 0 due.
- * 4) Panel / corporate receivables are strictly isolated and never included in patient outstanding.
- */
+/* Resolves the true financial status, patient due, and panel due of an invoice, taking into account self-pay, panel patient share, payment refunds, and historical full refunds. Rules: 1) Payment refunds return collected cash, increasing patient balance due for active services. 2) Service cancellations / VOID zero out balance due. 3) Historical full refunds (where 100% of collections were refunded) are treated as REFUNDED with 0 due. 4) Panel / corporate receivables are strictly isolated and never included in patient outstanding. */
 export function resolveInvoiceFinancialStatus(
   inv: PayerSplit & { status?: string | null },
   paidTotal: Decimal | number,

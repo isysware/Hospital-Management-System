@@ -1,8 +1,4 @@
-/**
- * STEP 5 FINAL PERFORMANCE AUDIT & REGRESSION TEST SUITE
- * Framework: TanStack Query v5 (@tanstack/react-query)
- * Tests 25-30 covering Step 5: Full Lifecycle, Concurrency, Mutation Cascades & Memory Safety.
- */
+/* STEP 5 FINAL PERFORMANCE AUDIT & REGRESSION TEST SUITE Framework: TanStack Query v5 (@tanstack/react-query) Tests 25-30 covering Step 5: Full Lifecycle, Concurrency, Mutation Cascades & Memory Safety. */
 
 import { QueryClient } from '@tanstack/react-query';
 import { queryKeys, queryInvalidation } from '../queryClient';

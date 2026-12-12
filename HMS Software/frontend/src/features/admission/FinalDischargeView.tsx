@@ -25,10 +25,7 @@ function isDischargeReady(a: AdmissionRecord): boolean {
   return gates.every((g) => g.status === 'CLEARED' || g.status === 'NOT_APPLICABLE');
 }
 
-/**
- * Final Discharge — admissions where all 3 clearance gates are cleared.
- * Concludes inpatient stay and frees bed in real-time.
- */
+/* Final Discharge — admissions where all 3 clearance gates are cleared. Concludes inpatient stay and frees bed in real-time. */
 export const FinalDischargeView: React.FC = () => {
   const toast = useToast();
   const [admissions, setAdmissions] = useState<AdmissionRecord[]>([]);

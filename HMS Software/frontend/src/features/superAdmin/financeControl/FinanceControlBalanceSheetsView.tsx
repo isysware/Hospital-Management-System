@@ -6,12 +6,7 @@ import { MyBalanceSheetView } from '../../frontDesk/billing/MyBalanceSheetView';
 import { fetchManagementFilterOptions, EMPTY_MANAGEMENT_OPTIONS } from '../../../services/managementReportsService';
 import { useAuth } from '../../../context/AuthContext';
 
-/**
- * Admin / Super Admin Balance Sheets — the exact Front Desk "My Balance Sheet"
- * screen (payments, expenses / refunds, balance summary), for any cash user
- * picked from the dropdown. Read-only: only the cashier settles their own cash.
- * The all-users comparison lives in Reports → Balance Sheet & Settlements.
- */
+/* Admin / Super Admin Balance Sheets — the exact Front Desk "My Balance Sheet" screen (payments, expenses / refunds, balance summary), for any cash user picked from the dropdown. Read-only: only the cashier settles their own cash. The all-users comparison lives in Reports → Balance Sheet & Settlements. */
 export const FinanceControlBalanceSheetsView: React.FC = () => {
   const { currentUser } = useAuth();
   const options = useFilterOptions(fetchManagementFilterOptions, EMPTY_MANAGEMENT_OPTIONS);

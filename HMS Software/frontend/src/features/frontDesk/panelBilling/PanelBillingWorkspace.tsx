@@ -128,12 +128,7 @@ interface PanelBillingWorkspaceProps {
   subtitle: string;
 }
 
-/**
- * Panel Billing — one workspace for Front Desk and Super Admin/Admin. Every
- * figure comes from the panel statement, where the PATIENT's share and the
- * COMPANY's share are kept apart: patient cash never counts as company
- * payment, and company remittances never reduce what the patient owes.
- */
+/* Panel Billing — one workspace for Front Desk and Super Admin/Admin. Every figure comes from the panel statement, where the PATIENT's share and the COMPANY's share are kept apart: patient cash never counts as company payment, and company remittances never reduce what the patient owes. */
 export const PanelBillingWorkspace: React.FC<PanelBillingWorkspaceProps> = ({ title, subtitle }) => {
   const { currentUser } = useAuth();
   const [panels, setPanels] = useState<CorporatePanel[]>([]);

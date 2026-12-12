@@ -14,10 +14,7 @@ export const DEFAULT_HOSPITAL_SYSTEM_AGGREGATES: HospitalSystemAggregateCounts =
 // Backwards-compatibility alias
 export const MOCK_HOSPITAL_SYSTEM_AGGREGATES = DEFAULT_HOSPITAL_SYSTEM_AGGREGATES;
 
-/**
- * Live service function to retrieve real database aggregate metrics
- * from GET /api/v1/setup/hospital-summary.
- */
+/* Live service function to retrieve real database aggregate metrics from GET /api/v1/setup/hospital-summary. */
 export const getHospitalSystemSummaryAggregates = async (): Promise<HospitalSystemAggregateCounts> => {
   try {
     const res = await apiClient.get<{ data: HospitalSystemAggregateCounts }>('/setup/hospital-summary');

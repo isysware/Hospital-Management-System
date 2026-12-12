@@ -10,13 +10,7 @@ const usernameSchema = z
 
 const passwordSchema = z.string().min(8).max(100);
 
-/**
- * Portal (login) account provisioning — deliberately separate from the HR
- * `Staff` record (`staff.schemas.ts`). `staffId` is optional: a login can
- * exist standalone (e.g. a root Super Admin with no HR record) or be
- * attached to an existing Staff member, mirroring `PortalUser.staffId`
- * being nullable in the schema.
- */
+/* Portal (login) account provisioning — deliberately separate from the HR `Staff` record (`staff.schemas.ts`). `staffId` is optional: a login can exist standalone (e.g. a root Super Admin with no HR record) or be attached to an existing Staff member, mirroring `PortalUser.staffId` being nullable in the schema. */
 export const createPortalUserBodySchema = z.object({
   staffId: z.string().uuid().optional(),
   fullName: z.string().min(1).max(150),

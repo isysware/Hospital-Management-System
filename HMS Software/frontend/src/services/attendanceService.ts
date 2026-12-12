@@ -1,11 +1,7 @@
 import apiClient from './apiClient';
 import { AttendanceRecord, AttendanceSummaryRow, RosterRow } from '../types/attendance';
 
-/**
- * Attendance — manual marking today, device-sync ready tomorrow
- * (`AttendanceRecord.source`). Every call round-trips through
- * `/api/v1/attendance*`; no local cache, no mock fallback.
- */
+/* Attendance — manual marking today, device-sync ready tomorrow (`AttendanceRecord.source`). Every call round-trips through `/api/v1/attendance*`; no local cache, no mock fallback. */
 
 export async function fetchRoster(date: string, departmentId?: string, category?: string): Promise<RosterRow[]> {
   const res = await apiClient.get<{ data: RosterRow[] }>('/attendance/roster', {

@@ -20,17 +20,7 @@ import { getPanelByCode, getPanelById } from './panelService';
 import { getSavedPatientDetails } from '../utils/patientSearchDetails';
 import { queryClient, queryKeys } from '../queryClient';
 
-/**
- * Live Patient Registry service. This Super Admin screen is the
- * **Panel Patient Registry** (§4.6 D16 p.7): a permanent, reusable patient
- * identity always tied to a Corporate Panel — backed by
- * `/api/v1/patients/panel`. Self-pay visitors are, by design, a separate
- * *temporary, per-visit* identity (`/api/v1/patients/encounters`) that is
- * never reused across visits and has no permanent registry record — they
- * still show up here (read-only) if present, but are registered/edited at
- * Front Desk, not in this master registry. Same in-memory-cache pattern as
- * the other rewired services — never localStorage.
- */
+/* Live Patient Registry service. This Super Admin screen is the **Panel Patient Registry** (§4.6 D16 p.7): a permanent, reusable patient identity always tied to a Corporate Panel — backed by `/api/v1/patients/panel`. Self-pay visitors are, by design, a separate *temporary, per-visit* identity (`/api/v1/patients/encounters`) that is never reused across visits and has no permanent registry record — they still show up here (read-only) if present, but are registered/edited at Front Desk, not in this master registry. Same in-memory-cache pattern as the other rewired services — never localStorage. */
 
 // Normalize Pakistani CNIC to XXXXX-XXXXXXX-X format
 export function normalizeCnic(rawCnic?: string): string {
@@ -222,8 +212,7 @@ export const fetchPatientsOptions = () => ({
     },
   });
 
-/** Targeted server search reaches older self-pay records outside the recent-50 list.
- * The backend still caps each result at 50; this is not complete enumeration. */
+/* Targeted server search reaches older self-pay records outside the recent-50 list. The backend still caps each result at 50; this is not complete enumeration. */
 export const selfPayRegistrySearchOptions = (search: string) => ({
   queryKey: queryKeys.patients.list({ selfPaySearch: search.trim() }),
   staleTime: 15_000,
@@ -289,12 +278,7 @@ export interface PanelPatientSearchResult {
   status: string;
 }
 
-/**
- * Live search of the permanent Panel Patient Registry (§2.1 point 2,
- * `admission.md`) by name/MR#/CNIC/phone — backed by `GET /patients/panel`.
- * Lets New Admission reuse an existing panel patient instead of always
- * inline-registering a brand-new record for the same real person.
- */
+/* Live search of the permanent Panel Patient Registry (§2.1 point 2, `admission.md`) by name/MR#/CNIC/phone — backed by `GET /patients/panel`. Lets New Admission reuse an existing panel patient instead of always inline-registering a brand-new record for the same real person. */
 export async function searchPanelPatients(query: string = '', panelId?: string, signal?: AbortSignal): Promise<PanelPatientSearchResult[]> {
   const trimmed = query.trim();
   const params: Record<string, any> = { pageSize: 25 };
@@ -322,9 +306,7 @@ export async function searchPanelPatients(query: string = '', panelId?: string, 
   }));
 }
 
-/**
- * Live search of Self-Pay encounters by name/MR#/CNIC/phone — backed by `GET /patients/encounters`.
- */
+/* Live search of Self-Pay encounters by name/MR#/CNIC/phone — backed by `GET /patients/encounters`. */
 export async function searchSelfPayPatients(query: string = '', signal?: AbortSignal): Promise<PanelPatientSearchResult[]> {
   const trimmed = query.trim();
   const params: Record<string, any> = {};
@@ -347,9 +329,7 @@ export async function searchSelfPayPatients(query: string = '', signal?: AbortSi
   }));
 }
 
-/**
- * Unified live search across all patients (Panel + Self-Pay) by Name, MR#, Phone, or CNIC.
- */
+/* Unified live search across all patients (Panel + Self-Pay) by Name, MR#, Phone, or CNIC. */
 export async function searchPatientsUnified(
   query: string = '',
   mode: 'PANEL' | 'SELF_PAY' | 'ALL' = 'ALL',
@@ -382,21 +362,7 @@ export async function searchPatientsUnified(
   return combined;
 }
 
-/**
- * Server-side, tiered duplicate check (panel.md §17 backlog item 3) —
- * backed by `GET /patients/check-duplicate`. Previously ran entirely
- * client-side over a page-200 cache (`getAllPatients()`), which silently
- * missed anything registered beyond that window or by another session,
- * and never checked MR number or external member/employee ID at all
- * (§4.4 explicitly requires both). Tiers, most certain first: MRN/member
- * ID/CNIC are hard identity anchors (STRONG_EXACT, blocks save); name+DOB
- * is strong but not certain (HIGH_WARNING); a shared phone or bare name
- * alone is only a likely-match signal — it can legitimately be a
- * different, real dependent — so it warns rather than blocks
- * (WEAK_WARNING). A network failure fails OPEN (treated as no match)
- * rather than blocking Front Desk from registering any patient at all
- * because this one auxiliary check hiccupped.
- */
+/* Server-side, tiered duplicate check (panel.md §17 backlog item 3) — backed by `GET /patients/check-duplicate`. Previously ran entirely client-side over a page-200 cache (`getAllPatients()`), which silently missed anything registered beyond that window or by another session, and never checked MR number or external member/employee ID at all (§4.4 explicitly requires both). Tiers, most certain first: MRN/member ID/CNIC are hard identity anchors (STRONG_EXACT, blocks save); name+DOB is strong but not certain (HIGH_WARNING); a shared phone or bare name alone is only a likely-match signal — it can legitimately be a different, real dependent — so it warns rather than blocks (WEAK_WARNING). A network failure fails OPEN (treated as no match) rather than blocking Front Desk from registering any patient at all because this one auxiliary check hiccupped. */
 export async function checkDuplicates(
   candidate: {
     cnic?: string;

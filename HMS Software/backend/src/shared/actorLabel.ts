@@ -21,11 +21,7 @@ export function formatActorFromRelation(user: ActorRelation | null | undefined):
   return `${name} (${formatRoleLabel(user.role)})`;
 }
 
-/**
- * Resolves a human-readable "Name (Role)" label for a PortalUser id — used
- * wherever an audit-trail column is a plain string (no FK relation), e.g.
- * `HospitalProfile.updatedBy`, `Department.statusChangedBy`.
- */
+/* Resolves a human-readable "Name (Role)" label for a PortalUser id — used wherever an audit-trail column is a plain string (no FK relation), e.g. `HospitalProfile.updatedBy`, `Department.statusChangedBy`. */
 export async function resolveActorLabel(portalUserId: string): Promise<string> {
   const user = await prisma.portalUser.findUnique({
     where: { id: portalUserId },

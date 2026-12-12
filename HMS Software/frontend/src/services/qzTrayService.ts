@@ -12,9 +12,7 @@ export interface QzStatus {
   error?: string | null;
 }
 
-/**
- * Checks if QZ Tray websocket connection is currently active.
- */
+/* Checks if QZ Tray websocket connection is currently active. */
 export function isQzConnected(): boolean {
   try {
     return qz.websocket?.isActive() || false;
@@ -23,9 +21,7 @@ export function isQzConnected(): boolean {
   }
 }
 
-/**
- * Connects to the local QZ Tray desktop client via WebSocket (localhost:8182).
- */
+/* Connects to the local QZ Tray desktop client via WebSocket (localhost:8182). */
 export async function connectQzTray(): Promise<boolean> {
   try {
     if (isQzConnected()) {
@@ -42,9 +38,7 @@ export async function connectQzTray(): Promise<boolean> {
   }
 }
 
-/**
- * Retrieves the list of installed printers from the local PC via QZ Tray.
- */
+/* Retrieves the list of installed printers from the local PC via QZ Tray. */
 export async function getQzPrinters(): Promise<string[]> {
   try {
     const connected = await connectQzTray();
@@ -57,9 +51,7 @@ export async function getQzPrinters(): Promise<string[]> {
   }
 }
 
-/**
- * Gets preferred thermal printer from localStorage, or detects default printer.
- */
+/* Gets preferred thermal printer from localStorage, or detects default printer. */
 export async function getPreferredThermalPrinter(): Promise<string | null> {
   const saved = localStorage.getItem(PREFERRED_PRINTER_KEY);
   if (saved) return saved;
@@ -86,9 +78,7 @@ export async function getPreferredThermalPrinter(): Promise<string | null> {
   }
 }
 
-/**
- * Saves user-selected thermal printer name.
- */
+/* Saves user-selected thermal printer name. */
 export function setPreferredThermalPrinter(printerName: string) {
   if (printerName) {
     localStorage.setItem(PREFERRED_PRINTER_KEY, printerName);
@@ -97,10 +87,7 @@ export function setPreferredThermalPrinter(printerName: string) {
   }
 }
 
-/**
- * Formats canonical ESC/POS commands for 80mm thermal paper (42/48 columns).
- * Includes auto-cutter command (\x1D\x56\x00) and zero blank-roll paper feed!
- */
+/* Formats canonical ESC/POS commands for 80mm thermal paper (42/48 columns). Includes auto-cutter command (\x1D\x56\x00) and zero blank-roll paper feed! */
 export function buildEscPosReceiptCommands(
   data: ThermalReceiptData,
   profile?: HospitalProfile
@@ -248,10 +235,7 @@ export function buildEscPosReceiptCommands(
   return out;
 }
 
-/**
- * Prints thermal receipt directly using QZ Tray with auto-cut and zero extra blank paper.
- * Returns true if successful, false if QZ Tray is offline.
- */
+/* Prints thermal receipt directly using QZ Tray with auto-cut and zero extra blank paper. Returns true if successful, false if QZ Tray is offline. */
 export async function printViaQzTray(
   data: ThermalReceiptData,
   profile?: HospitalProfile,

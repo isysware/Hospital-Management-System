@@ -5,11 +5,7 @@ import { asyncHandler } from '@/shared/asyncHandler';
 import { attendanceController as c } from './attendance.controller';
 import * as s from './attendance.schemas';
 
-/**
- * Attendance — manual marking today (staff.md §11); the same table/routes
- * take tomorrow's biometric device sync without a redesign (`source =
- * DEVICE`, `BiometricRawPunch` already modeled). Mounted at `/api/v1/attendance`.
- */
+/* Attendance — manual marking today (staff.md §11); the same table/routes take tomorrow's biometric device sync without a redesign (`source = DEVICE`, `BiometricRawPunch` already modeled). Mounted at `/api/v1/attendance`. */
 const router = Router();
 const view = authorize('attendance', 'view');
 const create = authorize('attendance', 'create');

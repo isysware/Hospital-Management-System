@@ -100,9 +100,7 @@ const emptyForm = (): CreateAdmissionFormValues => ({
   paymentReference: '',
 });
 
-/**
- * Inpatient Admission form.
- */
+/* Inpatient Admission form. */
 export const NewAdmissionView: React.FC = () => {
   const { currentUser } = useAuth();
   const toast = useToast();

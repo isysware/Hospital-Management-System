@@ -57,13 +57,7 @@ const money = (header: string, pick: (r: FinanceSettlementRecord) => number) => 
   excelValue: (r: FinanceSettlementRecord) => pick(r),
 });
 
-/**
- * Finance Control — Account Settlements (Admin / Super Admin).
- * Same filter-row + table layout as the Front Desk settlement history, over
- * every cashier's submissions. Review (accept / partially accept / return /
- * reject) and reversal happen here. Defaults to All Time so a settlement
- * awaiting review is never hidden by the period.
- */
+/* Finance Control — Account Settlements (Admin / Super Admin). Same filter-row + table layout as the Front Desk settlement history, over every cashier's submissions. Review (accept / partially accept / return / reject) and reversal happen here. Defaults to All Time so a settlement awaiting review is never hidden by the period. */
 export const FinanceControlAccountSettlementsView: React.FC = () => {
   const toast = useToast();
   const { currentUser } = useAuth();

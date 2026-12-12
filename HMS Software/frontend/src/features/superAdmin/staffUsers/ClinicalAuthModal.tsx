@@ -10,13 +10,7 @@ interface ClinicalAuthModalProps {
   onSuccess: () => void;
 }
 
-/**
- * v7.2 Doctor Clinical Discharge Authorization (HMS_V7.2_NEW_REQUIREMENTS.md
- * §2.4) — a credential deliberately separate from portal login: it lets a
- * doctor re-authenticate at the discharge action so the system can store
- * exactly which doctor clinically closed an admission. Works even for a
- * "Staff Record Only" doctor with no portal account.
- */
+/* v7.2 Doctor Clinical Discharge Authorization (HMS_V7.2_NEW_REQUIREMENTS.md §2.4) — a credential deliberately separate from portal login: it lets a doctor re-authenticate at the discharge action so the system can store exactly which doctor clinically closed an admission. Works even for a "Staff Record Only" doctor with no portal account. */
 export const ClinicalAuthModal: React.FC<ClinicalAuthModalProps> = ({ isOpen, onClose, staff, onSuccess }) => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');

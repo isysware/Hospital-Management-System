@@ -42,10 +42,7 @@ interface SkippedRow {
   reason: string;
 }
 
-/**
- * PDF §11 — attendance-based salary per staff for the period. Read-only; never
- * persists. The maths lives in payroll.calc `computeSalaryAmounts`.
- */
+/* PDF §11 — attendance-based salary per staff for the period. Read-only; never persists. The maths lives in payroll.calc `computeSalaryAmounts`. */
 async function computeEligibility(filters: PayrollRunFilters): Promise<{ eligible: EligibleRow[]; skipped: SkippedRow[] }> {
   const staffWhere: Prisma.StaffWhereInput = { isActive: true };
   if (filters.category) staffWhere.category = filters.category;

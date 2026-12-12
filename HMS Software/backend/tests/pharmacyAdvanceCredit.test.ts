@@ -9,15 +9,7 @@ import { vi } from 'vitest';
 
 vi.mock('@/modules/notifications/notifications.service', () => ({ notificationsService: { createNotification: vi.fn() } }));
 
-/**
- * Reported bug (2026-10-06): a self-pay patient gives an admission advance
- * BEFORE any pharmacy dispense exists. That advance is a pure unallocated
- * `PaymentReceipt` (`hospitalInvoiceId: null`). When the pharmacy dispense
- * later posts its `SRV-PHARMACY` line onto the admission's one consolidated
- * invoice, the advance must fold into `invoice.paidTotal` AND
- * `HmsPharmacyCharge.patientPaid` right then — not stay stuck "Unpaid" until
- * some unrelated future payment happens to trigger `collectPayment`.
- */
+/* Reported bug (2026-10-06): a self-pay patient gives an admission advance BEFORE any pharmacy dispense exists. That advance is a pure unallocated `PaymentReceipt` (`hospitalInvoiceId: null`). When the pharmacy dispense later posts its `SRV-PHARMACY` line onto the admission's one consolidated invoice, the advance must fold into `invoice.paidTotal` AND `HmsPharmacyCharge.patientPaid` right then — not stay stuck "Unpaid" until some unrelated future payment happens to trigger `collectPayment`. */
 describe.skipIf(process.env.RUN_SERVICE_DB_TESTS !== '1')('pharmacy advance credit — folded into a later dispense (rolled back)', () => {
   it.each([false, true])('a 1000 advance covers a later 524 pharmacy+ward charge (already linked: %s)', async (alreadyLinked) => {
     const rollback = new Error('ROLLBACK_ACCEPTANCE_FIXTURES');

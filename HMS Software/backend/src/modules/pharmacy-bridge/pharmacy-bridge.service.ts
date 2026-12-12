@@ -574,24 +574,10 @@ export const pharmacyBridgeService = {
     }));
   },
 
-  /**
-   * Releasing money to Pharmacy is restricted to SUPER_ADMIN / ADMIN only —
-   * a deliberately tighter rule than the `pharmacy-bridge:edit` module grant
-   * (which PHARMACY_SUPER_ADMIN / PHARMACY_MANAGER also hold for managing
-   * their own requests), because this one action actually moves money out
-   * of the hospital.
-   */
+  /* Releasing money to Pharmacy is restricted to SUPER_ADMIN / ADMIN only — a deliberately tighter rule than the `pharmacy-bridge:edit` module grant (which PHARMACY_SUPER_ADMIN / PHARMACY_MANAGER also hold for managing their own requests), because this one action actually moves money out of the hospital. */
   releaseSettlement: releasePharmacySettlement,
 
-  /**
-   * Manual "Resync to Pharmacy" — re-sends the already-correct
-   * `HmsPharmacyCharge.patientPaid` (confirmed on this side) to Pharmacy's
-   * `PharmacyInvoice.hmsCollectedAmount`, for when the automatic webhook
-   * fired inside `collectPayment` silently failed (that call only logs and
-   * moves on, so a Front Desk cashier's payment is never blocked by it).
-   * Safe to click more than once — `reconcileCollection` sets the
-   * authoritative total rather than adding to it.
-   */
+  /* Manual "Resync to Pharmacy" — re-sends the already-correct `HmsPharmacyCharge.patientPaid` (confirmed on this side) to Pharmacy's `PharmacyInvoice.hmsCollectedAmount`, for when the automatic webhook fired inside `collectPayment` silently failed (that call only logs and moves on, so a Front Desk cashier's payment is never blocked by it). Safe to click more than once — `reconcileCollection` sets the authoritative total rather than adding to it. */
   async resyncPatientCollected(admissionId: string) {
     const charge = await prisma.hmsPharmacyCharge.findFirst({
       where: { admissionRecordId: admissionId },
@@ -606,10 +592,7 @@ export const pharmacyBridgeService = {
     return charge;
   },
 
-  /**
-   * Pending admission medicine requests outbox — enables Standalone Pharmacy
-   * to pull queued requests even if Pharmacy was powered off when HMS submitted them.
-   */
+  /* Pending admission medicine requests outbox — enables Standalone Pharmacy to pull queued requests even if Pharmacy was powered off when HMS submitted them. */
   async getPendingRequestsForBridge() {
     const pending = await prisma.pharmacyClearance.findMany({
       where: {

@@ -8,12 +8,7 @@ const requestLineSchema = z.object({
   notes: z.string().max(300).optional(),
 });
 
-/**
- * pharmacy.md §15 HMS -> Pharmacy data contract. In production this is called
- * by HMS's own backend; until that live integration exists (deferred per
- * project decision), Pharmacy staff can log a request here as a stand-in —
- * same shape, same validation, same downstream flow either way.
- */
+/* pharmacy.md §15 HMS -> Pharmacy data contract. In production this is called by HMS's own backend; until that live integration exists (deferred per project decision), Pharmacy staff can log a request here as a stand-in — same shape, same validation, same downstream flow either way. */
 export const createRequestBodySchema = z.object({
   externalAdmissionRef: z.string().min(1).max(100),
   externalRequestRef: z.string().max(100).optional(),
@@ -79,15 +74,7 @@ export const createSettlementRequestBodySchema = z.object({
 });
 export type CreateSettlementRequestBody = z.infer<typeof createSettlementRequestBodySchema>;
 
-/**
- * Idempotent reconciliation — HMS is the source of truth for how much it has
- * actually collected from the patient (`HmsPharmacyCharge.patientPaid`); this
- * SETS `hmsCollectedAmount` to that authoritative value rather than adding a
- * delta (unlike `patientCollectedCallbackSchema`'s callback), so it's safe to
- * call repeatedly after a `notifyPatientCollected` webhook that silently
- * failed (network blip, server down at that moment, etc.) without ever
- * double-counting.
- */
+/* Idempotent reconciliation — HMS is the source of truth for how much it has actually collected from the patient (`HmsPharmacyCharge.patientPaid`); this SETS `hmsCollectedAmount` to that authoritative value rather than adding a delta (unlike `patientCollectedCallbackSchema`'s callback), so it's safe to call repeatedly after a `notifyPatientCollected` webhook that silently failed (network blip, server down at that moment, etc.) without ever double-counting. */
 export const reconcileCollectionBodySchema = z.object({
   collectedAt: z.string().datetime().optional(),
   receiptNumber: z.string().optional(),

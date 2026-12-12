@@ -1,12 +1,4 @@
-/**
- * Decimal-safe arithmetic helpers. Money in this system is tracked in the
- * smallest currency unit (integer "paisa"/cents) to avoid floating-point
- * drift across billing/payroll/commission calculations (§7, §15).
- *
- * PHASE 1 SCOPE: minimal helpers only; the full formula library from
- * §15 (Formulas and Calculation Rules) is implemented per-module as each
- * module (billing, payroll, commission, inventory) is built out.
- */
+/* Decimal-safe arithmetic helpers. Money in this system is tracked in the smallest currency unit (integer "paisa"/cents) to avoid floating-point drift across billing/payroll/commission calculations (§7, §15). PHASE 1 SCOPE: minimal helpers only; the full formula library from §15 (Formulas and Calculation Rules) is implemented per-module as each module (billing, payroll, commission, inventory) is built out. */
 
 /** Rounds to the nearest smallest currency unit using round-half-up. */
 export function roundMoney(amount: number): number {

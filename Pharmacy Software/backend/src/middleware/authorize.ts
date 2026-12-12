@@ -4,13 +4,7 @@ import type { Action, ModuleKey, PortalRole } from '@/config/constants';
 
 const fullAccess: Action[] = ['view', 'create', 'edit', 'delete'];
 
-/**
- * pharmacy.md §2.1 — Super Admin and Admin share the same Management Portal
- * screens (identical module access here); the SUPER_ADMIN-only vs
- * ADMIN-only distinction ("Create Admin" vs "Create Sales", protected
- * account governance) is enforced precisely in `identity.service.ts`, not
- * this coarse per-module map — a role can only create the one tier below it.
- */
+/* pharmacy.md §2.1 — Super Admin and Admin share the same Management Portal screens (identical module access here); the SUPER_ADMIN-only vs ADMIN-only distinction ("Create Admin" vs "Create Sales", protected account governance) is enforced precisely in `identity.service.ts`, not this coarse per-module map — a role can only create the one tier below it. */
 const POLICY: Record<PortalRole, Partial<Record<ModuleKey, Set<Action>>>> = {
   SUPER_ADMIN: {
     identity: new Set(fullAccess),

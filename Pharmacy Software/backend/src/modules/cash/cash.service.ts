@@ -6,14 +6,7 @@ import { nextCode, SEQUENCE } from '@/shared/sequence';
 import type { IssuePettyCashBody, BalanceSheetQuery, SubmitSettlementBody, ReviewSettlementBody, ListSettlementsQuery } from './cash.schemas';
 import { balanceSheetRange, summarizeCashEntries } from './balanceSheet.util';
 
-/**
- * pharmacy.md §11.2 Expected Cash formula, restated as a running signed
- * ledger (every CashLedgerEntry already carries direction + isPhysicalCash,
- * so "Opening + Received + Collections − Refunds − Previous Settlements ±
- * Adjustments" collapses to: sum of physical-cash entries not yet folded
- * into an accepted settlement). Simpler and structurally can't drift the
- * way hms-backend's scattered formula can (pharmacy.md §19.3).
- */
+/* pharmacy.md §11.2 Expected Cash formula, restated as a running signed ledger (every CashLedgerEntry already carries direction + isPhysicalCash, so "Opening + Received + Collections − Refunds − Previous Settlements ± Adjustments" collapses to: sum of physical-cash entries not yet folded into an accepted settlement). Simpler and structurally can't drift the way hms-backend's scattered formula can (pharmacy.md §19.3). */
 async function expectedCash(portalUserId: string, db: Prisma.TransactionClient = prisma): Promise<Decimal> {
   const entries = await db.cashLedgerEntry.findMany({
     where: { portalUserId, isPhysicalCash: true, isSettled: false },

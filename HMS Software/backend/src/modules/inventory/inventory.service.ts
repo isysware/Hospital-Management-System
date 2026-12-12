@@ -33,15 +33,7 @@ const FIXED_ADJUSTMENT_DIRECTION: Partial<Record<StockAdjustmentType, 'INCREASE'
   SURPLUS: 'INCREASE',
 };
 
-/**
- * Single source of truth for a supplier's running payable, used by
- * `listSuppliers`, `getSupplierLedger` and `paySupplier`'s overpayment guard
- * (inventory.md §5's formula) — previously duplicated ad hoc in two places
- * and missing the ADJUSTMENT entry type in one of them.
- * PURCHASE_CREDIT/ADJUSTMENT amounts are pre-signed and add straight in;
- * PAYMENT/RETURN/CREDIT_NOTE are stored as positive magnitudes and always
- * reduce payable.
- */
+/* Single source of truth for a supplier's running payable, used by `listSuppliers`, `getSupplierLedger` and `paySupplier`'s overpayment guard (inventory.md §5's formula) — previously duplicated ad hoc in two places and missing the ADJUSTMENT entry type in one of them. PURCHASE_CREDIT/ADJUSTMENT amounts are pre-signed and add straight in; PAYMENT/RETURN/CREDIT_NOTE are stored as positive magnitudes and always reduce payable. */
 function computeOutstanding(entries: { entryType: string; amount: Decimal | string | number }[]): Decimal {
   return entries.reduce((acc, entry) => {
     const amount = new Decimal(entry.amount);
@@ -332,9 +324,7 @@ export const inventoryService = {
     };
   },
 
-  /** Pay Supplier (inventory.md §5.2, §9 step 12) — reduces payable; a
-   * PETTY_CASH payment also deducts the paying user's own physical cash
-   * (mirrors createPurchase's cash-purchase deduction). */
+  /* Pay Supplier (inventory.md §5.2, §9 step 12) — reduces payable; a PETTY_CASH payment also deducts the paying user's own physical cash (mirrors createPurchase's cash-purchase deduction). */
   async paySupplier(supplierId: string, body: PaySupplierBody, actorId: string) {
     return prisma.$transaction(async (tx) => {
       // All inventory stock mutations share this transaction-scoped lock.
@@ -658,12 +648,7 @@ export const inventoryService = {
   },
 
   // ── Inventory Expenses (inventory.md §6.1, §9 step 6) ──────────────────
-  /**
-   * Deliberately separate from `expensesService` (Super Admin/Admin's
-   * hospital-wide operating-expense ledger) — this one also posts a
-   * `UserCashBalance` OUT/EXPENSE entry so it reduces the creating
-   * Inventory user's own expected cash (§6.2 formula).
-   */
+  /* Deliberately separate from `expensesService` (Super Admin/Admin's hospital-wide operating-expense ledger) — this one also posts a `UserCashBalance` OUT/EXPENSE entry so it reduces the creating Inventory user's own expected cash (§6.2 formula). */
   async createInventoryExpense(body: CreateInventoryExpenseBody, actorId: string) {
     return prisma.$transaction(async (tx) => {
       // All inventory stock mutations share this transaction-scoped lock.
@@ -717,9 +702,7 @@ export const inventoryService = {
   },
 
   // ── Purchase Orders & Goods Receipt ────────────────────────────────────
-  /**
-   * Posts stock IN (+delta) into StockLedger; cash payment reduces user cash balance.
-   */
+  /* Posts stock IN (+delta) into StockLedger; cash payment reduces user cash balance. */
   async createPurchase(body: CreatePurchaseBody, actorId: string) {
     return prisma.$transaction(async (tx) => {
       // All inventory stock mutations share this transaction-scoped lock.
@@ -855,11 +838,7 @@ export const inventoryService = {
   },
 
   // ── Department Issue & Return ──────────────────────────────────────────
-  /**
-   * Requisition -> Issue stock -> Deduct StockLedger with department tag.
-   * Allocates stock across batches using FEFO (earliest expiry first) with
-   * FIFO tie-breaker. Negative stock is blocked (§4.8, D06 p.1).
-   */
+  /* Requisition -> Issue stock -> Deduct StockLedger with department tag. Allocates stock across batches using FEFO (earliest expiry first) with FIFO tie-breaker. Negative stock is blocked (§4.8, D06 p.1). */
   async issueToDepartment(body: CreateDepartmentIssueBody, actorId: string) {
     assertUniqueItems(body.lines.map(line => line.stockItemId));
     return prisma.$transaction(async (tx) => {
@@ -929,14 +908,7 @@ export const inventoryService = {
     });
   },
 
-  /**
-   * Department Return (inventory.md §4.2, §9 step 3) — brings unused/
-   * returned stock back from a department against its original issue.
-   * USABLE quantity is posted back to StockLedger as +IN; DAMAGED/EXPIRED
-   * quantity is not (Quarantine/Adjustment routing is §9 step 5, not yet
-   * built) but still counts against the line's `returnedQuantity` so a
-   * department can never be credited for returning more than was issued.
-   */
+  /* Department Return (inventory.md §4.2, §9 step 3) — brings unused/ returned stock back from a department against its original issue. USABLE quantity is posted back to StockLedger as +IN; DAMAGED/EXPIRED quantity is not (Quarantine/Adjustment routing is §9 step 5, not yet built) but still counts against the line's `returnedQuantity` so a department can never be credited for returning more than was issued. */
   async receiveDepartmentReturn(body: CreateDepartmentReturnBody, actorId: string) {
     assertUniqueItems(body.lines.map(line => line.departmentRequisitionLineId));
     return prisma.$transaction(async (tx) => {
@@ -1010,15 +982,7 @@ export const inventoryService = {
   },
 
   // ── Supplier Return ─────────────────────────────────────────────────────
-  /**
-   * Returns purchased stock to a supplier (inventory.md §5.2, §9 step 4).
-   * Posts -OUT to StockLedger (negative stock blocked, same guard as
-   * `issueToDepartment`), and a `RETURN` SupplierLedger entry that reduces
-   * what's owed per §5's balance formula. `refundMethod: 'CASH_REFUND'`
-   * additionally credits the acting user's own physical cash — otherwise
-   * the money the hospital gets back would be invisible to their Balance
-   * Sheet (PROJECT_MASTER_SPEC.md §4.8 Sub-flow C).
-   */
+  /* Returns purchased stock to a supplier (inventory.md §5.2, §9 step 4). Posts -OUT to StockLedger (negative stock blocked, same guard as `issueToDepartment`), and a `RETURN` SupplierLedger entry that reduces what's owed per §5's balance formula. `refundMethod: 'CASH_REFUND'` additionally credits the acting user's own physical cash — otherwise the money the hospital gets back would be invisible to their Balance Sheet (PROJECT_MASTER_SPEC.md §4.8 Sub-flow C). */
   async returnToSupplier(body: CreateSupplierReturnBody, actorId: string) {
     assertUniqueItems(body.lines.map(line => line.stockItemId));
     return prisma.$transaction(async (tx) => {
@@ -1104,12 +1068,7 @@ export const inventoryService = {
   },
 
   // ── Adjustment ───────────────────────────────────────────────────────────
-  /**
-   * Damage/Expiry/Count Correction/Loss/Surplus/Quarantine (inventory.md
-   * §4.2, §9 step 5). Records a `StockAdjustment` row and posts the matching
-   * signed `StockLedger` entry (negative stock blocked on DECREASE, same
-   * guard used everywhere else in this file).
-   */
+  /* Damage/Expiry/Count Correction/Loss/Surplus/Quarantine (inventory.md §4.2, §9 step 5). Records a `StockAdjustment` row and posts the matching signed `StockLedger` entry (negative stock blocked on DECREASE, same guard used everywhere else in this file). */
   async createAdjustment(body: CreateAdjustmentBody, actorId: string) {
     const fixedDirection = FIXED_ADJUSTMENT_DIRECTION[body.type];
     if (fixedDirection && fixedDirection !== body.direction) {

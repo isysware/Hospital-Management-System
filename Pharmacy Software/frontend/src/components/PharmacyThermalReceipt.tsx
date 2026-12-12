@@ -92,10 +92,7 @@ function escapeHtml(str: string): string {
     .replace(/'/g, '&#39;');
 }
 
-/**
- * Builds PharmacyThermalReceiptData from real database invoice and settings.
- * Nothing is hardcoded: every field is pulled from real DB records.
- */
+/* Builds PharmacyThermalReceiptData from real database invoice and settings. Nothing is hardcoded: every field is pulled from real DB records. */
 export function buildPharmacyThermalReceiptData(
   invoice: any,
   settings?: any,
@@ -231,11 +228,7 @@ export function buildPharmacyThermalReceiptData(
   };
 }
 
-/**
- * Generates compact 80mm thermal receipt HTML.
- * Strictly monochrome black & white without colorful ink.
- * Height grows dynamically with any number of real medicines without clipping or truncation.
- */
+/* Generates compact 80mm thermal receipt HTML. Strictly monochrome black & white without colorful ink. Height grows dynamically with any number of real medicines without clipping or truncation. */
 export function generatePharmacyThermalReceiptHtml(data: PharmacyThermalReceiptData): string {
   const isHmsLinked = data.channel === 'HMS_LINKED';
 
@@ -650,11 +643,7 @@ export function generatePharmacyThermalReceiptHtml(data: PharmacyThermalReceiptD
 </html>`;
 }
 
-/**
- * Prints thermal receipt via an isolated hidden iframe.
- * Never blocked by popup blockers and ONLY prints the pure receipt without UI chrome.
- * Height expands dynamically with any number of medicines.
- */
+/* Prints thermal receipt via an isolated hidden iframe. Never blocked by popup blockers and ONLY prints the pure receipt without UI chrome. Height expands dynamically with any number of medicines. */
 export function printPharmacyThermalReceipt(data: PharmacyThermalReceiptData): void {
   const html = generatePharmacyThermalReceiptHtml(data);
   const existing = document.getElementById('pharmacy-thermal-print-iframe');
@@ -711,12 +700,7 @@ export interface PharmacyThermalReceiptProps {
   className?: string;
 }
 
-/**
- * Authentic 80mm Thermal Receipt Preview component:
- * - 100% Monochrome Black & White (No colorful ink)
- * - Dynamic height for 1, 5, 20, or 50+ real medicine lines
- * - Real DB sale & medicine records are the single source of truth
- */
+/* Authentic 80mm Thermal Receipt Preview component: - 100% Monochrome Black & White (No colorful ink) - Dynamic height for 1, 5, 20, or 50+ real medicine lines - Real DB sale & medicine records are the single source of truth */
 export const PharmacyThermalReceipt: React.FC<PharmacyThermalReceiptProps> = ({
   receipt,
   onPrint,

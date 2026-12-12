@@ -93,17 +93,7 @@ interface AdmissionDetailModalProps {
   onChanged?: () => void;
 }
 
-/**
- * Central action surface for an Active Admission — Services/Charges,
- * Medication Mode, Pharmacy Requests, Bed Transfer and Clearances all live
- * as tabs here (mirrors `InvoiceDetailModal`'s always-all-actions-visible
- * pattern), reused across several Admission nav items that all ultimately
- * act on one admission record.
- *
- * Clearances reflect the CURRENT backend mechanism — any portal user can
- * grant any gate. Doctor-credential re-authentication (v7.2 §2.4) is a
- * separate, not-yet-built pass; this modal doesn't pretend otherwise.
- */
+/* Central action surface for an Active Admission — Services/Charges, Medication Mode, Pharmacy Requests, Bed Transfer and Clearances all live as tabs here (mirrors `InvoiceDetailModal`'s always-all-actions-visible pattern), reused across several Admission nav items that all ultimately act on one admission record. Clearances reflect the CURRENT backend mechanism — any portal user can grant any gate. Doctor-credential re-authentication (v7.2 §2.4) is a separate, not-yet-built pass; this modal doesn't pretend otherwise. */
 export const AdmissionDetailModal: React.FC<AdmissionDetailModalProps> = ({ admissionId, initialTab = 'overview', onClose, onChanged }) => {
   const toast = useToast();
   const [tab, setTab] = useState<Tab>(initialTab);

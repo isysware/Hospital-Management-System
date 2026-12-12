@@ -36,11 +36,7 @@ const EMPTY_FORM = (): ExpenseInput => ({
   departmentId: null,
 });
 
-/**
- * Expense Management (Super Admin / Admin) — record hospital operating
- * expenses. Same filter-row + table pattern as the reports. A wrong entry is
- * voided with a reason, never deleted.
- */
+/* Expense Management (Super Admin / Admin) — record hospital operating expenses. Same filter-row + table pattern as the reports. A wrong entry is voided with a reason, never deleted. */
 export const ExpenseManagementView: React.FC = () => {
   const toast = useToast();
   const { departments, users } = useFilterOptions(fetchManagementFilterOptions, EMPTY_MANAGEMENT_OPTIONS);

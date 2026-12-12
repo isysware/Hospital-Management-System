@@ -8,23 +8,9 @@ import { resolveCashModuleScope } from './moduleScope.util';
 import type { PortalRole } from '@/config/constants';
 import { notificationsService } from '@/modules/notifications/notifications.service';
 
-/**
- * My Account Settlement (HMS_V7.2_NEW_REQUIREMENTS.md §3.3; Balance Sheet &
- * Account Settlement Guide §5.1) — closes out a cashier's shift: every
- * currently-unsettled `UserCashBalance` row (the same ledger
- * `cashService.getCashierBalanceSheet` reads) is bundled into one
- * `AccountSettlement` and flips `isSettled = true`.
- *
- * Scoped to the submitting user's own `moduleScope`, resolved from their
- * role (`resolveCashModuleScope` — inventory.md §9 step 2). ADMIN and SUPER_ADMIN
- * manage hospital-wide custody across all module scopes.
- */
+/* My Account Settlement (HMS_V7.2_NEW_REQUIREMENTS.md §3.3; Balance Sheet & Account Settlement Guide §5.1) — closes out a cashier's shift: every currently-unsettled `UserCashBalance` row (the same ledger `cashService.getCashierBalanceSheet` reads) is bundled into one `AccountSettlement` and flips `isSettled = true`. Scoped to the submitting user's own `moduleScope`, resolved from their role (`resolveCashModuleScope` — inventory.md §9 step 2). ADMIN and SUPER_ADMIN manage hospital-wide custody across all module scopes. */
 export const settlementService = {
-  /**
-   * Returns active, authorized receiver accounts that the given submitter can settle to:
-   * - Front Desk / Staff -> Admin OR Super Admin
-   * - Admin -> Super Admin
-   */
+  /* Returns active, authorized receiver accounts that the given submitter can settle to: - Front Desk / Staff -> Admin OR Super Admin - Admin -> Super Admin */
   async getEligibleReceivers(portalUserId: string) {
     const targetUser = await prisma.portalUser.findUniqueOrThrow({
       where: { id: portalUserId },

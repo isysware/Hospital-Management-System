@@ -94,11 +94,7 @@ export const staffRepository = {
     });
   },
 
-  /**
-   * Staff 360° profile (§4.1) — a single aggregate read across every tab
-   * the client screen needs: Overview, Employment/Shift history, recent
-   * Attendance, current Salary configuration, and Commission rules.
-   */
+  /* Staff 360° profile (§4.1) — a single aggregate read across every tab the client screen needs: Overview, Employment/Shift history, recent Attendance, current Salary configuration, and Commission rules. */
   findFullProfile(id: string) {
     return prisma.staff.findUnique({
       where: { id },

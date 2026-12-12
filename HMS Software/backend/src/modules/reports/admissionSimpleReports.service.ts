@@ -13,13 +13,7 @@ import type {
 
 
 
-/**
- * reporting.md §3 — the simplified 7-report Admission set (Admission
- * Reporting.pdf). Register and Discharge Clearance stay in
- * `admissionReports.service.ts`; this file holds the reports that were
- * combined or re-shaped for the new menu. Admission never collects cash —
- * every money figure here is read-only Hospital billing status.
- */
+/* reporting.md §3 — the simplified 7-report Admission set (Admission Reporting.pdf). Register and Discharge Clearance stay in `admissionReports.service.ts`; this file holds the reports that were combined or re-shaped for the new menu. Admission never collects cash — every money figure here is read-only Hospital billing status. */
 
 const patientNameSelect = {
   panelPatient: { select: { id: true, fullName: true, mrNumber: true } },
@@ -156,12 +150,7 @@ export const admissionSimpleReportsService = {
     };
   },
 
-  /**
-   * #3 Inpatient Census / Bed — one combined screen, one row per bed, with
-   * the patient occupying it as of `asOf`. Past dates use each admission's
-   * admit/discharge times; the bed is the admission's current bed (earlier
-   * beds are in the Transfer report).
-   */
+  /* #3 Inpatient Census / Bed — one combined screen, one row per bed, with the patient occupying it as of `asOf`. Past dates use each admission's admit/discharge times; the bed is the admission's current bed (earlier beds are in the Transfer report). */
   async getCensusBedReport(query: CensusBedQuery) {
     const asOf = query.asOf ? new Date(`${query.asOf}T23:59:59.999`) : new Date();
     const isNow = !query.asOf;

@@ -1,8 +1,4 @@
-/**
- * STEP 4 REGRESSION TESTS — Billing, Finance, Reports & Polling Optimization
- * Framework: TanStack Query v5 (@tanstack/react-query)
- * Tests 19-24 covering Step 4: Billing, Finance, Reports, Settlements & Cache Safety.
- */
+/* STEP 4 REGRESSION TESTS — Billing, Finance, Reports & Polling Optimization Framework: TanStack Query v5 (@tanstack/react-query) Tests 19-24 covering Step 4: Billing, Finance, Reports, Settlements & Cache Safety. */
 
 import { QueryClient } from '@tanstack/react-query';
 import { queryKeys, queryInvalidation } from '../queryClient';

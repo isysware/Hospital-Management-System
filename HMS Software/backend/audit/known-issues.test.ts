@@ -1,8 +1,4 @@
-/**
- * Audit regression checks. AUDIT-01/02 moved to security and inventory tests.
- * The panel outstanding defect is now fixed and this assertion must pass.
- * No live records or HTTP calls.
- */
+/* Audit regression checks. AUDIT-01/02 moved to security and inventory tests. The panel outstanding defect is now fixed and this assertion must pass. No live records or HTTP calls. */
 import { beforeEach, expect, it, vi } from 'vitest';
 import { Decimal } from '@prisma/client/runtime/library';
 const db = vi.hoisted(() => ({

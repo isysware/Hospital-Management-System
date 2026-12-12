@@ -18,13 +18,7 @@ interface HighCostMedicineAuthorizationModalProps {
   onResolved: () => void;
 }
 
-/**
- * High-Cost Medicine Authorization (HMS_V7.2_NEW_REQUIREMENTS.md §2.6) —
- * shown when a pharmacy request is blocked at `AUTHORIZATION_REQUIRED`.
- * Attendant/Management sections are shown only per the configured policy;
- * management approval is a real credential check server-side, never a
- * free-typed name.
- */
+/* High-Cost Medicine Authorization (HMS_V7.2_NEW_REQUIREMENTS.md §2.6) — shown when a pharmacy request is blocked at `AUTHORIZATION_REQUIRED`. Attendant/Management sections are shown only per the configured policy; management approval is a real credential check server-side, never a free-typed name. */
 export const HighCostMedicineAuthorizationModal: React.FC<HighCostMedicineAuthorizationModalProps> = ({
   admissionId,
   request,

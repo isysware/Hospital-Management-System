@@ -5,11 +5,7 @@ import { generateExpenseNumber } from '@/shared/idGenerator';
 import { resolveDateRange } from '@/modules/reports/dashboard.service';
 import type { ExpenseBody, VoidExpenseBody, ListExpensesQuery } from './expenses.schemas';
 
-/**
- * Expense Management (reporting.md §8.8) — Super Admin / Admin record hospital
- * operating expenses. Entries are never deleted: a wrong one is VOIDed with a
- * reason, keeping the audit trail. Independent of cashier drawer ledgers.
- */
+/* Expense Management (reporting.md §8.8) — Super Admin / Admin record hospital operating expenses. Entries are never deleted: a wrong one is VOIDed with a reason, keeping the audit trail. Independent of cashier drawer ledgers. */
 
 const userSelect = { select: { id: true, displayName: true, username: true } } as const;
 const expenseInclude = {

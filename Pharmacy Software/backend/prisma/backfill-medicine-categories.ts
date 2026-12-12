@@ -1,11 +1,4 @@
-/**
- * One-time idempotent backfill — for every DISTINCT existing `categoryLabel`
- * (the legacy free-text "category" column) on MedicineMaster, creates a
- * matching MedicineCategory row (if one doesn't already exist) and points
- * the medicine's new categoryId at it. Seeds the category master from real
- * data and migrates every pre-existing medicine onto the relation without
- * ever changing what a medicine displays as its category.
- */
+/* One-time idempotent backfill — for every DISTINCT existing `categoryLabel` (the legacy free-text "category" column) on MedicineMaster, creates a matching MedicineCategory row (if one doesn't already exist) and points the medicine's new categoryId at it. Seeds the category master from real data and migrates every pre-existing medicine onto the relation without ever changing what a medicine displays as its category. */
 import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();

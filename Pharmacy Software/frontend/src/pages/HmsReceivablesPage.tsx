@@ -44,13 +44,7 @@ function toRow(raw: any): ReceivableRow {
   };
 }
 
-/**
- * HMS Receivables — money HMS Front Desk collected from admitted patients on
- * Pharmacy's behalf for admission-linked (HMS_LINKED) dispenses, that
- * Pharmacy still needs HMS to hand back. This screen only lets Pharmacy
- * *request* a settlement; the actual release happens on the HMS side
- * (Super Admin / Admin only) and lands back here automatically.
- */
+/* HMS Receivables — money HMS Front Desk collected from admitted patients on Pharmacy's behalf for admission-linked (HMS_LINKED) dispenses, that Pharmacy still needs HMS to hand back. This screen only lets Pharmacy *request* a settlement; the actual release happens on the HMS side (Super Admin / Admin only) and lands back here automatically. */
 export const HmsReceivablesPage: React.FC = () => {
   const toast = useToast();
 

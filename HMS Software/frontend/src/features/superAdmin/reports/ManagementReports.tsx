@@ -38,12 +38,7 @@ import {
   StaffPayrollRow,
 } from '../../../services/managementReportsService';
 
-/**
- * Admin / Super Admin management reports (Super Admin_Admin Reporting.pdf,
- * reporting.md §8.3). Same UI as the Front Desk reports: GenericReportView +
- * one row of filters. No KPI cards — every figure is a table row, and every
- * table is `compact` so all money columns stay on screen.
- */
+/* Admin / Super Admin management reports (Super Admin_Admin Reporting.pdf, reporting.md §8.3). Same UI as the Front Desk reports: GenericReportView + one row of filters. No KPI cards — every figure is a table row, and every table is `compact` so all money columns stay on screen. */
 
 const useOptions = () => useFilterOptions(fetchManagementFilterOptions, EMPTY_MANAGEMENT_OPTIONS);
 

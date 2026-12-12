@@ -25,14 +25,7 @@ export const payVendorBodySchema = z.object({
 });
 export type PayVendorBody = z.infer<typeof payVendorBodySchema>;
 
-/**
- * purchase-costing-plan — "Override packaging for this purchase". Lets an
- * Admin/Super Admin receive a specific vendor batch under a DIFFERENT
- * conversion than the medicine's current default (e.g. this shipment's
- * boxes hold 12 strips instead of the usual 10). The override is frozen
- * onto the batch as its own snapshot and NEVER touches Medicine Master's
- * live packaging template unless `applyToMedicineMasterDefault` is true.
- */
+/* purchase-costing-plan — "Override packaging for this purchase". Lets an Admin/Super Admin receive a specific vendor batch under a DIFFERENT conversion than the medicine's current default (e.g. this shipment's boxes hold 12 strips instead of the usual 10). The override is frozen onto the batch as its own snapshot and NEVER touches Medicine Master's live packaging template unless `applyToMedicineMasterDefault` is true. */
 const packagingOverrideSchema = z.object({
   purchaseUnitConversionToBase: z.coerce.number().positive(),
   innerBreakdown: z.array(z.object({ unitId: z.string().uuid(), conversionToBase: z.coerce.number().positive() })).optional(),
@@ -75,12 +68,7 @@ export const createPurchaseBodySchema = z.object({
 });
 export type CreatePurchaseBody = z.infer<typeof createPurchaseBodySchema>;
 
-/**
- * pharmacy.md §9.1 PURCHASE_RETURN_OUT — purchase-costing-plan: a return
- * must be against a specific batch (never "a medicine in general") so it
- * can use THAT batch's frozen packaging + cost snapshot, never the
- * medicine's current live template/price.
- */
+/* pharmacy.md §9.1 PURCHASE_RETURN_OUT — purchase-costing-plan: a return must be against a specific batch (never "a medicine in general") so it can use THAT batch's frozen packaging + cost snapshot, never the medicine's current live template/price. */
 export const purchaseReturnBodySchema = z.object({
   requestKey: z.string().uuid(),
   vendorId: z.string().uuid(),

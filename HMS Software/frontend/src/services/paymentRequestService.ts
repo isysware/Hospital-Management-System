@@ -2,12 +2,7 @@ import apiClient from './apiClient';
 import { toErrorMessage } from '../utils/apiErrors';
 import { formatDisplayDate } from '../utils/dateConstants';
 
-/**
- * Front Desk's `AdmissionPaymentRequest` queue — backed by
- * `/api/v1/admission-payment-requests*` (new this session; the Admission
- * portal already raised these via `POST /admissions/:id/request-advance`,
- * but nothing let Front Desk see or collect against them until now).
- */
+/* Front Desk's `AdmissionPaymentRequest` queue — backed by `/api/v1/admission-payment-requests*` (new this session; the Admission portal already raised these via `POST /admissions/:id/request-advance`, but nothing let Front Desk see or collect against them until now). */
 
 export type PaymentRequestStatus = 'PENDING' | 'FULFILLED' | 'PARTIALLY_FULFILLED' | 'CANCELLED';
 export type PaymentMethod = 'CASH' | 'CARD' | 'BANK' | 'ONLINE';

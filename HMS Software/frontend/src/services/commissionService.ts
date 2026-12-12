@@ -3,12 +3,7 @@ import type { StaffPaymentRecord } from '../features/superAdmin/payroll/StaffPay
 import { formatDisplayDate } from '../utils/dateConstants';
 import { queryClient, queryKeys } from '../queryClient';
 
-/**
- * Live Doctor Commission service — backed by `/api/v1/commission/rules`
- * (already-existing backend, unused by the frontend until now). Commission
- * Tax fields are new (HMS_V7.2_NEW_REQUIREMENTS.md §2.7) — independent of
- * any Salary Tax on the doctor's Salary Profile.
- */
+/* Live Doctor Commission service — backed by `/api/v1/commission/rules` (already-existing backend, unused by the frontend until now). Commission Tax fields are new (HMS_V7.2_NEW_REQUIREMENTS.md §2.7) — independent of any Salary Tax on the doctor's Salary Profile. */
 
 export type CommissionRuleType = 'FIXED_PER_SERVICE' | 'PERCENTAGE';
 export type CommissionBasis = 'GROSS' | 'NET';

@@ -3,13 +3,7 @@ import { toErrorMessage } from '../utils/apiErrors';
 import { formatDateTimeDDMMYYYY } from '../utils/formatters';
 import type { SettlementStatus } from './settlementService';
 
-/**
- * Admin / Super Admin "Finance Control" oversight — backed by
- * `/api/v1/cash/finance-control/*` (`hms-backend/src/modules/cash/financeControl.*`).
- * Balance Sheet & Account Settlement Guide §6. Reads across every
- * cash-handling user, unlike `settlementService.ts` / `frontdeskApiService`
- * which are always scoped to the logged-in user.
- */
+/* Admin / Super Admin "Finance Control" oversight — backed by `/api/v1/cash/finance-control/*` (`hms-backend/src/modules/cash/financeControl.*`). Balance Sheet & Account Settlement Guide §6. Reads across every cash-handling user, unlike `settlementService.ts` / `frontdeskApiService` which are always scoped to the logged-in user. */
 
 export type DatePreset = 'all' | 'today' | 'yesterday' | 'this_week' | 'this_month' | 'custom';
 

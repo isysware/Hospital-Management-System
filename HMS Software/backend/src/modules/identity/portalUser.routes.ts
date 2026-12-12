@@ -5,13 +5,7 @@ import { asyncHandler } from '@/shared/asyncHandler';
 import { portalUserController as c } from './portalUser.controller';
 import * as s from './portalUser.schemas';
 
-/**
- * Portal (login) account management — mounted standalone at
- * `/api/v1/portal-users` (NOT nested under `/staff`) to avoid colliding
- * with `staff.routes.ts`'s `/:id` pattern. Backs both the "Admin Users"
- * and "Staff Users" Super Admin screens (§3.2, §4.1) — the frontend
- * distinguishes them purely via the `?roles=` filter.
- */
+/* Portal (login) account management — mounted standalone at `/api/v1/portal-users` (NOT nested under `/staff`) to avoid colliding with `staff.routes.ts`'s `/:id` pattern. Backs both the "Admin Users" and "Staff Users" Super Admin screens (§3.2, §4.1) — the frontend distinguishes them purely via the `?roles=` filter. */
 const router = Router();
 const view = authorize('identity', 'view');
 const create = authorize('identity', 'create');

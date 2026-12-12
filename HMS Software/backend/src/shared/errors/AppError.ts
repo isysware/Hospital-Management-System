@@ -1,7 +1,4 @@
-/**
- * Typed error hierarchy (§7.10). Thrown from services/repositories, caught
- * once by `errorHandler` middleware, mapped to the error envelope in §8.2.
- */
+/* Typed error hierarchy (§7.10). Thrown from services/repositories, caught once by `errorHandler` middleware, mapped to the error envelope in §8.2. */
 export type AppErrorCode =
   | 'VALIDATION_ERROR'
   | 'AUTHENTICATION_ERROR'

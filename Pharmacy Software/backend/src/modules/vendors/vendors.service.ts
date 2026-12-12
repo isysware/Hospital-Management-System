@@ -25,11 +25,7 @@ async function buildPackagingSnapshotChain(medicineId: string, tx: Prisma.Transa
   return chain;
 }
 
-/**
- * purchase-costing-plan — category-wise markup, falling back to the global
- * PharmacySettings.defaultMarkupPercent when the medicine's category has no
- * (active) MarkupRule row.
- */
+/* purchase-costing-plan — category-wise markup, falling back to the global PharmacySettings.defaultMarkupPercent when the medicine's category has no (active) MarkupRule row. */
 async function resolveMarkupPercent(category: string | null, tx: Prisma.TransactionClient): Promise<Decimal> {
   if (category) {
     const rule = await tx.markupRule.findUnique({ where: { category } });
@@ -45,13 +41,7 @@ interface ResolvedPackaging {
   overridden: boolean;
 }
 
-/**
- * purchase-costing-plan "Resolve Packaging" step — either the medicine's
- * current default (MedicinePackagingLevel) or a one-off override for this
- * purchase/batch. The override NEVER mutates Medicine Master unless the
- * caller explicitly opted in (`applyToMedicineMasterDefault`), and even then
- * only the single overridden level is touched.
- */
+/* purchase-costing-plan "Resolve Packaging" step — either the medicine's current default (MedicinePackagingLevel) or a one-off override for this purchase/batch. The override NEVER mutates Medicine Master unless the caller explicitly opted in (`applyToMedicineMasterDefault`), and even then only the single overridden level is touched. */
 async function resolvePackaging(
   line: CreatePurchaseBody['lines'][number],
   medicine: { id: string; name: string; baseUnitId?: string },
@@ -201,17 +191,7 @@ export const vendorsService = {
     return { vendor, currentPayable: running, entries: rows };
   },
 
-  /**
-   * pharmacy.md §10.1 Purchase / Stock In — purchase-costing-plan pipeline:
-   * validate vendor/medicine/batch/expiry -> resolve packaging (default or
-   * override) -> calculate base qty -> calculate NET (landed) purchase cost
-   * (gross - discount + tax + freight) -> calculate effective cost per base
-   * unit from that landed total (never the raw vendor rate) -> calculate a
-   * markup-rule suggested sale price -> post: create/update batch, stock IN
-   * in base units, freeze packaging+cost+price snapshots, update vendor
-   * ledger, stock movement, actor. A DRAFT (`post:false`) never touches
-   * stock/ledger — only a later `post:true` call does.
-   */
+  /* pharmacy.md §10.1 Purchase / Stock In — purchase-costing-plan pipeline: validate vendor/medicine/batch/expiry -> resolve packaging (default or override) -> calculate base qty -> calculate NET (landed) purchase cost (gross - discount + tax + freight) -> calculate effective cost per base unit from that landed total (never the raw vendor rate) -> calculate a markup-rule suggested sale price -> post: create/update batch, stock IN in base units, freeze packaging+cost+price snapshots, update vendor ledger, stock movement, actor. A DRAFT (`post:false`) never touches stock/ledger — only a later `post:true` call does. */
   async createPurchase(body: CreatePurchaseBody, actorId: string, db?: Prisma.TransactionClient) {
     const vendor = await (db ?? prisma).vendor.findUnique({ where: { id: body.vendorId } });
     if (!vendor) throw new NotFoundError('Vendor not found');
@@ -433,13 +413,7 @@ export const vendorsService = {
     return prisma.$transaction(tx => postVendorPayment(tx, vendorId, body, actorId));
   },
 
-  /**
-   * pharmacy.md §9.1 PURCHASE_RETURN_OUT + vendor RETURN_CREDIT —
-   * purchase-costing-plan: always resolves quantity/cost from the TARGET
-   * BATCH's own frozen packaging + landed-cost snapshot (never the
-   * medicine's current live packaging/price), and never returns more than
-   * that batch currently has in stock.
-   */
+  /* pharmacy.md §9.1 PURCHASE_RETURN_OUT + vendor RETURN_CREDIT — purchase-costing-plan: always resolves quantity/cost from the TARGET BATCH's own frozen packaging + landed-cost snapshot (never the medicine's current live packaging/price), and never returns more than that batch currently has in stock. */
   async purchaseReturn(body: PurchaseReturnBody, actorId: string, db?: Prisma.TransactionClient) {
     const vendor = await (db ?? prisma).vendor.findUnique({ where: { id: body.vendorId } });
     if (!vendor) throw new NotFoundError('Vendor not found');

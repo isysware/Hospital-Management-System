@@ -1,26 +1,7 @@
 /* eslint-disable no-console */
 import { PrismaClient } from '@prisma/client';
 
-/**
- * Phase 2 backfill for the configurable medicine-packaging/unit system
- * (medicine-packaging-plan). Idempotent — safe to run repeatedly; every
- * write is guarded by a "already has this field set" check.
- *
- * What it does, in order:
- *  1. Seeds the standard Unit catalog (upsert by name, isSystem=true).
- *  2. For every MedicineMaster without a baseUnitId: finds-or-creates a Unit
- *     matching its legacy free-text `unit` string, sets baseUnitId, and
- *     creates a single level=0 MedicinePackagingLevel (conversionToBase=1) —
- *     i.e. every existing medicine becomes a "single-level" packaging medicine,
- *     functionally identical to today's flat-unit behaviour.
- *  3. For every MedicineBatch without a purchaseUnitId: snapshots
- *     conversionToBase=1 in its medicine's base unit (exactly what already
- *     happened implicitly before this feature existed).
- *  4. For every PurchaseLine without a purchaseUnitId: same 1:1 snapshot,
- *     purchaseUnitQuantity = quantity (unchanged value).
- *
- * Run with: npx tsx prisma/backfill-packaging-units.ts
- */
+/* Phase 2 backfill for the configurable medicine-packaging/unit system (medicine-packaging-plan). Idempotent — safe to run repeatedly; every write is guarded by a "already has this field set" check. What it does, in order: 1. Seeds the standard Unit catalog (upsert by name, isSystem=true). 2. For every MedicineMaster without a baseUnitId: finds-or-creates a Unit matching its legacy free-text `unit` string, sets baseUnitId, and creates a single level=0 MedicinePackagingLevel (conversionToBase=1) — i.e. every existing medicine becomes a "single-level" packaging medicine, functionally identical to today's flat-unit behaviour. 3. For every MedicineBatch without a purchaseUnitId: snapshots conversionToBase=1 in its medicine's base unit (exactly what already happened implicitly before this feature existed). 4. For every PurchaseLine without a purchaseUnitId: same 1:1 snapshot, purchaseUnitQuantity = quantity (unchanged value). Run with: npx tsx prisma/backfill-packaging-units.ts */
 const prisma = new PrismaClient();
 
 const STANDARD_UNITS = [

@@ -13,12 +13,7 @@ interface Props {
   onCreated: (vendor: any) => void;
 }
 
-/**
- * The "Add New Pharmacy Vendor" form — extracted from VendorsPage so it can
- * also be opened from inside the New Purchase form ("+ Add New Vendor")
- * without duplicating the form. Same fields, same validation, same API call
- * as before the extraction.
- */
+/* The "Add New Pharmacy Vendor" form — extracted from VendorsPage so it can also be opened from inside the New Purchase form ("+ Add New Vendor") without duplicating the form. Same fields, same validation, same API call as before the extraction. */
 const CREDIT_TERM_OPTIONS = [
   { value: '0', label: 'Immediate / COD (0 Days)' },
   { value: '5', label: 'Net 5 Days' },

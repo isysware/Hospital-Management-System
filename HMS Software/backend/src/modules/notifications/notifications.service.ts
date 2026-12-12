@@ -227,10 +227,7 @@ export const notificationsService = {
     }
   },
 
-  /**
-   * Automatically synchronizes real database state so pending admissions from
-   * Front Desk and pending discharge payments always have real notification entries.
-   */
+  /* Automatically synchronizes real database state so pending admissions from Front Desk and pending discharge payments always have real notification entries. */
   async syncRealStateNotifications() {
     try {
       // 1. Check for PLANNED admissions (Front Desk -> Admission Portal)

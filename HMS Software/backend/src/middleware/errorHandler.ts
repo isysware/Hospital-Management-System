@@ -4,10 +4,7 @@ import { AppError } from '@/shared/errors/AppError';
 import { logger } from '@/shared/logger';
 import { env } from '@/config/env';
 
-/**
- * Single error → HTTP response translator (§7.6 step 10, §8.2 error format).
- * Must be registered LAST, after all routes.
- */
+/* Single error → HTTP response translator (§7.6 step 10, §8.2 error format). Must be registered LAST, after all routes. */
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function errorHandler(err: unknown, req: Request, res: Response, _next: NextFunction) {
   const requestId = res.getHeader('X-Request-Id') as string | undefined;

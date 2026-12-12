@@ -7,15 +7,9 @@ import { User } from '../types';
 import { DepartmentService } from './departmentService';
 import { formatDisplayDate } from '../utils/dateConstants';
 
-/**
- * Live Shift Master service â€” every read/write round-trips through
- * `/api/v1/setup/shifts*`. Same in-memory-cache pattern as the other
- * rewired Super Admin services â€” never localStorage.
- */
+/* Live Shift Master service â€” every read/write round-trips through `/api/v1/setup/shifts*`. Same in-memory-cache pattern as the other rewired Super Admin services â€” never localStorage. */
 
-/**
- * Format 24-hour HH:mm string to 12-hour AM/PM format (e.g., "08:00" -> "08:00 AM", "20:30" -> "08:30 PM")
- */
+/* Format 24-hour HH:mm string to 12-hour AM/PM format (e.g., "08:00" -> "08:00 AM", "20:30" -> "08:30 PM") */
 export function format12HourTime(time24: string): string {
   if (!time24 || !time24.includes(':')) return time24 || 'â€”';
   const [hStr, mStr] = time24.split(':');
@@ -30,9 +24,7 @@ export function format12HourTime(time24: string): string {
   return `${padH}:${padM} ${period}`;
 }
 
-/**
- * Format minutes into readable hour and minute string (e.g., 480 -> "8h 00m", 450 -> "7h 30m")
- */
+/* Format minutes into readable hour and minute string (e.g., 480 -> "8h 00m", 450 -> "7h 30m") */
 export function formatMinutesToHours(minutes: number): string {
   if (isNaN(minutes) || minutes < 0) return '0h 00m';
   const hours = Math.floor(minutes / 60);
@@ -40,9 +32,7 @@ export function formatMinutesToHours(minutes: number): string {
   return `${hours}h ${String(mins).padStart(2, '0')}m`;
 }
 
-/**
- * Format minutes into decimal hours (e.g., 480 -> "8.0 hrs", 450 -> "7.5 hrs")
- */
+/* Format minutes into decimal hours (e.g., 480 -> "8.0 hrs", 450 -> "7.5 hrs") */
 export function formatMinutesToDecimalHours(minutes: number): string {
   if (isNaN(minutes) || minutes < 0) return '0 hrs';
   const hrs = (minutes / 60).toFixed(1);
@@ -60,9 +50,7 @@ export interface ShiftTimingCalculation {
 
 const TIME_FORMAT_REGEX = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-/**
- * Mathematical calculation of shift duration, overnight derivation, and net working minutes
- */
+/* Mathematical calculation of shift duration, overnight derivation, and net working minutes */
 export function calculateShiftTiming(startTime: string, endTime: string, breakMinutes: number = 0): ShiftTimingCalculation {
   if (!startTime || !endTime) {
     return { valid: false, error: 'Start time and end time are required.', isOvernight: false, grossDurationMinutes: 0, breakMinutes: breakMinutes ?? 0, netWorkingMinutes: 0 };

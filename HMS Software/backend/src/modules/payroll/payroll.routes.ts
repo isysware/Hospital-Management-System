@@ -9,12 +9,7 @@ import { payrollService } from './payroll.service';
 import { reverseStaffPayment } from '@/modules/cash/staffPaymentReversal';
 import { paymentReversalSchema } from '../commission/commission.schemas';
 
-/**
- * Payroll Run — Daily/Monthly/Custom, attendance-driven (staff.md §19).
- * Mounted at `/api/v1/payroll`. Generation reads only APPROVED attendance
- * and each staff member's current Salary Profile; nothing here ever
- * fabricates a figure that doesn't trace to those two sources.
- */
+/* Payroll Run — Daily/Monthly/Custom, attendance-driven (staff.md §19). Mounted at `/api/v1/payroll`. Generation reads only APPROVED attendance and each staff member's current Salary Profile; nothing here ever fabricates a figure that doesn't trace to those two sources. */
 const router = Router();
 const view = authorize('payroll', 'view');
 const create = authorize('payroll', 'create');

@@ -1915,9 +1915,7 @@ var ZodString = class _ZodString extends ZodType {
       ...errorUtil.errToObj(message)
     });
   }
-  /**
-   * Equivalent to `.min(1)`
-   */
+  /* Equivalent to `.min(1)` */
   nonempty(message) {
     return this.min(1, errorUtil.errToObj(message));
   }
@@ -2981,11 +2979,7 @@ var ZodObject = class _ZodObject extends ZodType {
       })
     });
   }
-  /**
-   * Prior to zod@1.0.12 there was a bug in the
-   * inferred type of merged objects. Please
-   * upgrade if you are experiencing issues.
-   */
+  /* Prior to zod@1.0.12 there was a bug in the inferred type of merged objects. Please upgrade if you are experiencing issues. */
   merge(merging) {
     const merged = new _ZodObject({
       unknownKeys: merging._def.unknownKeys,
@@ -3087,9 +3081,7 @@ var ZodObject = class _ZodObject extends ZodType {
       shape: () => shape
     });
   }
-  /**
-   * @deprecated
-   */
+  /* @deprecated */
   deepPartial() {
     return deepPartialify(this);
   }
@@ -3325,14 +3317,7 @@ var ZodDiscriminatedUnion = class _ZodDiscriminatedUnion extends ZodType {
   get optionsMap() {
     return this._def.optionsMap;
   }
-  /**
-   * The constructor of the discriminated union schema. Its behaviour is very similar to that of the normal z.union() constructor.
-   * However, it only allows a union of objects, all of which need to share a discriminator property. This property must
-   * have a different value for each object in the union.
-   * @param discriminator the name of the discriminator property
-   * @param types an array of object schemas
-   * @param params
-   */
+  /* The constructor of the discriminated union schema. Its behaviour is very similar to that of the normal z.union() constructor. However, it only allows a union of objects, all of which need to share a discriminator property. This property must have a different value for each object in the union. @param discriminator the name of the discriminator property @param types an array of object schemas @param params */
   static create(discriminator, options, params) {
     const optionsMap = /* @__PURE__ */ new Map();
     for (const type of options) {

@@ -3,15 +3,7 @@ import bcrypt from 'bcryptjs';
 import { PrismaClient } from '@prisma/client';
 import { env } from '../src/config/env';
 
-/**
- * Dev/staging bootstrap seed — idempotent, safe to run repeatedly. Seeds only
- * the first protected Super Admin account (guarded by a SUPER_ADMIN count
- * check, mirroring hms-backend's own seed pattern) — every other account is
- * created live through the app per pharmacy.md §13 (Super Admin -> Admin,
- * Admin -> Sales), never re-seeded.
- *
- * Run with: npm run prisma:seed
- */
+/* Dev/staging bootstrap seed — idempotent, safe to run repeatedly. Seeds only the first protected Super Admin account (guarded by a SUPER_ADMIN count check, mirroring hms-backend's own seed pattern) — every other account is created live through the app per pharmacy.md §13 (Super Admin -> Admin, Admin -> Sales), never re-seeded. Run with: npm run prisma:seed */
 const prisma = new PrismaClient();
 
 async function seedSuperAdmin() {

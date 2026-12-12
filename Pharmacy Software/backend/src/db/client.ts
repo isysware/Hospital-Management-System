@@ -13,10 +13,7 @@ function createPrismaClient() {
 
 type AppPrismaClient = ReturnType<typeof createPrismaClient>;
 
-/**
- * Prisma client singleton. In dev, reuse the client across `tsx watch`
- * reloads via `globalThis` to avoid exhausting the connection pool.
- */
+/* Prisma client singleton. In dev, reuse the client across `tsx watch` reloads via `globalThis` to avoid exhausting the connection pool. */
 declare global {
   // eslint-disable-next-line no-var
   var __pharmacyPrisma: AppPrismaClient | undefined;

@@ -1,11 +1,6 @@
 import React from 'react';
 
-/**
- * Activates an element when focus lands on it.
- * - Text/number inputs: text is selected for rapid overwriting.
- * - Select dropdowns: automatically opens the native picker so the user can immediately
- *   navigate options with Up/Down arrows and select with Enter.
- */
+/* Activates an element when focus lands on it. - Text/number inputs: text is selected for rapid overwriting. - Select dropdowns: automatically opens the native picker so the user can immediately navigate options with Up/Down arrows and select with Enter. */
 function activateFocusableElement(el: HTMLElement) {
   el.focus();
   if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
@@ -22,11 +17,7 @@ function activateFocusableElement(el: HTMLElement) {
   }
 }
 
-/**
- * Moves focus from `current` to the next focusable field (input/select/textarea/[data-nav-item])
- * within `container`, in DOM order.
- * If at the last field, gracefully focuses the primary submit/register button.
- */
+/* Moves focus from `current` to the next focusable field (input/select/textarea/[data-nav-item]) within `container`, in DOM order. If at the last field, gracefully focuses the primary submit/register button. */
 export function focusNextField(current: HTMLElement, container?: HTMLElement | null) {
   const root: ParentNode = container || current.closest('form') || current.closest('[data-form-container]') || document;
   const focusable = Array.from(
@@ -63,14 +54,7 @@ export function focusNextField(current: HTMLElement, container?: HTMLElement | n
   }
 }
 
-/**
- * Moves focus to the next focusable field within `container`
- * when Enter is pressed, instead of submitting the form or doing nothing.
- * Shift+Enter in textareas still inserts a newline.
- * Select dropdowns:
- * - If closed, Enter opens the options list (showPicker) so user can navigate with arrows.
- * - If open / after selecting an option, Enter moves to the next field.
- */
+/* Moves focus to the next focusable field within `container` when Enter is pressed, instead of submitting the form or doing nothing. Shift+Enter in textareas still inserts a newline. Select dropdowns: - If closed, Enter opens the options list (showPicker) so user can navigate with arrows. - If open / after selecting an option, Enter moves to the next field. */
 export function focusNextFieldOnEnter(
   e: React.KeyboardEvent<HTMLElement>,
   container?: HTMLElement | null

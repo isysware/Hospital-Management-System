@@ -11,16 +11,7 @@ import {
 import { User } from '../types';
 import { formatDisplayDate } from '../utils/dateConstants';
 
-/**
- * Live Admin Users service â€” every read/write round-trips through
- * `/api/v1/portal-users*`, filtered to the Admin-tier roles
- * (`SUPER_ADMIN`, `ADMIN`). Same in-memory-cache pattern as the other
- * rewired Super Admin services â€” never localStorage, no fabricated
- * credentials/audit-log store. The backend's real `AuditLog` table
- * (populated automatically for every mutating request, see `app.ts`'s
- * `auditLog` middleware) is the actual audit trail now; there is no
- * client-facing read endpoint for it yet (tracked in the completion plan).
- */
+/* Live Admin Users service â€” every read/write round-trips through `/api/v1/portal-users*`, filtered to the Admin-tier roles (`SUPER_ADMIN`, `ADMIN`). Same in-memory-cache pattern as the other rewired Super Admin services â€” never localStorage, no fabricated credentials/audit-log store. The backend's real `AuditLog` table (populated automatically for every mutating request, see `app.ts`'s `auditLog` middleware) is the actual audit trail now; there is no client-facing read endpoint for it yet (tracked in the completion plan). */
 
 const ADMIN_ROLES = 'SUPER_ADMIN,ADMIN';
 
@@ -33,12 +24,7 @@ function formatTimestamp(iso?: string | null): string {
   return `${dateStr}, ${timeStr}`;
 }
 
-/**
- * Maps a backend PortalUser row onto the frontend `AdminUser` shape.
- * `employeeCode` has no real backend equivalent for accounts with no linked
- * Staff record (e.g. the root Super Admin) â€” it falls back to a stable,
- * id-derived display code rather than being fabricated business data.
- */
+/* Maps a backend PortalUser row onto the frontend `AdminUser` shape. `employeeCode` has no real backend equivalent for accounts with no linked Staff record (e.g. the root Super Admin) â€” it falls back to a stable, id-derived display code rather than being fabricated business data. */
 function toAdminUser(raw: Record<string, any>): AdminUser {
   return {
     id: raw.id,
@@ -111,12 +97,7 @@ export class AdminUserService {
     return roleStr === 'SUPER ADMIN' || roleStr === 'SUPER_ADMIN';
   }
 
-  /**
-   * Best-effort UX guard â€” the backend's `isProtected` flag and the
-   * `assertActorMayManageRole` service-layer check (`portalUser.service.ts`)
-   * are the real enforcement (Â§3.2, Â§7.9). An Admin actor may never modify
-   * an Admin or Super Admin tier account â€” only a Super Admin can.
-   */
+  /* Best-effort UX guard â€” the backend's `isProtected` flag and the `assertActorMayManageRole` service-layer check (`portalUser.service.ts`) are the real enforcement (Â§3.2, Â§7.9). An Admin actor may never modify an Admin or Super Admin tier account â€” only a Super Admin can. */
   static canActorModifyTarget(currentUser: User | null | undefined, target: AdminUser): { allowed: boolean; reason?: string } {
     if (!currentUser) return { allowed: false, reason: 'Authentication required to modify administrative users.' };
     if (target.isProtectedSuperAdmin) {
@@ -176,13 +157,7 @@ export class AdminUserService {
     return { isValid: true };
   }
 
-  /**
-   * The offline/backend-unreachable fallback login path in `AuthContext.tsx`
-   * calls these â€” there is no more local plaintext-credential store to
-   * fall back to (real passwords only ever live, hashed, on the backend),
-   * so they always report "no local credential", which correctly fails
-   * that fallback closed instead of trusting a stale mock password.
-   */
+  /* The offline/backend-unreachable fallback login path in `AuthContext.tsx` calls these â€” there is no more local plaintext-credential store to fall back to (real passwords only ever live, hashed, on the backend), so they always report "no local credential", which correctly fails that fallback closed instead of trusting a stale mock password. */
   static getCredentialByUserId(_userId: string): undefined {
     return undefined;
   }

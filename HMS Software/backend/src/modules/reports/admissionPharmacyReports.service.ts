@@ -9,12 +9,7 @@ import type {
   PharmacyClearanceStatusQuery,
 } from './admissionPharmacyReports.schemas';
 
-/**
- * Admission-side Pharmacy-linked reporting (Reporting Guide v7.5 §5.9–5.12).
- * Admission reports only request/response and linked summary data here —
- * Pharmacy's own detailed stock/cash ledger stays Pharmacy-owned, read-only
- * from this side.
- */
+/* Admission-side Pharmacy-linked reporting (Reporting Guide v7.5 §5.9–5.12). Admission reports only request/response and linked summary data here — Pharmacy's own detailed stock/cash ledger stays Pharmacy-owned, read-only from this side. */
 
 const patientNameSelect = {
   panelPatient: { select: { id: true, fullName: true, mrNumber: true } },

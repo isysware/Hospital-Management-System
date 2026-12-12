@@ -6,15 +6,7 @@ import { AdmissionStatementModal } from './AdmissionStatementModal';
 import { AdmissionLedgerModal } from '../admissionRecords/AdmissionLedgerModal';
 import { useToast } from '../../../context/ToastContext';
 
-/**
- * Real "Billing Pending Discharges" queue — admissions the doctor has
- * clinically discharged (`AdmissionStatus.DISCHARGE_PENDING`, a real,
- * pre-existing status) and that now need Front Desk's financial closure
- * (v7.2 §2.10/§2.11 — the "Clinically Discharged → Billing Pending" status
- * chain). Final billing now opens the real per-department Interim Statement
- * + Payment Allocation (§2.2 — `AdmissionStatementModal`), not a generic
- * link into the single-invoice Hospital Invoices list.
- */
+/* Real "Billing Pending Discharges" queue — admissions the doctor has clinically discharged (`AdmissionStatus.DISCHARGE_PENDING`, a real, pre-existing status) and that now need Front Desk's financial closure (v7.2 §2.10/§2.11 — the "Clinically Discharged → Billing Pending" status chain). Final billing now opens the real per-department Interim Statement + Payment Allocation (§2.2 — `AdmissionStatementModal`), not a generic link into the single-invoice Hospital Invoices list. */
 export const BillingPendingDischargesView: React.FC = () => {
   const toast = useToast();
   const [admissions, setAdmissions] = useState<AdmissionRecord[]>([]);

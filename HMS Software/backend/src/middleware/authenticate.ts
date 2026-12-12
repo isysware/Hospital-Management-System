@@ -74,12 +74,7 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
   }
 }
 
-/**
- * Blocks all non-auth routes until the user completes a forced password
- * reset (§7.8) — used for the bootstrap Super Admin and any Admin-issued
- * Reset Password action. Mount after `authenticate` on protected routers,
- * excluding the auth router itself.
- */
+/* Blocks all non-auth routes until the user completes a forced password reset (§7.8) — used for the bootstrap Super Admin and any Admin-issued Reset Password action. Mount after `authenticate` on protected routers, excluding the auth router itself. */
 export function blockIfMustResetPassword(req: Request, _res: Response, next: NextFunction) {
   if (req.user?.mustResetPassword) {
     return next(new AuthenticationError('Password reset required before continuing'));

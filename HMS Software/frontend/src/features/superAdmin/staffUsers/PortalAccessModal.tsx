@@ -12,11 +12,7 @@ interface PortalAccessModalProps {
   onRevoked: () => void;
 }
 
-/**
- * staff.md §5 — the separate "Portal Access" workflow. Deliberately its own
- * screen/modal, never part of the Add/Edit Staff form. Reuses the existing
- * `/portal-users` API that already backs Admin Users.
- */
+/* staff.md §5 — the separate "Portal Access" workflow. Deliberately its own screen/modal, never part of the Add/Edit Staff form. Reuses the existing `/portal-users` API that already backs Admin Users. */
 export const PortalAccessModal: React.FC<PortalAccessModalProps> = ({ isOpen, onClose, staff, onGranted, onRevoked }) => {
   const toast = useToast();
   const [assignedPortal, setAssignedPortal] = useState<StaffPortalKey | ''>('');

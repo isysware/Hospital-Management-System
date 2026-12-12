@@ -1,8 +1,4 @@
-/**
- * HMS FRONTEND PERFORMANCE OPTIMIZATION — COMPLETE MASTER REGRESSION RUNNER
- * Framework: TanStack Query v5 (@tanstack/react-query)
- * Executes all 30 tests across Step 1, 2, 3, 4, and 5 in a single unified process.
- */
+/* HMS FRONTEND PERFORMANCE OPTIMIZATION — COMPLETE MASTER REGRESSION RUNNER Framework: TanStack Query v5 (@tanstack/react-query) Executes all 30 tests across Step 1, 2, 3, 4, and 5 in a single unified process. */
 
 import { runHmsRegressionSuite } from './hms-query-caching.test';
 import { runStep3Suite } from './hms-step3-caching.test';

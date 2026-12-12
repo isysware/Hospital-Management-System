@@ -27,9 +27,7 @@ export function formatFilterSummary(filters: StaffUserFilterState): string {
   return parts.length > 0 ? parts.join(' | ') : 'All Active & Inactive Staff Records';
 }
 
-/**
- * Download real .pdf document for Staff Users Directory
- */
+/* Download real .pdf document for Staff Users Directory */
 export async function downloadStaffUsersPDF(
   users: StaffUser[],
   filters: StaffUserFilterState,
@@ -217,9 +215,7 @@ export async function downloadStaffUsersPDF(
   doc.save(`hospital_staff_directory_${fileDate}.pdf`);
 }
 
-/**
- * Download real .xlsx workbook with 2 sheets
- */
+/* Download real .xlsx workbook with 2 sheets */
 export async function downloadStaffUsersExcel(
   users: StaffUser[],
   filters: StaffUserFilterState,

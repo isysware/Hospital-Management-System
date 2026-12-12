@@ -1,12 +1,4 @@
-/**
- * One-time idempotent seed — sets each DocumentSequence counter's starting
- * point from CURRENT data, so the new system-generated codes continue
- * forward from where the old manual/Date.now()-based identifiers left off,
- * without ever renaming or colliding with a historical record's code.
- *
- * Safe to re-run: only raises a counter, never lowers one already set higher
- * by real usage since this last ran.
- */
+/* One-time idempotent seed — sets each DocumentSequence counter's starting point from CURRENT data, so the new system-generated codes continue forward from where the old manual/Date.now()-based identifiers left off, without ever renaming or colliding with a historical record's code. Safe to re-run: only raises a counter, never lowers one already set higher by real usage since this last ran. */
 import { PrismaClient } from '@prisma/client';
 import { SEQUENCE } from '../src/shared/sequence';
 

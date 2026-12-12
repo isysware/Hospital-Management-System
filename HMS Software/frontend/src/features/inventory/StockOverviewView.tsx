@@ -55,15 +55,7 @@ export const STORE_LOCATIONS = [
   'Biomedical Store',
 ];
 
-/**
- * Stock Overview (inventory.md §4.1, §9 step 11).
- * Features:
- * - Master fields only (name, code, category, unit, location, reorder level) — quantity moves only through Stock Movement.
- * - Dynamic Category and Unit dropdowns with custom input capability.
- * - Location tracking and filtering.
- * - Category & Unit management drawer.
- * - Multi-metric KPI cards & multi-filter toolbar.
- */
+/* Stock Overview (inventory.md §4.1, §9 step 11). Features: - Master fields only (name, code, category, unit, location, reorder level) — quantity moves only through Stock Movement. - Dynamic Category and Unit dropdowns with custom input capability. - Location tracking and filtering. - Category & Unit management drawer. - Multi-metric KPI cards & multi-filter toolbar. */
 export const StockOverviewView: React.FC = () => {
   const toast = useToast();
 

@@ -22,12 +22,7 @@ const SOURCE_LABEL: Record<ContractResolution['source'], string> = {
   NOT_COVERED: 'Not covered — patient pays in full',
 };
 
-/**
- * Panel Verification + Contract Resolution (HMS_V7.2_NEW_REQUIREMENTS.md
- * §2.5/§3.3) — confirm a panel patient's active membership, then preview
- * Contract Amount / Patient Share / Panel Receivable for a chosen service
- * before it's ever posted to an invoice.
- */
+/* Panel Verification + Contract Resolution (HMS_V7.2_NEW_REQUIREMENTS.md §2.5/§3.3) — confirm a panel patient's active membership, then preview Contract Amount / Patient Share / Panel Receivable for a chosen service before it's ever posted to an invoice. */
 export const PanelVerificationPanel: React.FC<PanelVerificationPanelProps> = ({ panel }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedPatientId, setSelectedPatientId] = useState<string | null>(null);

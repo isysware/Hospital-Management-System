@@ -28,14 +28,7 @@ async function getSettings(db: Prisma.TransactionClient = prisma) {
   return db.pharmacySettings.create({ data: {} });
 }
 
-/**
- * medicine-packaging-plan — validates and writes a medicine's full packaging
- * chain (level 0 = base unit, conversionToBase = 1, implicit from
- * baseUnitId; levels 1..n = the caller-supplied `packagingLevels`, sorted by
- * conversionToBase ascending). Shared by create and update (update replaces
- * the whole set — safe because historical PurchaseLine/MedicineBatch rows
- * hold their own frozen snapshot, never a live reference to this table).
- */
+/* medicine-packaging-plan — validates and writes a medicine's full packaging chain (level 0 = base unit, conversionToBase = 1, implicit from baseUnitId; levels 1..n = the caller-supplied `packagingLevels`, sorted by conversionToBase ascending). Shared by create and update (update replaces the whole set — safe because historical PurchaseLine/MedicineBatch rows hold their own frozen snapshot, never a live reference to this table). */
 async function writePackagingLevels(
   tx: Prisma.TransactionClient,
   medicineId: string,
@@ -155,11 +148,7 @@ async function allocateFefoBatches(
   return allocations;
 }
 
-/**
- * Syncs `medicineMaster.saleRate` to the active FEFO/FIFO batch's selling price
- * (the earliest-expiring, oldest-created non-expired batch with stock > 0).
- * Keeps Medicine Master display/fallback pricing aligned with the next batch to dispense.
- */
+/* Syncs `medicineMaster.saleRate` to the active FEFO/FIFO batch's selling price (the earliest-expiring, oldest-created non-expired batch with stock > 0). Keeps Medicine Master display/fallback pricing aligned with the next batch to dispense. */
 async function syncEffectiveSaleRate(medicineId: string, tx: Prisma.TransactionClient): Promise<void> {
   const medicine = await tx.medicineMaster.findUnique({
     where: { id: medicineId },

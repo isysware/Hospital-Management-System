@@ -6,11 +6,7 @@ import {
 } from '../services/hospitalProfileService';
 import { CANONICAL_HOSPITAL_MANAGEMENT_NAV_GROUPS } from './portalNavigations';
 
-/**
- * Centralized Hospital Information
- * Strictly delegates to the centralized hospitalProfileService.
- * Zero fabricated registration, tax, or contact numbers.
- */
+/* Centralized Hospital Information Strictly delegates to the centralized hospitalProfileService. Zero fabricated registration, tax, or contact numbers. */
 export const HOSPITAL_INFO = {
   get name() {
     return getHospitalProfile().name || 'CH Sharif and Saeed Hospital';
@@ -157,10 +153,7 @@ export const PORTALS: PortalConfig[] = [
   },
 ];
 
-/**
- * @deprecated Legacy monolithic navigation definition retired in Phase 0.1 architecture alignment.
- * Active HMS portals strictly use PORTAL_NAVIGATION_MAP and CANONICAL_HOSPITAL_MANAGEMENT_NAV_GROUPS.
- */
+/* @deprecated Legacy monolithic navigation definition retired in Phase 0.1 architecture alignment. Active HMS portals strictly use PORTAL_NAVIGATION_MAP and CANONICAL_HOSPITAL_MANAGEMENT_NAV_GROUPS. */
 export const NAVIGATION_GROUPS: NavGroup[] = CANONICAL_HOSPITAL_MANAGEMENT_NAV_GROUPS;
 
 export const MOCK_DEPARTMENTS = [

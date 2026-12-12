@@ -5,12 +5,7 @@ import { formatDisplayDate } from '../utils/dateConstants';
 import { useQuery } from '@tanstack/react-query';
 import { queryClient, queryKeys } from '../queryClient';
 
-/**
- * Live Hospital Profile service — every field is fetched from and
- * persisted to `GET/PUT /api/v1/setup/hospital-profile` (backed by the
- * `hospital_profile` table). Backed by TanStack Query for instant
- * deduplication, caching, and synchronized updates across all portals.
- */
+/* Live Hospital Profile service — every field is fetched from and persisted to `GET/PUT /api/v1/setup/hospital-profile` (backed by the `hospital_profile` table). Backed by TanStack Query for instant deduplication, caching, and synchronized updates across all portals. */
 
 function formatServerTimestamp(iso?: string | Date | null): string {
   if (!iso) return DEFAULT_HOSPITAL_PROFILE.updatedAt;
@@ -66,9 +61,7 @@ function notifyProfileSubscribers(profile: HospitalProfile) {
   });
 }
 
-/**
- * Low-level query function that performs the network GET with AbortSignal
- */
+/* Low-level query function that performs the network GET with AbortSignal */
 async function fetchHospitalProfileFn(signal?: AbortSignal): Promise<HospitalProfile> {
   const res = await apiClient.get<{ data: Record<string, unknown> }>('/setup/hospital-profile', { signal });
   const profile = toHospitalProfile(res.data.data);
@@ -78,10 +71,7 @@ async function fetchHospitalProfileFn(signal?: AbortSignal): Promise<HospitalPro
   return profile;
 }
 
-/**
- * Fetches the authenticated hospital profile through the centralized QueryClient.
- * Deduplicates concurrent calls and caches results.
- */
+/* Fetches the authenticated hospital profile through the centralized QueryClient. Deduplicates concurrent calls and caches results. */
 export async function fetchHospitalProfile(): Promise<HospitalProfile> {
   return queryClient.fetchQuery({
     queryKey: queryKeys.hospitalProfile(),
@@ -148,11 +138,7 @@ export async function primeHospitalProfileCache(): Promise<void> {
   }
 }
 
-/**
- * Synchronous read of the last-fetched hospital profile, for print/export
- * utilities that cannot await. Always sourced from TanStack Query memory cache
- * or local cachedProfile fallback — never a mock or localStorage value.
- */
+/* Synchronous read of the last-fetched hospital profile, for print/export utilities that cannot await. Always sourced from TanStack Query memory cache or local cachedProfile fallback — never a mock or localStorage value. */
 export function getHospitalProfile(): HospitalProfile {
   const fromQuery = queryClient.getQueryData<HospitalProfile>(queryKeys.hospitalProfile());
   return fromQuery || cachedProfile;
@@ -166,10 +152,7 @@ export function getConfiguredHospitalProfile(): HospitalProfile {
   throw new Error('Hospital settings have not been loaded for this export.');
 }
 
-/**
- * Helper to format hospital physical address from profile.
- * Returns 'Not configured' if empty.
- */
+/* Helper to format hospital physical address from profile. Returns 'Not configured' if empty. */
 export function formatHospitalAddress(profile: HospitalProfile): string {
   const parts = [
     profile.addressLine1,
@@ -183,9 +166,7 @@ export function formatHospitalAddress(profile: HospitalProfile): string {
   return parts.length > 0 ? parts.join(', ') : 'Not configured';
 }
 
-/**
- * Helper to display field value or 'Not configured'
- */
+/* Helper to display field value or 'Not configured' */
 export function getProfileFieldValue(val?: string | null): string {
   if (val && typeof val === 'string' && val.trim().length > 0) {
     return val.trim();

@@ -1,7 +1,4 @@
-/**
- * Typed error hierarchy. Thrown from services, caught once by `errorHandler`
- * middleware, mapped to a consistent error envelope.
- */
+/* Typed error hierarchy. Thrown from services, caught once by `errorHandler` middleware, mapped to a consistent error envelope. */
 export type AppErrorCode =
   | 'VALIDATION_ERROR'
   | 'AUTHENTICATION_ERROR'

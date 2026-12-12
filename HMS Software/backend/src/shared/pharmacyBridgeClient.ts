@@ -195,9 +195,7 @@ export const pharmacyBridgeClient = {
     return null;
   },
 
-  /**
-   * Manual resync for when `notifyPatientCollected` failed.
-   */
+  /* Manual resync for when `notifyPatientCollected` failed. */
   async reconcileCollection(payload: {
     pharmacyInvoiceNumber: string;
     authoritativeCollectedAmount: number;

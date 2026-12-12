@@ -184,13 +184,7 @@ function ledgerTableHtml(
   `;
 }
 
-/**
- * The Admission Patient Record — the patient's ONE running Admission Ledger
- * (source-of-truth: the user's admission ledger spec §3/§4). Every inpatient
- * charge (regardless of department) and every payment (allocated or a pure
- * advance/deposit) shows here chronologically with a running balance —
- * never a new patient-facing invoice per charge (§1/§5/§6).
- */
+/* The Admission Patient Record — the patient's ONE running Admission Ledger (source-of-truth: the user's admission ledger spec §3/§4). Every inpatient charge (regardless of department) and every payment (allocated or a pure advance/deposit) shows here chronologically with a running balance — never a new patient-facing invoice per charge (§1/§5/§6). */
 export const AdmissionLedgerModal: React.FC<AdmissionLedgerModalProps> = ({ admissionId, onClose, onChanged, readOnly = false }) => {
   const toast = useToast();
   const [ledger, setLedger] = useState<AdmissionLedger | null>(null);

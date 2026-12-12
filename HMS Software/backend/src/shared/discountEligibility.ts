@@ -1,11 +1,7 @@
 import { prisma } from '../db/client';
 import { AuthorizationError } from './errors/AppError';
 
-/**
- * Evaluates whether an invoice line or service item is eligible for discount.
- * All hospital services, doctor charges, room/bed charges, and encounter fees
- * are eligible for discounts by default unless explicitly excluded (e.g. outsourced vendors).
- */
+/* Evaluates whether an invoice line or service item is eligible for discount. All hospital services, doctor charges, room/bed charges, and encounter fees are eligible for discounts by default unless explicitly excluded (e.g. outsourced vendors). */
 export function isEligibleHospitalService(serviceRateOrLine: any): boolean {
   if (!serviceRateOrLine) return true;
   // If a full line item is passed, or an object containing billingSource

@@ -26,14 +26,7 @@ import { User } from '../types';
 import { DepartmentService } from './departmentService';
 import { formatDisplayDate } from '../utils/dateConstants';
 
-/**
- * Live Wards/Rooms/Beds service â€” a single `GET /setup/wards-rooms-beds`
- * call returns the full Departmentâ†’Wardâ†’Roomâ†’Bed hierarchy (with computed
- * counts and resolved actor labels from `setup.service.ts`), which is then
- * flattened here into the three separate cached arrays the existing
- * flat-list UI (`Ward[]`, `Room[]`, `Bed[]`) expects. Same in-memory-cache
- * pattern as Departments/Services â€” never localStorage.
- */
+/* Live Wards/Rooms/Beds service â€” a single `GET /setup/wards-rooms-beds` call returns the full Departmentâ†’Wardâ†’Roomâ†’Bed hierarchy (with computed counts and resolved actor labels from `setup.service.ts`), which is then flattened here into the three separate cached arrays the existing flat-list UI (`Ward[]`, `Room[]`, `Bed[]`) expects. Same in-memory-cache pattern as Departments/Services â€” never localStorage. */
 
 export const VALID_WARD_TYPES: WardType[] = ['General', 'Private', 'Semi-Private', 'Other'];
 
@@ -172,12 +165,7 @@ function toRoom(
   };
 }
 
-/**
- * `room` is omitted for a direct Ward -> Bed (no Room in between); `ward` is
- * omitted for a standalone Room -> Bed (no parent Ward). At least one of the
- * two is always given â€” a Bed with neither is never persisted (see
- * createBedSchema's refine on the backend).
- */
+/* `room` is omitted for a direct Ward -> Bed (no Room in between); `ward` is omitted for a standalone Room -> Bed (no parent Ward). At least one of the two is always given â€” a Bed with neither is never persisted (see createBedSchema's refine on the backend). */
 function toBed(
   raw: Record<string, any>,
   room?: { name: string; roomNumber: string },
@@ -217,14 +205,7 @@ let cachedWards: Ward[] = [];
 let cachedRooms: Room[] = [];
 let cachedBeds: Bed[] = [];
 
-/**
- * Backend returns `{ wards, standaloneRooms }` â€” three structures are
- * flattened here into the three flat arrays (`Ward[]`, `Room[]`, `Bed[]`)
- * the existing UI expects:
- *   - Ward -> Room -> Bed:  rawWard.rooms[].beds[]
- *   - Ward -> Bed (direct): rawWard.beds[]
- *   - Room -> Bed (standalone, no Ward): res.data.data.standaloneRooms[].beds[]
- */
+/* Backend returns `{ wards, standaloneRooms }` â€” three structures are flattened here into the three flat arrays (`Ward[]`, `Room[]`, `Bed[]`) the existing UI expects: - Ward -> Room -> Bed: rawWard.rooms[].beds[] - Ward -> Bed (direct): rawWard.beds[] - Room -> Bed (standalone, no Ward): res.data.data.standaloneRooms[].beds[] */
 export const fetchWardHierarchyOptions = () => ({
     queryKey: queryKeys.wards.hierarchy(),
     queryFn: async ({ signal }: { signal: AbortSignal }) => {

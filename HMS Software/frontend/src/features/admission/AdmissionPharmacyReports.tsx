@@ -102,13 +102,7 @@ export const PharmacyClearanceStatusView: React.FC = () => (
   />
 );
 
-/**
- * Reporting Guide v7.5 §5.8 — Admission's read-only view of payment
- * requests it raised and the receipts Billing returned. Same underlying
- * data as Front Desk's §3.6 "Admission Hospital Payment Collection Report"
- * (`fetchAdmissionPaymentCollections`) — Billing is the source of truth for
- * collection, Admission only ever reads the synced status.
- */
+/* Reporting Guide v7.5 §5.8 — Admission's read-only view of payment requests it raised and the receipts Billing returned. Same underlying data as Front Desk's §3.6 "Admission Hospital Payment Collection Report" (`fetchAdmissionPaymentCollections`) — Billing is the source of truth for collection, Admission only ever reads the synced status. */
 export const AdmissionPaymentRequestStatusView: React.FC = () => (
   <GenericReportView<AdmissionPaymentCollectionRow>
     title="Hospital Payment Request & Status"

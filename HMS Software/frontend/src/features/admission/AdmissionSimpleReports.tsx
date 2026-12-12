@@ -18,12 +18,7 @@ import {
   PharmacyRequestFulfillmentRow,
 } from '../../services/admissionReportsService';
 
-/**
- * reporting.md §3 — the Admission reports that were combined/re-shaped for
- * the simplified 7-report menu. Register and Discharge Clearance live in
- * `AdmissionExtraReports.tsx`. Admission never collects cash: every money
- * column here is read-only Hospital billing status, never Pharmacy.
- */
+/* reporting.md §3 — the Admission reports that were combined/re-shaped for the simplified 7-report menu. Register and Discharge Clearance live in `AdmissionExtraReports.tsx`. Admission never collects cash: every money column here is read-only Hospital billing status, never Pharmacy. */
 
 const AdmissionNoInput: React.FC<{ value: string; onChange: React.ChangeEventHandler<HTMLInputElement> }> = (props) => (
   <div className="w-40">
@@ -43,12 +38,7 @@ const ViewButton: React.FC<{ onClick: () => void; title: string }> = ({ onClick,
   </button>
 );
 
-/**
- * #1 Admission Summary — one row per department (admissions, discharges,
- * active, pending discharge, occupied / available beds, Hospital due). No KPI
- * cards: every figure is in the table, totals in the footer row. Also used by
- * Super Admin / Admin as "Admission & Bed Summary". Compact so all columns fit.
- */
+/* #1 Admission Summary — one row per department (admissions, discharges, active, pending discharge, occupied / available beds, Hospital due). No KPI cards: every figure is in the table, totals in the footer row. Also used by Super Admin / Admin as "Admission & Bed Summary". Compact so all columns fit. */
 export const AdmissionSummaryView: React.FC<{ title?: string; subtitle?: string }> = ({
   title = 'Admission Summary',
   subtitle = 'Admissions, discharges, active patients, beds, pending discharge and Hospital outstanding for the period.',

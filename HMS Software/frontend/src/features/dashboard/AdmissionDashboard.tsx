@@ -47,11 +47,7 @@ function getGreeting(name: string): string {
   return `Good ${timeStr}, ${firstName}`;
 }
 
-/**
- * Admission Dashboard — canonical design.md implementation for Inpatient Operations.
- * Adheres strictly to design system typography, HospitalKpiHeader (§4.2),
- * dark emerald headers (§4.5), and intuitive ward occupancy cards.
- */
+/* Admission Dashboard — canonical design.md implementation for Inpatient Operations. Adheres strictly to design system typography, HospitalKpiHeader (§4.2), dark emerald headers (§4.5), and intuitive ward occupancy cards. */
 export const AdmissionDashboard: React.FC = () => {
   const { navigate } = useRouter();
   const { currentUser } = useAuth();

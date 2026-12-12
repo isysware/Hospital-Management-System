@@ -1,19 +1,4 @@
-/**
- * medicine-packaging-plan — regression test suite for the configurable
- * packaging/unit architecture (Unit master, MedicinePackagingLevel,
- * Purchase/POS unit conversion, batch packaging snapshots).
- *
- * No test framework is wired into this project yet, so this is a
- * self-contained, repeatable script against the running dev API — each
- * check is an assertion that throws (and the process exits 1) on failure,
- * printing a ✅/❌ per case. All test medicines are cleaned up at the end
- * (and cleaned up first, in case a previous run was interrupted).
- *
- * Prereqs: backend dev server running on :4100, superadmin credentials
- * below valid for this environment.
- *
- * Run with: npx tsx scripts/test-packaging-architecture.ts
- */
+/* medicine-packaging-plan — regression test suite for the configurable packaging/unit architecture (Unit master, MedicinePackagingLevel, Purchase/POS unit conversion, batch packaging snapshots). No test framework is wired into this project yet, so this is a self-contained, repeatable script against the running dev API — each check is an assertion that throws (and the process exits 1) on failure, printing a ✅/❌ per case. All test medicines are cleaned up at the end (and cleaned up first, in case a previous run was interrupted). Prereqs: backend dev server running on :4100, superadmin credentials below valid for this environment. Run with: npx tsx scripts/test-packaging-architecture.ts */
 import { PrismaClient } from '@prisma/client';
 
 const API_BASE = 'http://localhost:4100/api/v1';

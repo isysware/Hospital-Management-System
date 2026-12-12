@@ -1,8 +1,6 @@
 import * as XLSX from 'xlsx-js-style';
 
-/**
- * Professional Navy Blue Header Style matching Pharmacy & Hospital Executive styling
- */
+/* Professional Navy Blue Header Style matching Pharmacy & Hospital Executive styling */
 export const NAVY_HEADER_STYLE = {
   fill: {
     fgColor: { rgb: '0E3A5D' }, // Deep Hospital Navy Blue
@@ -61,9 +59,7 @@ export const OPTIONAL_CELL_STYLE = {
   alignment: { horizontal: 'center', vertical: 'center' },
 };
 
-/**
- * Apply cell styles to sheet header and rows
- */
+/* Apply cell styles to sheet header and rows */
 export function applyTableStyles(
   ws: XLSX.WorkSheet,
   headers: string[],
@@ -1036,9 +1032,7 @@ export function downloadCompleteWardsRoomsBedsTemplate(): void {
   XLSX.writeFile(wb, `hospital_inpatient_setup_template_${new Date().toISOString().slice(0, 10)}.xlsx`);
 }
 
-/**
- * Downloads a single-sheet Unified Inpatient Template
- */
+/* Downloads a single-sheet Unified Inpatient Template */
 export function downloadUnifiedInpatientTemplate(): void {
   const wb = XLSX.utils.book_new();
 
@@ -1065,10 +1059,7 @@ export function downloadUnifiedInpatientTemplate(): void {
 // 7. SMART EXCEL & CSV FILE PARSER
 // ─────────────────────────────────────────────────────────────────────────────
 
-/**
- * Normalizes header string: strips asterisks, underscores, spaces, hyphens, and lowercases.
- * e.g., "Service Name *" -> "servicename", "department_code" -> "departmentcode"
- */
+/* Normalizes header string: strips asterisks, underscores, spaces, hyphens, and lowercases. e.g., "Service Name *" -> "servicename", "department_code" -> "departmentcode" */
 export function normalizeHeaderKey(header: string): string {
   return String(header || '')
     .toLowerCase()
@@ -1076,10 +1067,7 @@ export function normalizeHeaderKey(header: string): string {
     .trim();
 }
 
-/**
- * Detects the most relevant data sheet in a multi-sheet workbook,
- * skipping instruction and metadata sheets.
- */
+/* Detects the most relevant data sheet in a multi-sheet workbook, skipping instruction and metadata sheets. */
 export function pickDataSheetName(
   workbook: XLSX.WorkBook,
   expectedKeywords: string[]
@@ -1118,10 +1106,7 @@ export function pickDataSheetName(
   return bestSheet;
 }
 
-/**
- * Reads any Excel (.xlsx, .xls) or CSV file as an ArrayBuffer
- * and returns forgivingly mapped row objects.
- */
+/* Reads any Excel (.xlsx, .xls) or CSV file as an ArrayBuffer and returns forgivingly mapped row objects. */
 export async function parseExcelOrCsvFile(
   file: File,
   expectedKeywords: string[] = []
@@ -1154,12 +1139,7 @@ export interface AllInOneInpatientParsed {
   bedsRows: any[];
 }
 
-/**
- * Intelligently parses an All-in-One Inpatient Workbook.
- * Supports BOTH:
- *  1. Unified single sheet (each row contains Ward, Room, and Bed together)
- *  2. Multi-tab workbook (separate Wards, Rooms, Beds sheets)
- */
+/* Intelligently parses an All-in-One Inpatient Workbook. Supports BOTH: 1. Unified single sheet (each row contains Ward, Room, and Bed together) 2. Multi-tab workbook (separate Wards, Rooms, Beds sheets) */
 export async function parseAllInOneInpatientFile(file: File): Promise<AllInOneInpatientParsed> {
   const buffer = await file.arrayBuffer();
   const workbook = XLSX.read(buffer, { type: 'array' });

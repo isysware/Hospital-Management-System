@@ -24,14 +24,7 @@ const PAYMENT_TERMS_OPTIONS = [
   'Monthly Account Statement',
 ];
 
-/**
- * Supplier Directory (inventory.md §5.1, §9 step 12).
- * Features:
- * - Top KPI summary cards for vendor base, active counts, and current payables.
- * - Standardized Payment Terms dropdowns.
- * - Multi-action row items: Open Ledger, Pay Supplier, View Detail, Edit.
- * - Real-time filtering by search, payment terms, and active/inactive status.
- */
+/* Supplier Directory (inventory.md §5.1, §9 step 12). Features: - Top KPI summary cards for vendor base, active counts, and current payables. - Standardized Payment Terms dropdowns. - Multi-action row items: Open Ledger, Pay Supplier, View Detail, Edit. - Real-time filtering by search, payment terms, and active/inactive status. */
 export const SupplierDirectoryView: React.FC = () => {
   const { navigate } = useRouter();
   const toast = useToast();

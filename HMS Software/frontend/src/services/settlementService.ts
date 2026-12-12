@@ -5,12 +5,7 @@ import { toErrorMessage } from '../utils/apiErrors';
 import { formatDateTimeDDMMYYYY } from '../utils/formatters';
 import { queryClient, queryKeys } from '../queryClient';
 
-/**
- * My Account Settlement — backed by `/api/v1/cash/settlements*`
- * (HMS_V7.2_NEW_REQUIREMENTS.md §3.3). Closes out every currently-unsettled
- * `UserCashBalance` row (the same ones `My Balance Sheet` shows) into one
- * settlement record.
- */
+/* My Account Settlement — backed by `/api/v1/cash/settlements*` (HMS_V7.2_NEW_REQUIREMENTS.md §3.3). Closes out every currently-unsettled `UserCashBalance` row (the same ones `My Balance Sheet` shows) into one settlement record. */
 
 export type SettlementStatus = 'PREPARED' | 'SUBMITTED' | 'ACCEPTED' | 'PARTIALLY_ACCEPTED' | 'RETURNED' | 'REJECTED' | 'REVERSED';
 

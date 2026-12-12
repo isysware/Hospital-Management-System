@@ -11,14 +11,7 @@ interface RoomChargeDayCloseSectionProps {
 
 const todayIso = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Karachi' }).format(new Date());
 
-/**
- * Super Admin "Close Day" action — posts one room/bed accommodation charge
- * to every currently ACTIVE, bed-assigned admission for the chosen date, so
- * the daily room rate keeps re-billing for as long as a patient stays
- * admitted. The rate always comes from the occupied Room/Bed's own
- * configured daily rate (never hardcoded); `profile.ipdDailyRoomBedPostingTime` here is
- * shown only as a reference for WHEN staff should run it.
- */
+/* Super Admin "Close Day" action — posts one room/bed accommodation charge to every currently ACTIVE, bed-assigned admission for the chosen date, so the daily room rate keeps re-billing for as long as a patient stays admitted. The rate always comes from the occupied Room/Bed's own configured daily rate (never hardcoded); `profile.ipdDailyRoomBedPostingTime` here is shown only as a reference for WHEN staff should run it. */
 export const RoomChargeDayCloseSection: React.FC<RoomChargeDayCloseSectionProps> = ({ profile }) => {
   const toast = useToast();
   const [history, setHistory] = useState<HospitalDayCloseRecord[]>([]);

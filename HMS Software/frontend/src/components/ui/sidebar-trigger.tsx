@@ -9,10 +9,7 @@ interface SidebarTriggerProps extends React.ButtonHTMLAttributes<HTMLButtonEleme
   showTooltip?: boolean;
 }
 
-/**
- * Shadcn-style Sidebar Trigger / Closer component
- * Provides a clean, tactile collapse/expand button with smooth panel-left icon
- */
+/* Shadcn-style Sidebar Trigger / Closer component Provides a clean, tactile collapse/expand button with smooth panel-left icon */
 export const SidebarTrigger = React.forwardRef<HTMLButtonElement, SidebarTriggerProps>(
   ({ isCollapsed = false, onToggle, className, showTooltip = true, ...props }, ref) => {
     return (

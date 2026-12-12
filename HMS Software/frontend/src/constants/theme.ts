@@ -1,7 +1,4 @@
-/**
- * Centralized Design System & Theme Tokens for CH Sharif and Saeed Hospital HMS
- * Developed by iSysware Software Solutions
- */
+/* Centralized Design System & Theme Tokens for CH Sharif and Saeed Hospital HMS Developed by iSysware Software Solutions */
 
 export const THEME_COLORS = {
   // Brand Primary Green

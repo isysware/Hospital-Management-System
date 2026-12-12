@@ -16,11 +16,7 @@ import type {
   CashSettlementReportQuery,
 } from './inventoryReports.schemas';
 
-/**
- * Inventory Reporting Center (inventory.md §7/§8, §9 step 7) — one report
- * per PDF's 8-report list, each reading real posted source tables (no mock
- * rows), same convention as `frontdeskReportsService`.
- */
+/* Inventory Reporting Center (inventory.md §7/§8, §9 step 7) — one report per PDF's 8-report list, each reading real posted source tables (no mock rows), same convention as `frontdeskReportsService`. */
 
 const userSummarySelect = { id: true, displayName: true, username: true } as const;
 

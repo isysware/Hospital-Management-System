@@ -39,13 +39,7 @@ const Row: React.FC<{ label: React.ReactNode; children: React.ReactNode; strong?
   </tr>
 );
 
-/**
- * My Account Settlement (reporting.md §2 #9) — deliberately simple:
- * 1. Settle Current Shift: one table, ONE amount to type (cash counted in the
- *    drawer). The difference is computed; a reason is asked only when there
- *    is a difference. The counted cash is recorded as handed over in full.
- * 2. Settlement History: the same filtered report table every other report uses.
- */
+/* My Account Settlement (reporting.md §2 #9) — deliberately simple: 1. Settle Current Shift: one table, ONE amount to type (cash counted in the drawer). The difference is computed; a reason is asked only when there is a difference. The counted cash is recorded as handed over in full. 2. Settlement History: the same filtered report table every other report uses. */
 export const MyAccountSettlementView: React.FC = () => {
   const toast = useToast();
   const { navigate } = useRouter();

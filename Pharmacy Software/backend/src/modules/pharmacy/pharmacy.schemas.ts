@@ -4,12 +4,7 @@ export const idParamsSchema = z.object({ id: z.string().uuid() });
 export const batchIdParamsSchema = z.object({ id: z.string().uuid(), batchId: z.string().uuid() });
 export const invoiceIdParamsSchema = z.object({ id: z.string().uuid() });
 
-/**
- * medicine-packaging-plan Phase 4 — one additional pack level ABOVE the base
- * unit (e.g. "Strip = 10 Tablet", "Box = 100 Tablet"). The base unit itself
- * (level 0, conversionToBase = 1) is implicit from `baseUnitId` and never
- * sent as one of these.
- */
+/* medicine-packaging-plan Phase 4 — one additional pack level ABOVE the base unit (e.g. "Strip = 10 Tablet", "Box = 100 Tablet"). The base unit itself (level 0, conversionToBase = 1) is implicit from `baseUnitId` and never sent as one of these. */
 const packagingLevelInputSchema = z.object({
   unitId: z.string().uuid(),
   conversionToBase: z.coerce.number().positive(),

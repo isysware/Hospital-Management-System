@@ -35,11 +35,7 @@ function getGreeting(name: string): string {
   return `Good ${timeStr}, ${firstName}`;
 }
 
-/**
- * Admin Dashboard — mirrors SuperAdmin's executive aesthetics and command center layout
- * per canonical design.md specifications (emerald palette, Inter typography, HospitalKpiHeader,
- * dark emerald table header strip, and clean filter bar).
- */
+/* Admin Dashboard — mirrors SuperAdmin's executive aesthetics and command center layout per canonical design.md specifications (emerald palette, Inter typography, HospitalKpiHeader, dark emerald table header strip, and clean filter bar). */
 export const AdminDashboard: React.FC = () => {
   const { navigate } = useRouter();
   const { currentUser } = useAuth();

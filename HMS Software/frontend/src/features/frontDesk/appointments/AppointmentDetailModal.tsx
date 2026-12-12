@@ -47,10 +47,7 @@ const SectionHeading: React.FC<{ title: string }> = ({ title }) => (
   </h4>
 );
 
-/**
- * Appointment Detail Modal matching Add New Staff modal design:
- * Clean green header box at the top, clear section headers, and standard field inputs.
- */
+/* Appointment Detail Modal matching Add New Staff modal design: Clean green header box at the top, clear section headers, and standard field inputs. */
 export const AppointmentDetailModal: React.FC<AppointmentDetailModalProps> = ({
   appointmentId,
   onClose,

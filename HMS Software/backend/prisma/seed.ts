@@ -3,23 +3,7 @@ import bcrypt from 'bcryptjs';
 import { PrismaClient } from '@prisma/client';
 import { env } from '../src/config/env';
 
-/**
- * Dev/staging bootstrap seed (§6.16–§6.17). Idempotent — safe to run
- * repeatedly against the same database. Seeds:
- *   1. Singleton Hospital Profile (unconfigured fields stay null — never
- *      fabricated, D16 p.6/p.27).
- *   2. A minimal set of reference Departments (clinical + administrative).
- *   3. A Ward → Room → Bed hierarchy example.
- *   4. The first protected Super Admin account, and an Admin account.
- *
- * Per §6.17, the Super Admin bootstrap only ever runs against an empty
- * `portal_users` table (guarded by a SUPER_ADMIN count check) — a second
- * Super Admin must be created by an existing one through the API, never
- * by re-running this script. The Admin account follows the same
- * idempotency guard by email.
- *
- * Run with: npm run prisma:seed  (or `npx prisma db seed`)
- */
+/* Dev/staging bootstrap seed (§6.16–§6.17). Idempotent — safe to run repeatedly against the same database. Seeds: 1. Singleton Hospital Profile (unconfigured fields stay null — never fabricated, D16 p.6/p.27). 2. A minimal set of reference Departments (clinical + administrative). 3. A Ward → Room → Bed hierarchy example. 4. The first protected Super Admin account, and an Admin account. Per §6.17, the Super Admin bootstrap only ever runs against an empty `portal_users` table (guarded by a SUPER_ADMIN count check) — a second Super Admin must be created by an existing one through the API, never by re-running this script. The Admin account follows the same idempotency guard by email. Run with: npm run prisma:seed (or `npx prisma db seed`) */
 const prisma = new PrismaClient();
 
 async function seedHospitalProfile() {

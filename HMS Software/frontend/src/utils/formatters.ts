@@ -5,19 +5,13 @@ export function cn(...inputs: ClassValue[]): string {
   return twMerge(clsx(inputs));
 }
 
-/**
- * Formats a number into PKR (Pakistani Rupee) currency format
- * e.g., 1420500 -> "PKR 1,420,500"
- */
+/* Formats a number into PKR (Pakistani Rupee) currency format e.g., 1420500 -> "PKR 1,420,500" */
 export interface FormatPKROptions {
   decimals?: number;
   showPrefix?: boolean;
 }
 
-/**
- * Formats a number into PKR (Pakistani Rupee) currency format with 2 decimal places
- * e.g., 30000 -> "PKR 30,000.00", 967.74 -> "PKR 967.74"
- */
+/* Formats a number into PKR (Pakistani Rupee) currency format with 2 decimal places e.g., 30000 -> "PKR 30,000.00", 967.74 -> "PKR 967.74" */
 export function formatPKR(
   amount: number | string | null | undefined,
   optionsOrDecimals?: number | FormatPKROptions
@@ -45,11 +39,7 @@ export function formatPKR(
   return showPrefix ? `PKR ${formatted}` : formatted;
 }
 
-/**
- * Monetary amount without the "PKR" prefix — for tables whose header already says PKR.
- * Formats with 2 decimal places by default.
- * e.g., 30000 -> "30,000.00", 967.74 -> "967.74"
- */
+/* Monetary amount without the "PKR" prefix — for tables whose header already says PKR. Formats with 2 decimal places by default. e.g., 30000 -> "30,000.00", 967.74 -> "967.74" */
 export function formatAmount(
   amount: number | string | null | undefined,
   optionsOrDecimals?: number | FormatPKROptions
@@ -69,9 +59,7 @@ export function formatNumber(num: number | string | null | undefined): string {
   return new Intl.NumberFormat('en-PK').format(numeric);
 }
 
-/**
- * Formats a phone number for display (+92 300 1234567)
- */
+/* Formats a phone number for display (+92 300 1234567) */
 export function formatPhone(phone: string): string {
   const cleaned = ('' + phone).replace(/\D/g, '');
   if (cleaned.length === 11 && cleaned.startsWith('0')) {
@@ -83,10 +71,7 @@ export function formatPhone(phone: string): string {
   return phone;
 }
 
-/**
- * Automatically formats a CNIC string into the standard Pakistani format:
- * XXXXX-XXXXXXX-X (13 digits with dashes auto-inserted as user types)
- */
+/* Automatically formats a CNIC string into the standard Pakistani format: XXXXX-XXXXXXX-X (13 digits with dashes auto-inserted as user types) */
 export function formatCnicInput(raw?: string | null): string {
   if (!raw) return '';
   const cleanDigits = raw.replace(/\D/g, '').slice(0, 13);
@@ -99,11 +84,7 @@ export function formatCnicInput(raw?: string | null): string {
   return cleanDigits;
 }
 
-/**
- * Automatically formats a Pakistani mobile phone number:
- * 03XX-XXXXXXX (11 digits max with dash auto-inserted after 4 digits).
- * Strictly guarantees that the phone number NEVER exceeds 11 digits.
- */
+/* Automatically formats a Pakistani mobile phone number: 03XX-XXXXXXX (11 digits max with dash auto-inserted after 4 digits). Strictly guarantees that the phone number NEVER exceeds 11 digits. */
 export function formatPhoneInput(raw?: string | null): string {
   if (!raw) return '';
   let cleanDigits = raw.replace(/\D/g, '');
@@ -117,28 +98,20 @@ export function formatPhoneInput(raw?: string | null): string {
   return cleanDigits;
 }
 
-/**
- * Validates that a mobile number contains exactly 11 digits and starts with 03.
- */
+/* Validates that a mobile number contains exactly 11 digits and starts with 03. */
 export function isValidPhoneInput(raw?: string | null): boolean {
   if (!raw || !raw.trim()) return false;
   const digits = raw.replace(/\D/g, '');
   return digits.length === 11 && digits.startsWith('03');
 }
 
-/**
- * Automatically capitalizes the first letter of text and after sentence endings (. ! ?),
- * while keeping the rest in natural case as the user types (preventing forced ALL CAPS).
- */
+/* Automatically capitalizes the first letter of text and after sentence endings (. ! ?), while keeping the rest in natural case as the user types (preventing forced ALL CAPS). */
 export function formatSentenceCase(val?: string | null): string {
   if (!val) return '';
   return val.replace(/(^\s*|[.!?]\s+)([a-z])/g, (_, prefix, char) => prefix + char.toUpperCase());
 }
 
-/**
- * Normalizes full sentence on blur: if the entire string was entered in ALL CAPS,
- * converts to sentence case (First letter capital, rest lowercase).
- */
+/* Normalizes full sentence on blur: if the entire string was entered in ALL CAPS, converts to sentence case (First letter capital, rest lowercase). */
 export function normalizeSentenceCase(val?: string | null): string {
   if (!val) return '';
   const trimmed = val.trim();
@@ -148,18 +121,13 @@ export function normalizeSentenceCase(val?: string | null): string {
   return formatSentenceCase(val);
 }
 
-/**
- * Formats name inputs (Patient Full Name, Guardian Name):
- * Capitalizes the first letter of each word (Title Case) as user types.
- */
+/* Formats name inputs (Patient Full Name, Guardian Name): Capitalizes the first letter of each word (Title Case) as user types. */
 export function formatTitleCase(val?: string | null): string {
   if (!val) return '';
   return val.replace(/(^|\s|-)([a-z])/g, (_, prefix, char) => prefix + char.toUpperCase());
 }
 
-/**
- * Normalizes name on blur: if entered in ALL CAPS, converts to Title Case.
- */
+/* Normalizes name on blur: if entered in ALL CAPS, converts to Title Case. */
 export function normalizeTitleCase(val?: string | null): string {
   if (!val) return '';
   const trimmed = val.trim();
@@ -171,10 +139,7 @@ export function normalizeTitleCase(val?: string | null): string {
   return formatTitleCase(val);
 }
 
-/**
- * Formats a Date object or ISO date string into standard Pakistani / UK DD/MM/YYYY format
- * e.g. "2026-09-23" -> "23/09/2026"
- */
+/* Formats a Date object or ISO date string into standard Pakistani / UK DD/MM/YYYY format e.g. "2026-09-23" -> "23/09/2026" */
 export function formatDateDDMMYYYY(date?: Date | string | null): string {
   if (!date) return '';
   const d = typeof date === 'string' ? new Date(date) : date;
@@ -185,10 +150,7 @@ export function formatDateDDMMYYYY(date?: Date | string | null): string {
   return `${day}/${month}/${year}`;
 }
 
-/**
- * Formats a Date object or ISO timestamp into DD/MM/YYYY, hh:mm A
- * e.g. "2026-09-23T10:15:00Z" -> "23/09/2026, 10:15 AM"
- */
+/* Formats a Date object or ISO timestamp into DD/MM/YYYY, hh:mm A e.g. "2026-09-23T10:15:00Z" -> "23/09/2026, 10:15 AM" */
 export function formatDateTimeDDMMYYYY(date?: Date | string | null): string {
   if (!date) return '';
   const d = typeof date === 'string' ? new Date(date) : date;
@@ -198,11 +160,7 @@ export function formatDateTimeDDMMYYYY(date?: Date | string | null): string {
   return `${dateStr}, ${timeStr}`;
 }
 
-/**
- * Formats inventory references, voucher numbers, and IDs into short numbers
- * strictly max 5 to 6 characters (e.g. GRN-01, ITM-01, PAY-01, BN-01, ISS-01, RET-01, EXP-01).
- * Also compresses any legacy long date strings like "GRN-20260928-003" into "GRN-03".
- */
+/* Formats inventory references, voucher numbers, and IDs into short numbers strictly max 5 to 6 characters (e.g. GRN-01, ITM-01, PAY-01, BN-01, ISS-01, RET-01, EXP-01). Also compresses any legacy long date strings like "GRN-20260928-003" into "GRN-03". */
 export function formatShortRef(ref?: string | null, fallbackId?: string, prefix = 'REF'): string {
   if (ref && ref.trim()) {
     const clean = ref.trim();

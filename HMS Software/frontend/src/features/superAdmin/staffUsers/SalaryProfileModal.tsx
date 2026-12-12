@@ -14,12 +14,7 @@ interface SalaryProfileModalProps {
 
 type SalaryTaxMethod = 'PERCENTAGE' | 'FIXED' | '';
 
-/**
- * v7.2 Salary Profile / Salary Tax (HMS_V7.2_NEW_REQUIREMENTS.md §2.7) —
- * independent of Doctor Commission Tax. Saving always creates a new
- * effective-dated profile row server-side (closing out whichever was
- * previously current), never edits history in place.
- */
+/* v7.2 Salary Profile / Salary Tax (HMS_V7.2_NEW_REQUIREMENTS.md §2.7) — independent of Doctor Commission Tax. Saving always creates a new effective-dated profile row server-side (closing out whichever was previously current), never edits history in place. */
 export const SalaryProfileModal: React.FC<SalaryProfileModalProps> = ({ isOpen, onClose, staff, onSuccess }) => {
   const [isLoadingCurrent, setIsLoadingCurrent] = useState(false);
   const [currentProfile, setCurrentProfile] = useState<Record<string, any> | null>(null);

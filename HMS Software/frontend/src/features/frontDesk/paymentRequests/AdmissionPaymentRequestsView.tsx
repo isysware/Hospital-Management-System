@@ -36,13 +36,7 @@ const STATUS_BADGE: Record<PaymentRequestStatus, string> = {
   CANCELLED: 'bg-rose-50 text-rose-700 border border-rose-200',
 };
 
-/**
- * Front Desk queue for `AdmissionPaymentRequest` rows the Admission portal
- * raises (HMS_V7.2_NEW_REQUIREMENTS.md §3.3) — real, backed by
- * `services/paymentRequestService.ts` → `/api/v1/admission-payment-requests*`.
- * Defaults to the active queue (Pending + Partially Fulfilled); pick a
- * status to see the rest.
- */
+/* Front Desk queue for `AdmissionPaymentRequest` rows the Admission portal raises (HMS_V7.2_NEW_REQUIREMENTS.md §3.3) — real, backed by `services/paymentRequestService.ts` → `/api/v1/admission-payment-requests*`. Defaults to the active queue (Pending + Partially Fulfilled); pick a status to see the rest. */
 export const AdmissionPaymentRequestsView: React.FC = () => {
   const [statusFilter, setStatusFilter] = useState<PaymentRequestStatus | ''>('');
   const [requests, setRequests] = useState<PaymentRequestRecord[]>([]);

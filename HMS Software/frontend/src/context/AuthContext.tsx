@@ -60,10 +60,7 @@ function clearStoredAuth() {
   }
 }
 
-/**
- * Validates and normalizes restored localStorage sessions.
- * Never blindly trusts persisted allowedPortals or stale sessions.
- */
+/* Validates and normalizes restored localStorage sessions. Never blindly trusts persisted allowedPortals or stale sessions. */
 function validateAndNormalizeRestoredSession(): {
   user: User;
   session: UserSession;

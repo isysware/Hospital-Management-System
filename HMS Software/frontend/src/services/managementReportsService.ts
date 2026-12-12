@@ -5,11 +5,7 @@ import type { ReportDatePreset, ReportResult } from '../components/reports/Gener
 import type { FilterOption } from '../components/reports/reportFilters';
 import { queryClient, queryKeys } from '../queryClient';
 
-/**
- * Admin / Super Admin management report fetchers — `/api/v1/reports/management/*`
- * (`hms-backend/src/modules/reports/managementReports.*`, reporting.md §8.3).
- * Each returns `GenericReportView`'s `ReportResult<T>` directly.
- */
+/* Admin / Super Admin management report fetchers — `/api/v1/reports/management/*` (`hms-backend/src/modules/reports/managementReports.*`, reporting.md §8.3). Each returns `GenericReportView`'s `ReportResult<T>` directly. */
 
 type RangeParams = { preset: ReportDatePreset; fromDate?: string; toDate?: string; signal?: AbortSignal };
 export type ReportFilters = Record<string, string | undefined>;

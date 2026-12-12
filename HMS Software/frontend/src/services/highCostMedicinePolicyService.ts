@@ -1,10 +1,6 @@
 import apiClient from './apiClient';
 
-/**
- * Live High-Cost Medicine Authorization Policy service — singleton config
- * backed by `/api/v1/setup/high-cost-medicine-policy`
- * (HMS_V7.2_NEW_REQUIREMENTS.md §2.6).
- */
+/* Live High-Cost Medicine Authorization Policy service — singleton config backed by `/api/v1/setup/high-cost-medicine-policy` (HMS_V7.2_NEW_REQUIREMENTS.md §2.6). */
 
 export type ThresholdBasis = 'LINE_TOTAL' | 'PER_UNIT';
 export type CombinedLogic = 'ATTENDANT_ONLY' | 'MANAGEMENT_ONLY' | 'EITHER' | 'BOTH';

@@ -22,9 +22,7 @@ export interface UpdateFloorInput {
 
 let cachedFloors: HospitalFloor[] = [];
 
-/**
- * Low-level query function to fetch hospital floors with AbortSignal support
- */
+/* Low-level query function to fetch hospital floors with AbortSignal support */
 async function fetchFloorsFn(signal?: AbortSignal): Promise<HospitalFloor[]> {
   try {
     const res = await apiClient.get<{ data: HospitalFloor[] }>('/setup/floors', { signal });
@@ -37,10 +35,7 @@ async function fetchFloorsFn(signal?: AbortSignal): Promise<HospitalFloor[]> {
 }
 
 export class FloorService {
-  /**
-   * Fetches all hospital floors from backend PostgreSQL database via TanStack Query.
-   * Concurrent requests are automatically deduplicated into a single network call.
-   */
+  /* Fetches all hospital floors from backend PostgreSQL database via TanStack Query. Concurrent requests are automatically deduplicated into a single network call. */
   static async fetchFloors(): Promise<HospitalFloor[]> {
     return queryClient.fetchQuery({
       queryKey: queryKeys.floors(),
@@ -49,17 +44,13 @@ export class FloorService {
     });
   }
 
-  /**
-   * Gets cached floors synchronously from TanStack Query memory or local fallback.
-   */
+  /* Gets cached floors synchronously from TanStack Query memory or local fallback. */
   static getCachedFloors(): HospitalFloor[] {
     const fromQuery = queryClient.getQueryData<HospitalFloor[]>(queryKeys.floors());
     return fromQuery && fromQuery.length > 0 ? fromQuery : cachedFloors;
   }
 
-  /**
-   * Creates a new hospital floor in database and invalidates floor query cache.
-   */
+  /* Creates a new hospital floor in database and invalidates floor query cache. */
   static async createFloor(data: CreateFloorInput): Promise<HospitalFloor> {
     const res = await apiClient.post<{ data: HospitalFloor }>('/setup/floors', data);
     const created = res.data.data;
@@ -69,9 +60,7 @@ export class FloorService {
     return created;
   }
 
-  /**
-   * Updates an existing hospital floor in database and invalidates floor query cache.
-   */
+  /* Updates an existing hospital floor in database and invalidates floor query cache. */
   static async updateFloor(id: string, data: UpdateFloorInput): Promise<HospitalFloor> {
     const res = await apiClient.patch<{ data: HospitalFloor }>(`/setup/floors/${id}`, data);
     const updated = res.data.data;
@@ -81,9 +70,7 @@ export class FloorService {
     return updated;
   }
 
-  /**
-   * Deletes a floor from database and invalidates floor query cache.
-   */
+  /* Deletes a floor from database and invalidates floor query cache. */
   static async deleteFloor(id: string): Promise<void> {
     await apiClient.delete(`/setup/floors/${id}`);
     cachedFloors = cachedFloors.filter((f) => f.id !== id);
@@ -92,9 +79,7 @@ export class FloorService {
   }
 }
 
-/**
- * Declarative React hook for subscribing to hospital floors
- */
+/* Declarative React hook for subscribing to hospital floors */
 export function useFloorsQuery() {
   return useQuery({
     queryKey: queryKeys.floors(),

@@ -37,6 +37,8 @@ const department = { select: { id: true, name: true, fulfillmentOwnership: true,
 const invoiceSelect = {
   id: true, createdAt: true, status: true, total: true, patientShare: true, panelReceivable: true,
   panelPatientId: true, corporatePanelId: true, selfPayEncounterId: true, department,
+  doctorStaffId: true, doctor: { select: { id: true, fullName: true } },
+  queueShiftId: true, queueShiftCode: true, queueShiftName: true,
   appointment: { select: { department } },
   lines: { select: { id: true, billingSource: true, lineGross: true, discountAmount: true, lineNet: true, patientShare: true, panelReceivable: true,
     serviceRate: { select: { providerType: true, department } } } },
@@ -60,7 +62,14 @@ async function readReport(query: SummaryQuery, db: Prisma.TransactionClient) {
   const payer = query.payerType === 'PANEL' ? { panelPatientId: { not: null } } : query.payerType === 'SELF_PAY' ? { panelPatientId: null } : {};
   const cohortIds = 'invoiceIds' in query ? query.invoiceIds : null;
   const encounter = query.encounterType === 'OPD' ? { OR: [{ encounterType: 'OPD' as const }, { sourceType: 'APPOINTMENT' as const, encounterType: null }] } : { encounterType: query.encounterType };
-  const invoices = await db.hospitalInvoice.findMany({ where: { ...encounter, ...(!cohortIds ? payer : {}), ...(cohortIds ? { id: { in: cohortIds } } : {}), createdAt: { lte: range.end } }, select: invoiceSelect });
+  const invoices = await db.hospitalInvoice.findMany({ where: {
+    ...encounter,
+    ...(!cohortIds ? payer : {}),
+    ...(cohortIds ? { id: { in: cohortIds } } : {}),
+    ...(query.doctorStaffId ? { doctorStaffId: query.doctorStaffId } : {}),
+    ...(query.shiftId ? { queueShiftId: query.shiftId } : {}),
+    createdAt: { lte: range.end },
+  }, select: invoiceSelect });
   const groups = new Map<string, { key: string; label: string; departmentId: string | null; ownership: string | null; providerName: string | null; grossSale: Decimal; discounts: Decimal; netSale: Decimal }>();
   const warnings = new Set<string>(), patients = new Set<string>();
   const methods = new Map<string, Decimal>(), accounts = new Map<string, Decimal>();
@@ -136,6 +145,7 @@ async function readReport(query: SummaryQuery, db: Prisma.TransactionClient) {
       status: query.status ?? 'ALL',
       payerType: query.payerType ?? 'ALL',
       doctorName: query.doctorName || 'All Doctors',
+      shiftName: query.shiftName || 'All Shifts',
       salesBasis: 'INVOICE_CREATED',
       collectionsBasis: 'RECEIPT_POSTED',
       outstandingBasis: 'SELECTED_INVOICE_PERIOD_BALANCE_AT_END',

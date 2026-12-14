@@ -12,9 +12,18 @@ export const frontdeskBillingReportService = {
     const deptId = query.departmentId;
     const [receipts, allInvoices] = await Promise.all([
       prisma.paymentReceipt.findMany({ where: { ...signedReceiptWhere, collectedAt: { gte: start, lte: end },
-        ...(query.cashierId ? { collectedById: query.cashierId } : {}) }, select: { ...collectionSelect, method: true, paymentAccount: true } }),
+        ...(query.cashierId ? { collectedById: query.cashierId } : {}),
+        ...(query.doctorStaffId || query.shiftId ? {
+          hospitalInvoice: {
+            ...(query.doctorStaffId ? { doctorStaffId: query.doctorStaffId } : {}),
+            ...(query.shiftId ? { queueShiftId: query.shiftId } : {}),
+          },
+        } : {}),
+      }, select: { ...collectionSelect, method: true, paymentAccount: true } }),
       prisma.hospitalInvoice.findMany({ where: { createdAt: { lte: end }, status: { not: 'VOID' },
         ...(query.cashierId ? { createdById: query.cashierId } : {}),
+        ...(query.doctorStaffId ? { doctorStaffId: query.doctorStaffId } : {}),
+        ...(query.shiftId ? { queueShiftId: query.shiftId } : {}),
         ...(deptId ? { OR: [{ departmentId: deptId }, { lines: { some: { serviceRate: { departmentId: deptId } } } }] } : {}) },
         include: { department: { select: { id: true, name: true } }, lines: { select: { ...collectionInvoiceSelect.lines.select, lineGross: true, discountAmount: true } },
           paymentReceipts: receiptsThrough(end), panelRemittanceAllocations: remittancesThrough(end) } }),

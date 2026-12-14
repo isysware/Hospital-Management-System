@@ -35,36 +35,34 @@ export const frontdeskReportsService = {
   /** Guide §3.2 — planned/arrived visits and OPD/Observation/Emergency encounters. Every non-Admission invoice IS the encounter record (v7.2: invoices post on check-in/first service). */
   async getEncounterRegister(query: EncounterRegisterQuery) {
     const { start, end, label } = resolveDateRange(query);
+    const conditions: Prisma.HospitalInvoiceWhereInput[] = [];
+    if (query.departmentId) {
+      conditions.push({ OR: [
+        { departmentId: query.departmentId },
+        { lines: { some: { serviceRate: { departmentId: query.departmentId } } } },
+        { admissionRecord: { departmentId: query.departmentId } },
+      ] });
+    }
+    if (query.encounterType) {
+      conditions.push(query.encounterType === 'ADMISSION'
+        ? { sourceType: 'ADMISSION' as const }
+        : { OR: [
+          { encounterType: query.encounterType },
+          ...(query.encounterType === 'OPD' ? [{ sourceType: 'APPOINTMENT' as const }] : []),
+        ] });
+    }
+    if (query.doctorStaffId) {
+      conditions.push({ OR: [
+        { doctorStaffId: query.doctorStaffId },
+        { appointment: { doctorStaffId: query.doctorStaffId } },
+        { admissionRecord: { doctorStaffId: query.doctorStaffId } },
+      ] });
+    }
+    if (query.shiftId) conditions.push({ queueShiftId: query.shiftId });
     const where: Prisma.HospitalInvoiceWhereInput = {
       createdAt: { gte: start, lte: end },
-      ...(query.departmentId
-        ? {
-          OR: [
-            { departmentId: query.departmentId },
-            { lines: { some: { serviceRate: { departmentId: query.departmentId } } } },
-            { admissionRecord: { departmentId: query.departmentId } },
-          ],
-        }
-        : {}),
-      ...(query.encounterType === 'ADMISSION'
-        ? { sourceType: 'ADMISSION' as const }
-        : query.encounterType
-          ? {
-            OR: [
-              { encounterType: query.encounterType },
-              ...(query.encounterType === 'OPD' ? [{ sourceType: 'APPOINTMENT' as const }] : []),
-            ],
-          }
-          : {}),
+      ...(conditions.length ? { AND: conditions } : {}),
       ...(query.status ? { status: query.status } : {}),
-      ...(query.doctorStaffId
-        ? {
-          OR: [
-            { appointment: { doctorStaffId: query.doctorStaffId } },
-            { admissionRecord: { doctorStaffId: query.doctorStaffId } },
-          ],
-        }
-        : {}),
     };
 
     const rows = await prisma.hospitalInvoice.findMany({
@@ -73,6 +71,7 @@ export const frontdeskReportsService = {
         ...patientNameSelect,
         department: { select: { id: true, name: true } },
         lines: { select: { serviceRate: { select: { department: { select: { id: true, name: true } } } } } },
+        doctor: { select: { id: true, fullName: true } },
         appointment: { select: { doctor: { select: { id: true, fullName: true } } } },
         admissionRecord: { select: { admissionNumber: true, department: { select: { id: true, name: true } }, doctor: { select: { id: true, fullName: true } } } },
         createdByUser: { select: userSummarySelect },
@@ -92,7 +91,7 @@ export const frontdeskReportsService = {
             ),
           ),
         );
-        const doctorName = r.appointment?.doctor?.fullName || r.admissionRecord?.doctor?.fullName || null;
+        const doctorName = r.doctor?.fullName || r.appointment?.doctor?.fullName || r.admissionRecord?.doctor?.fullName || null;
         const visitLabel = r.sourceType === 'ADMISSION' ? 'Admission' : (r.encounterType ?? (r.sourceType === 'APPOINTMENT' ? 'OPD' : r.sourceType));
         return {
           invoiceNumber: r.invoiceNumber,
@@ -121,6 +120,8 @@ export const frontdeskReportsService = {
     const where: Prisma.HospitalInvoiceWhereInput = {
       createdAt: { gte: start, lte: end },
       ...(query.createdById ? { createdById: query.createdById } : {}),
+      ...(query.doctorStaffId ? { doctorStaffId: query.doctorStaffId } : {}),
+      ...(query.shiftId ? { queueShiftId: query.shiftId } : {}),
       ...(deptId
         ? {
           OR: [
@@ -234,8 +235,14 @@ export const frontdeskReportsService = {
         : { OR: [{ isReversed: false }, { amount: { lt: 0 } }] }),
       ...(query.collectedById ? { collectedById: query.collectedById } : {}),
       ...(query.method ? { method: query.method } : {}),
-      ...(query.source === 'ADMISSION' ? { admissionRecordId: { not: null } } : {}),
-      ...(query.source === 'VISIT' ? { admissionRecordId: null } : {}),
+        ...(query.source === 'ADMISSION' ? { admissionRecordId: { not: null } } : {}),
+        ...(query.source === 'VISIT' ? { admissionRecordId: null } : {}),
+        ...(query.doctorStaffId || query.shiftId ? {
+          hospitalInvoice: {
+            ...(query.doctorStaffId ? { doctorStaffId: query.doctorStaffId } : {}),
+            ...(query.shiftId ? { queueShiftId: query.shiftId } : {}),
+          },
+        } : {}),
     };
 
     const rows = await prisma.paymentReceipt.findMany({
@@ -281,6 +288,8 @@ export const frontdeskReportsService = {
       where: {
         createdAt: { lte: end }, status: { not: 'VOID' },
         ...(deptId ? { OR: [{ departmentId: deptId }, { lines: { some: { serviceRate: { departmentId: deptId } } } }] } : {}),
+        ...(query.doctorStaffId ? { doctorStaffId: query.doctorStaffId } : {}),
+        ...(query.shiftId ? { queueShiftId: query.shiftId } : {}),
         ...(query.payerType === 'PANEL' ? { corporatePanelId: { not: null } } : {}),
         ...(query.payerType === 'SELF_PAY' ? { corporatePanelId: null } : {}),
       },
@@ -326,7 +335,13 @@ export const frontdeskReportsService = {
       where: {
         discountAmount: { gt: 0 },
         createdAt: { gte: start, lte: end },
-        ...(query.corporatePanelId ? { hospitalInvoice: { corporatePanelId: query.corporatePanelId } } : {}),
+        ...(query.corporatePanelId || query.doctorStaffId || query.shiftId ? {
+          hospitalInvoice: {
+            ...(query.corporatePanelId ? { corporatePanelId: query.corporatePanelId } : {}),
+            ...(query.doctorStaffId ? { doctorStaffId: query.doctorStaffId } : {}),
+            ...(query.shiftId ? { queueShiftId: query.shiftId } : {}),
+          },
+        } : {}),
         ...(query.departmentId
           ? {
             OR: [
@@ -440,6 +455,12 @@ export const frontdeskReportsService = {
             ],
           }
           : {}),
+        ...(query.doctorStaffId || query.shiftId ? {
+          hospitalInvoice: {
+            ...(query.doctorStaffId ? { doctorStaffId: query.doctorStaffId } : {}),
+            ...(query.shiftId ? { queueShiftId: query.shiftId } : {}),
+          },
+        } : {}),
       },
       include: {
         serviceRate: {
@@ -861,7 +882,7 @@ export const frontdeskReportsService = {
 
   /** Dropdown sources for every Front Desk report filter row — one call, readable under the same `reports:view` permission as the reports themselves. */
   async getFilterOptions() {
-    const [departments, doctors, cashiers, panels] = await Promise.all([
+    const [departments, doctors, cashiers, panels, shifts] = await Promise.all([
       prisma.department.findMany({ where: { isActive: true }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
       prisma.staff.findMany({ where: { isActive: true, category: { equals: 'Doctor', mode: 'insensitive' } }, select: { id: true, fullName: true }, orderBy: { fullName: 'asc' } }),
       prisma.portalUser.findMany({
@@ -870,12 +891,14 @@ export const frontdeskReportsService = {
         orderBy: { username: 'asc' },
       }),
       prisma.corporatePanel.findMany({ where: { isActive: true }, select: { id: true, organizationName: true }, orderBy: { organizationName: 'asc' } }),
+      prisma.shift.findMany({ where: { isActive: true }, select: { id: true, code: true, name: true }, orderBy: { name: 'asc' } }),
     ]);
     return {
       departments: departments.map((d) => ({ value: d.id, label: d.name })),
       doctors: doctors.map((d) => ({ value: d.id, label: d.fullName })),
       cashiers: cashiers.map((u) => ({ value: u.id, label: u.displayName || u.username })),
       panels: panels.map((p) => ({ value: p.id, label: p.organizationName })),
+      shifts: shifts.map((s) => ({ value: s.id, label: `${s.name} (${s.code})` })),
     };
   },
 };

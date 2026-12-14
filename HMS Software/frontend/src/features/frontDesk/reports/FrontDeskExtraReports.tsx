@@ -33,7 +33,7 @@ import {
 } from '../../../services/frontdeskReportsService';
 import { useReportFilters, useFilterOptions, FilterSelect, opts } from '../../../components/reports/reportFilters';
 
-const EMPTY_OPTIONS: FrontDeskFilterOptions = { departments: [], doctors: [], cashiers: [], panels: [] };
+const EMPTY_OPTIONS: FrontDeskFilterOptions = { departments: [], doctors: [], shifts: [], cashiers: [], panels: [] };
 const useFdOptions = () => useFilterOptions(fetchFrontDeskFilterOptions, EMPTY_OPTIONS);
 
 const PAYMENT_STATUS = opts(['UNPAID', 'Unpaid'], ['PARTIALLY_PAID', 'Partially Paid'], ['PAID', 'Paid'], ['VOID', 'Void']);
@@ -43,7 +43,7 @@ const PAYMENT_METHOD = opts(['CASH', 'Cash'], ['CARD', 'Card / POS'], ['BANK', '
 /** reporting.md §2 #2 — OPD / Observation / Emergency encounters. */
 export const EncounterRegisterView: React.FC = () => {
   const options = useFdOptions();
-  const { filters, bind, reset } = useReportFilters({ encounterType: '', departmentId: '', doctorStaffId: '', status: '' });
+  const { filters, bind, reset } = useReportFilters({ encounterType: '', departmentId: '', doctorStaffId: '', shiftId: '', status: '' });
   return (
     <GenericReportView<EncounterRow>
       title="Encounter Register"
@@ -69,6 +69,7 @@ export const EncounterRegisterView: React.FC = () => {
           />
           <FilterSelect label="Department" options={options.departments} {...bind('departmentId')} />
           <FilterSelect label="Doctor" options={options.doctors} {...bind('doctorStaffId')} />
+          <FilterSelect label="Shift" options={options.shifts} {...bind('shiftId')} />
           <FilterSelect label="Status" options={PAYMENT_STATUS} {...bind('status')} />
         </>
       }
@@ -91,7 +92,7 @@ export const EncounterRegisterView: React.FC = () => {
 /** Reporting Guide v7.5 §3.3 — primary billing register across all Hospital-side invoices. Each row drills into its §3.5 Patient/Invoice Ledger. */
 export const InvoiceRegisterView: React.FC = () => {
   const options = useFdOptions();
-  const { filters, bind, reset } = useReportFilters({ departmentId: '', status: '', payerType: '' });
+  const { filters, bind, reset } = useReportFilters({ departmentId: '', doctorStaffId: '', shiftId: '', status: '', payerType: '' });
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<string | null>(null);
   const [ledgerTarget, setLedgerTarget] = useState<{ id: string; number: string } | null>(null);
   const [ledger, setLedger] = useState<{ invoiceNumber: string; patient: string; patientWeight: number | null; entries: LedgerEntry[] } | null>(null);
@@ -125,6 +126,8 @@ export const InvoiceRegisterView: React.FC = () => {
         extraFilters={
           <>
             <FilterSelect label="Department" options={options.departments} {...bind('departmentId')} />
+            <FilterSelect label="Doctor" options={options.doctors} {...bind('doctorStaffId')} />
+            <FilterSelect label="Shift" options={options.shifts} {...bind('shiftId')} />
             <FilterSelect label="Payment Status" options={PAYMENT_STATUS} {...bind('status')} />
             <FilterSelect label="Panel / Self-Pay" options={PAYER_TYPE} {...bind('payerType')} />
           </>
@@ -293,7 +296,7 @@ export const InvoiceRegisterView: React.FC = () => {
 /** reporting.md §2 #4 — every receipt with method and collector. */
 export const CollectionReportViewPage: React.FC = () => {
   const options = useFdOptions();
-  const { filters, bind, reset } = useReportFilters({ method: '', receiptStatus: '', collectedById: '' });
+  const { filters, bind, reset } = useReportFilters({ method: '', receiptStatus: '', collectedById: '', doctorStaffId: '', shiftId: '' });
   return (
     <GenericReportView<CollectionRow>
       title="Collection & Receipt Report"
@@ -309,6 +312,8 @@ export const CollectionReportViewPage: React.FC = () => {
           <FilterSelect label="Payment Method" options={PAYMENT_METHOD} {...bind('method')} />
           <FilterSelect label="Receipt Status" options={opts(['ACTIVE', 'Active'], ['REVERSED', 'Reversed / Voided'])} {...bind('receiptStatus')} />
           <FilterSelect label="Cashier" options={options.cashiers} {...bind('collectedById')} />
+          <FilterSelect label="Doctor" options={options.doctors} {...bind('doctorStaffId')} />
+          <FilterSelect label="Shift" options={options.shifts} {...bind('shiftId')} />
         </>
       }
       rowKey={(r) => r.receiptNumber}
@@ -330,7 +335,7 @@ export const CollectionReportViewPage: React.FC = () => {
 /** reporting.md §2 #5 — open receivables (unpaid + partially paid). */
 export const OutstandingInvoicesView: React.FC = () => {
   const options = useFdOptions();
-  const { filters, bind, reset } = useReportFilters({ departmentId: '', status: '', payerType: '' });
+  const { filters, bind, reset } = useReportFilters({ departmentId: '', doctorStaffId: '', shiftId: '', status: '', payerType: '' });
   const [selectedInvoiceId, setSelectedInvoiceId] = useState<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
 
@@ -349,6 +354,8 @@ export const OutstandingInvoicesView: React.FC = () => {
         extraFilters={
           <>
             <FilterSelect label="Department" options={options.departments} {...bind('departmentId')} />
+            <FilterSelect label="Doctor" options={options.doctors} {...bind('doctorStaffId')} />
+            <FilterSelect label="Shift" options={options.shifts} {...bind('shiftId')} />
             <FilterSelect label="Status" options={opts(['UNPAID', 'Unpaid'], ['PARTIALLY_PAID', 'Partially Paid'])} {...bind('status')} />
             <FilterSelect label="Panel / Self-Pay" options={PAYER_TYPE} {...bind('payerType')} />
           </>
@@ -519,7 +526,7 @@ export const FinancialExceptionsReportView: React.FC = () => {
 /** Reporting Guide v7.5 §4.4 — billing/collections by department and service. */
 export const DepartmentRevenueReportView: React.FC = () => {
   const options = useFdOptions();
-  const { filters, bind, reset } = useReportFilters({ departmentId: '' });
+  const { filters, bind, reset } = useReportFilters({ departmentId: '', doctorStaffId: '', shiftId: '' });
   return (
     <GenericReportView<DepartmentRevenueRow>
       title="Department / Service Revenue Report"
@@ -530,7 +537,11 @@ export const DepartmentRevenueReportView: React.FC = () => {
       fetchReport={(range) => fetchDepartmentRevenue(range, filters)}
       onResetExtraFilters={reset}
       extraFilters={
-        <FilterSelect label="Department" options={options.departments} {...bind('departmentId')} />
+        <>
+          <FilterSelect label="Department" options={options.departments} {...bind('departmentId')} />
+          <FilterSelect label="Doctor" options={options.doctors} {...bind('doctorStaffId')} />
+          <FilterSelect label="Shift" options={options.shifts} {...bind('shiftId')} />
+        </>
       }
       rowKey={(r, i) => `${r.department}-${r.service}-${i}`}
       columns={[

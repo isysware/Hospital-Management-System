@@ -144,6 +144,8 @@ export const listInvoicesQuerySchema = z.object({
   hasPayment: z.enum(['true', 'false']).optional(),
   isPanel: z.enum(['true', 'false']).optional(),
   corporatePanelId: z.string().uuid().optional(),
+  doctorStaffId: z.string().uuid().optional(),
+  shiftId: z.string().uuid().optional(),
   /** Outstanding Balances nav item — UNPAID or PARTIALLY_PAID only (PAID/VOID carry no remaining balance). */
   hasOutstandingBalance: z.enum(['true', 'false']).optional(),
 });

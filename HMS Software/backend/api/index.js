@@ -50553,6 +50553,14 @@ var invoicesService = {
     if (query.status) where.status = query.status;
     if (query.panelPatientId) where.panelPatientId = query.panelPatientId;
     if (query.selfPayEncounterId) where.selfPayEncounterId = query.selfPayEncounterId;
+    if (query.doctorStaffId) {
+      where.AND = [{ OR: [
+        { doctorStaffId: query.doctorStaffId },
+        { appointment: { doctorStaffId: query.doctorStaffId } },
+        { admissionRecord: { doctorStaffId: query.doctorStaffId } }
+      ] }];
+    }
+    if (query.shiftId) where.queueShiftId = query.shiftId;
     if (query.date && query.transactions !== "true") {
       const startOfDay = /* @__PURE__ */ new Date(`${query.date}T00:00:00.000Z`);
       const endOfDay = /* @__PURE__ */ new Date(`${query.date}T23:59:59.999Z`);
@@ -50968,6 +50976,8 @@ var listInvoicesQuerySchema = external_exports.object({
   hasPayment: external_exports.enum(["true", "false"]).optional(),
   isPanel: external_exports.enum(["true", "false"]).optional(),
   corporatePanelId: external_exports.string().uuid().optional(),
+  doctorStaffId: external_exports.string().uuid().optional(),
+  shiftId: external_exports.string().uuid().optional(),
   /** Outstanding Balances nav item — UNPAID or PARTIALLY_PAID only (PAID/VOID carry no remaining balance). */
   hasOutstandingBalance: external_exports.enum(["true", "false"]).optional()
 });
@@ -56346,6 +56356,11 @@ var invoiceSelect = {
   corporatePanelId: true,
   selfPayEncounterId: true,
   department: department2,
+  doctorStaffId: true,
+  doctor: { select: { id: true, fullName: true } },
+  queueShiftId: true,
+  queueShiftCode: true,
+  queueShiftName: true,
   appointment: { select: { department: department2 } },
   lines: { select: {
     id: true,
@@ -56373,7 +56388,14 @@ async function readReport(query, db) {
   const payer = query.payerType === "PANEL" ? { panelPatientId: { not: null } } : query.payerType === "SELF_PAY" ? { panelPatientId: null } : {};
   const cohortIds = "invoiceIds" in query ? query.invoiceIds : null;
   const encounter = query.encounterType === "OPD" ? { OR: [{ encounterType: "OPD" }, { sourceType: "APPOINTMENT", encounterType: null }] } : { encounterType: query.encounterType };
-  const invoices = await db.hospitalInvoice.findMany({ where: { ...encounter, ...!cohortIds ? payer : {}, ...cohortIds ? { id: { in: cohortIds } } : {}, createdAt: { lte: range.end } }, select: invoiceSelect });
+  const invoices = await db.hospitalInvoice.findMany({ where: {
+    ...encounter,
+    ...!cohortIds ? payer : {},
+    ...cohortIds ? { id: { in: cohortIds } } : {},
+    ...query.doctorStaffId ? { doctorStaffId: query.doctorStaffId } : {},
+    ...query.shiftId ? { queueShiftId: query.shiftId } : {},
+    createdAt: { lte: range.end }
+  }, select: invoiceSelect });
   const groups = /* @__PURE__ */ new Map();
   const warnings = /* @__PURE__ */ new Set(), patients = /* @__PURE__ */ new Set();
   const methods = /* @__PURE__ */ new Map(), accounts = /* @__PURE__ */ new Map();
@@ -56467,6 +56489,7 @@ async function readReport(query, db) {
       status: query.status ?? "ALL",
       payerType: query.payerType ?? "ALL",
       doctorName: query.doctorName || "All Doctors",
+      shiftName: query.shiftName || "All Shifts",
       salesBasis: "INVOICE_CREATED",
       collectionsBasis: "RECEIPT_POSTED",
       outstandingBasis: "SELECTED_INVOICE_PERIOD_BALANCE_AT_END"
@@ -56501,13 +56524,21 @@ var frontdeskBillingReportService = {
       prisma.paymentReceipt.findMany({ where: {
         ...signedReceiptWhere,
         collectedAt: { gte: start, lte: end },
-        ...query.cashierId ? { collectedById: query.cashierId } : {}
+        ...query.cashierId ? { collectedById: query.cashierId } : {},
+        ...query.doctorStaffId || query.shiftId ? {
+          hospitalInvoice: {
+            ...query.doctorStaffId ? { doctorStaffId: query.doctorStaffId } : {},
+            ...query.shiftId ? { queueShiftId: query.shiftId } : {}
+          }
+        } : {}
       }, select: { ...collectionSelect, method: true, paymentAccount: true } }),
       prisma.hospitalInvoice.findMany({
         where: {
           createdAt: { lte: end },
           status: { not: "VOID" },
           ...query.cashierId ? { createdById: query.cashierId } : {},
+          ...query.doctorStaffId ? { doctorStaffId: query.doctorStaffId } : {},
+          ...query.shiftId ? { queueShiftId: query.shiftId } : {},
           ...deptId ? { OR: [{ departmentId: deptId }, { lines: { some: { serviceRate: { departmentId: deptId } } } }] } : {}
         },
         include: {
@@ -56638,28 +56669,32 @@ var frontdeskReportsService = {
   /** Guide §3.2 — planned/arrived visits and OPD/Observation/Emergency encounters. Every non-Admission invoice IS the encounter record (v7.2: invoices post on check-in/first service). */
   async getEncounterRegister(query) {
     const { start, end, label } = resolveDateRange(query);
+    const conditions = [];
+    if (query.departmentId) {
+      conditions.push({ OR: [
+        { departmentId: query.departmentId },
+        { lines: { some: { serviceRate: { departmentId: query.departmentId } } } },
+        { admissionRecord: { departmentId: query.departmentId } }
+      ] });
+    }
+    if (query.encounterType) {
+      conditions.push(query.encounterType === "ADMISSION" ? { sourceType: "ADMISSION" } : { OR: [
+        { encounterType: query.encounterType },
+        ...query.encounterType === "OPD" ? [{ sourceType: "APPOINTMENT" }] : []
+      ] });
+    }
+    if (query.doctorStaffId) {
+      conditions.push({ OR: [
+        { doctorStaffId: query.doctorStaffId },
+        { appointment: { doctorStaffId: query.doctorStaffId } },
+        { admissionRecord: { doctorStaffId: query.doctorStaffId } }
+      ] });
+    }
+    if (query.shiftId) conditions.push({ queueShiftId: query.shiftId });
     const where = {
       createdAt: { gte: start, lte: end },
-      ...query.departmentId ? {
-        OR: [
-          { departmentId: query.departmentId },
-          { lines: { some: { serviceRate: { departmentId: query.departmentId } } } },
-          { admissionRecord: { departmentId: query.departmentId } }
-        ]
-      } : {},
-      ...query.encounterType === "ADMISSION" ? { sourceType: "ADMISSION" } : query.encounterType ? {
-        OR: [
-          { encounterType: query.encounterType },
-          ...query.encounterType === "OPD" ? [{ sourceType: "APPOINTMENT" }] : []
-        ]
-      } : {},
-      ...query.status ? { status: query.status } : {},
-      ...query.doctorStaffId ? {
-        OR: [
-          { appointment: { doctorStaffId: query.doctorStaffId } },
-          { admissionRecord: { doctorStaffId: query.doctorStaffId } }
-        ]
-      } : {}
+      ...conditions.length ? { AND: conditions } : {},
+      ...query.status ? { status: query.status } : {}
     };
     const rows = await prisma.hospitalInvoice.findMany({
       where,
@@ -56667,6 +56702,7 @@ var frontdeskReportsService = {
         ...patientNameSelect,
         department: { select: { id: true, name: true } },
         lines: { select: { serviceRate: { select: { department: { select: { id: true, name: true } } } } } },
+        doctor: { select: { id: true, fullName: true } },
         appointment: { select: { doctor: { select: { id: true, fullName: true } } } },
         admissionRecord: { select: { admissionNumber: true, department: { select: { id: true, name: true } }, doctor: { select: { id: true, fullName: true } } } },
         createdByUser: { select: userSummarySelect3 }
@@ -56685,7 +56721,7 @@ var frontdeskReportsService = {
             )
           )
         );
-        const doctorName = r.appointment?.doctor?.fullName || r.admissionRecord?.doctor?.fullName || null;
+        const doctorName = r.doctor?.fullName || r.appointment?.doctor?.fullName || r.admissionRecord?.doctor?.fullName || null;
         const visitLabel = r.sourceType === "ADMISSION" ? "Admission" : r.encounterType ?? (r.sourceType === "APPOINTMENT" ? "OPD" : r.sourceType);
         return {
           invoiceNumber: r.invoiceNumber,
@@ -56709,6 +56745,8 @@ var frontdeskReportsService = {
     const where = {
       createdAt: { gte: start, lte: end },
       ...query.createdById ? { createdById: query.createdById } : {},
+      ...query.doctorStaffId ? { doctorStaffId: query.doctorStaffId } : {},
+      ...query.shiftId ? { queueShiftId: query.shiftId } : {},
       ...deptId ? {
         OR: [
           { departmentId: deptId },
@@ -56806,7 +56844,13 @@ var frontdeskReportsService = {
       ...query.collectedById ? { collectedById: query.collectedById } : {},
       ...query.method ? { method: query.method } : {},
       ...query.source === "ADMISSION" ? { admissionRecordId: { not: null } } : {},
-      ...query.source === "VISIT" ? { admissionRecordId: null } : {}
+      ...query.source === "VISIT" ? { admissionRecordId: null } : {},
+      ...query.doctorStaffId || query.shiftId ? {
+        hospitalInvoice: {
+          ...query.doctorStaffId ? { doctorStaffId: query.doctorStaffId } : {},
+          ...query.shiftId ? { queueShiftId: query.shiftId } : {}
+        }
+      } : {}
     };
     const rows = await prisma.paymentReceipt.findMany({
       where,
@@ -56848,6 +56892,8 @@ var frontdeskReportsService = {
         createdAt: { lte: end },
         status: { not: "VOID" },
         ...deptId ? { OR: [{ departmentId: deptId }, { lines: { some: { serviceRate: { departmentId: deptId } } } }] } : {},
+        ...query.doctorStaffId ? { doctorStaffId: query.doctorStaffId } : {},
+        ...query.shiftId ? { queueShiftId: query.shiftId } : {},
         ...query.payerType === "PANEL" ? { corporatePanelId: { not: null } } : {},
         ...query.payerType === "SELF_PAY" ? { corporatePanelId: null } : {}
       },
@@ -56899,7 +56945,13 @@ var frontdeskReportsService = {
       where: {
         discountAmount: { gt: 0 },
         createdAt: { gte: start, lte: end },
-        ...query.corporatePanelId ? { hospitalInvoice: { corporatePanelId: query.corporatePanelId } } : {},
+        ...query.corporatePanelId || query.doctorStaffId || query.shiftId ? {
+          hospitalInvoice: {
+            ...query.corporatePanelId ? { corporatePanelId: query.corporatePanelId } : {},
+            ...query.doctorStaffId ? { doctorStaffId: query.doctorStaffId } : {},
+            ...query.shiftId ? { queueShiftId: query.shiftId } : {}
+          }
+        } : {},
         ...query.departmentId ? {
           OR: [
             { serviceRate: { departmentId: query.departmentId } },
@@ -56991,6 +57043,12 @@ var frontdeskReportsService = {
             { serviceRate: { departmentId: query.departmentId } },
             { hospitalInvoice: { departmentId: query.departmentId } }
           ]
+        } : {},
+        ...query.doctorStaffId || query.shiftId ? {
+          hospitalInvoice: {
+            ...query.doctorStaffId ? { doctorStaffId: query.doctorStaffId } : {},
+            ...query.shiftId ? { queueShiftId: query.shiftId } : {}
+          }
         } : {}
       },
       include: {
@@ -57337,7 +57395,7 @@ var frontdeskReportsService = {
   },
   /** Dropdown sources for every Front Desk report filter row — one call, readable under the same `reports:view` permission as the reports themselves. */
   async getFilterOptions() {
-    const [departments, doctors, cashiers, panels] = await Promise.all([
+    const [departments, doctors, cashiers, panels, shifts] = await Promise.all([
       prisma.department.findMany({ where: { isActive: true }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
       prisma.staff.findMany({ where: { isActive: true, category: { equals: "Doctor", mode: "insensitive" } }, select: { id: true, fullName: true }, orderBy: { fullName: "asc" } }),
       prisma.portalUser.findMany({
@@ -57345,13 +57403,15 @@ var frontdeskReportsService = {
         select: { id: true, displayName: true, username: true },
         orderBy: { username: "asc" }
       }),
-      prisma.corporatePanel.findMany({ where: { isActive: true }, select: { id: true, organizationName: true }, orderBy: { organizationName: "asc" } })
+      prisma.corporatePanel.findMany({ where: { isActive: true }, select: { id: true, organizationName: true }, orderBy: { organizationName: "asc" } }),
+      prisma.shift.findMany({ where: { isActive: true }, select: { id: true, code: true, name: true }, orderBy: { name: "asc" } })
     ]);
     return {
       departments: departments.map((d) => ({ value: d.id, label: d.name })),
       doctors: doctors.map((d) => ({ value: d.id, label: d.fullName })),
       cashiers: cashiers.map((u) => ({ value: u.id, label: u.displayName || u.username })),
-      panels: panels.map((p) => ({ value: p.id, label: p.organizationName }))
+      panels: panels.map((p) => ({ value: p.id, label: p.organizationName })),
+      shifts: shifts.map((s) => ({ value: s.id, label: `${s.name} (${s.code})` }))
     };
   }
 };
@@ -57413,12 +57473,15 @@ var dateRangeSchema3 = external_exports.object({
 var encounterRegisterQuerySchema = dateRangeSchema3.extend({
   departmentId: external_exports.string().uuid().optional(),
   doctorStaffId: external_exports.string().uuid().optional(),
+  shiftId: external_exports.string().uuid().optional(),
   encounterType: external_exports.enum(["OPD", "OBSERVATION", "EMERGENCY", "CUSTOM", "ADMISSION"]).optional(),
   status: external_exports.enum(["UNPAID", "PARTIALLY_PAID", "PAID", "VOID"]).optional()
 });
 var invoiceRegisterQuerySchema = dateRangeSchema3.extend({
   createdById: external_exports.string().uuid().optional(),
   departmentId: external_exports.string().uuid().optional(),
+  doctorStaffId: external_exports.string().uuid().optional(),
+  shiftId: external_exports.string().uuid().optional(),
   sourceType: external_exports.enum(["APPOINTMENT", "WALK_IN", "ADMISSION"]).optional(),
   payerType: external_exports.enum(["PANEL", "SELF_PAY"]).optional(),
   corporatePanelId: external_exports.string().uuid().optional(),
@@ -57426,6 +57489,8 @@ var invoiceRegisterQuerySchema = dateRangeSchema3.extend({
 });
 var collectionReportQuerySchema = dateRangeSchema3.extend({
   collectedById: external_exports.string().uuid().optional(),
+  doctorStaffId: external_exports.string().uuid().optional(),
+  shiftId: external_exports.string().uuid().optional(),
   method: external_exports.enum(["CASH", "CARD", "BANK", "ONLINE"]).optional(),
   source: external_exports.enum(["ADMISSION", "VISIT"]).optional(),
   /** Receipt Status — ACTIVE (default) or REVERSED receipts. */
@@ -57433,26 +57498,36 @@ var collectionReportQuerySchema = dateRangeSchema3.extend({
 });
 var outstandingInvoicesQuerySchema = dateRangeSchema3.extend({
   departmentId: external_exports.string().uuid().optional(),
+  doctorStaffId: external_exports.string().uuid().optional(),
+  shiftId: external_exports.string().uuid().optional(),
   payerType: external_exports.enum(["PANEL", "SELF_PAY"]).optional(),
   status: external_exports.enum(["UNPAID", "PARTIALLY_PAID"]).optional(),
   minOutstanding: external_exports.coerce.number().optional()
 });
 var discountReportQuerySchema = dateRangeSchema3.extend({
   departmentId: external_exports.string().uuid().optional(),
+  doctorStaffId: external_exports.string().uuid().optional(),
+  shiftId: external_exports.string().uuid().optional(),
   corporatePanelId: external_exports.string().uuid().optional()
 });
 var refundVoidReportQuerySchema = dateRangeSchema3.extend({
   portalUserId: external_exports.string().uuid().optional(),
+  doctorStaffId: external_exports.string().uuid().optional(),
+  shiftId: external_exports.string().uuid().optional(),
   type: external_exports.enum(["REFUND", "VOID"]).optional()
 });
 var departmentRevenueQuerySchema = dateRangeSchema3.extend({
-  departmentId: external_exports.string().uuid().optional()
+  departmentId: external_exports.string().uuid().optional(),
+  doctorStaffId: external_exports.string().uuid().optional(),
+  shiftId: external_exports.string().uuid().optional()
 });
 var admissionPaymentCollectionQuerySchema = dateRangeSchema3.extend({
   admissionRecordId: external_exports.string().uuid().optional(),
   /** Free-text Admission No search (partial, case-insensitive). */
   admissionNumber: external_exports.string().trim().max(50).optional(),
   departmentId: external_exports.string().uuid().optional(),
+  doctorStaffId: external_exports.string().uuid().optional(),
+  shiftId: external_exports.string().uuid().optional(),
   status: external_exports.enum(["PENDING", "FULFILLED", "PARTIALLY_FULFILLED", "CANCELLED"]).optional(),
   collectedById: external_exports.string().uuid().optional(),
   method: external_exports.enum(["CASH", "CARD", "BANK", "ONLINE"]).optional()
@@ -57471,15 +57546,20 @@ var financialExceptionsQuerySchema = dateRangeSchema3.extend({
 });
 var billingSummaryQuerySchema = dateRangeSchema3.extend({
   cashierId: external_exports.string().uuid().optional(),
-  departmentId: external_exports.string().uuid().optional()
+  departmentId: external_exports.string().uuid().optional(),
+  doctorStaffId: external_exports.string().uuid().optional(),
+  shiftId: external_exports.string().uuid().optional()
 });
 var overviewSalesSummaryQuerySchema = dateRangeSchema3.extend({
   preset: external_exports.enum(["all", "today", "yesterday", "this_week", "this_month", "custom"]).default("all"),
   encounterType: external_exports.enum(["OPD", "OBSERVATION", "EMERGENCY"]),
   status: external_exports.enum(["UNPAID", "PARTIALLY_PAID", "PAID", "VOID", "REFUNDED"]).optional(),
   payerType: external_exports.enum(["SELF_PAY", "PANEL"]).optional(),
-  // Display-only label for the selected doctor on overview print/PDF summaries.
-  doctorName: external_exports.string().trim().min(1).optional()
+  doctorStaffId: external_exports.string().uuid().optional(),
+  shiftId: external_exports.string().uuid().optional(),
+  // Display-only labels retained for print/PDF summaries.
+  doctorName: external_exports.string().trim().min(1).optional(),
+  shiftName: external_exports.string().trim().min(1).optional()
 }).superRefine((value, ctx) => {
   if (value.preset !== "custom") return;
   const valid = (date) => !!date && /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date)) && new Date(date).toISOString().slice(0, 10) === date;

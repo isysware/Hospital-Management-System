@@ -41,6 +41,7 @@ import { downloadThermalSalesSummaryPdf, fetchOverviewSalesSummary, printThermal
 import { fetchHospitalProfile, useHospitalProfile } from '../../../services/hospitalProfileService';
 import { useAuth } from '../../../context/AuthContext';
 import { downloadTableCSV, downloadTableExcel, downloadTablePDF, printTable, type ExportRequest } from '../../../services/tableExportService';
+import { fetchFrontDeskFilterOptions, type FrontDeskFilterOptions } from '../../../services/frontdeskReportsService';
 
 export type CareQueueFilter = 'ALL' | 'OPD' | 'ER' | 'OBS' | 'ADM' | 'CUSTOM';
 export type PayerFilter = 'ALL' | 'SELF_PAY' | 'PANEL';
@@ -109,6 +110,8 @@ export const HospitalInvoicesView: React.FC<HospitalInvoicesViewProps> = ({
   const [statusFilter, setStatusFilter] = useState<'ALL' | InvoiceStatus>('ALL');
   const [payerFilter, setPayerFilter] = useState<PayerFilter>('ALL');
   const [doctorFilter, setDoctorFilter] = useState<string>('ALL');
+  const [shiftFilter, setShiftFilter] = useState<string>('ALL');
+  const [filterOptions, setFilterOptions] = useState<FrontDeskFilterOptions>({ departments: [], doctors: [], shifts: [], cashiers: [], panels: [] });
   const [startDate, setStartDate] = useState<string>('');
   const [endDate, setEndDate] = useState<string>('');
   const [isOutstandingOnly, setIsOutstandingOnly] = useState(outstandingOnly);
@@ -119,6 +122,23 @@ export const HospitalInvoicesView: React.FC<HospitalInvoicesViewProps> = ({
   // button, instead of always landing on the plain view.
   const [openInvoiceId, setOpenInvoiceId] = useState<string | null>(null);
   const [openInvoiceAction, setOpenInvoiceAction] = useState<InvoiceModalAction | undefined>(undefined);
+
+  useEffect(() => {
+    fetchFrontDeskFilterOptions().then((options) => {
+      // Older/local backend builds may not expose the newly-added shift list.
+      // Keep every selector usable until that backend is rebuilt instead of
+      // allowing an absent array to crash the billing screen.
+      setFilterOptions((current) => ({
+        ...current,
+        ...options,
+        departments: Array.isArray(options?.departments) ? options.departments : current.departments,
+        doctors: Array.isArray(options?.doctors) ? options.doctors : current.doctors,
+        shifts: Array.isArray(options?.shifts) ? options.shifts : current.shifts,
+        cashiers: Array.isArray(options?.cashiers) ? options.cashiers : current.cashiers,
+        panels: Array.isArray(options?.panels) ? options.panels : current.panels,
+      }));
+    }).catch(() => { /* keep filters available as All */ });
+  }, []);
 
   const openInvoice = (id: string, action?: InvoiceModalAction) => {
     setOpenInvoiceId(id);
@@ -170,6 +190,8 @@ export const HospitalInvoicesView: React.FC<HospitalInvoicesViewProps> = ({
       hasRefund: recordFilter === 'REFUNDED' ? true : undefined,
       hasPayment: recordFilter === 'PAID' ? true : undefined,
       hasOutstandingBalance: outstandingOnly ? true : undefined,
+      doctorStaffId: doctorFilter !== 'ALL' ? doctorFilter : undefined,
+      shiftId: shiftFilter !== 'ALL' ? shiftFilter : undefined,
     }),
     refetchInterval: openInvoiceId ? false : 6000,
     refetchIntervalInBackground: false,
@@ -217,14 +239,9 @@ export const HospitalInvoicesView: React.FC<HospitalInvoicesViewProps> = ({
     return counts;
   }, [invoices]);
 
-  const doctorOptions = useMemo(() => {
-    if (!overviewEncounterType) return [];
-    const doctors = new Map<string, string>();
-    invoices.forEach((invoice) => {
-      if (invoice.doctorId && invoice.doctorName) doctors.set(invoice.doctorId, invoice.doctorName);
-    });
-    return [...doctors.entries()].sort((a, b) => a[1].localeCompare(b[1]));
-  }, [invoices, overviewEncounterType]);
+  const doctorOptions = (Array.isArray(filterOptions.doctors) ? filterOptions.doctors : [])
+    .map((option) => [option.value, option.label] as [string, string]);
+  const shiftOptions = Array.isArray(filterOptions.shifts) ? filterOptions.shifts : [];
 
   // Helper to get local date string YYYY-MM-DD
   const getLocalDateString = (isoString?: string): string => {
@@ -324,7 +341,8 @@ export const HospitalInvoicesView: React.FC<HospitalInvoicesViewProps> = ({
     searchTerm.trim() !== '' ||
     statusFilter !== 'ALL' ||
     payerFilter !== 'ALL' ||
-    (overviewEncounterType && doctorFilter !== 'ALL') ||
+    doctorFilter !== 'ALL' ||
+    shiftFilter !== 'ALL' ||
     startDate !== '' ||
     endDate !== '' ||
     isOutstandingOnly !== outstandingOnly;
@@ -335,6 +353,7 @@ export const HospitalInvoicesView: React.FC<HospitalInvoicesViewProps> = ({
     setStatusFilter('ALL');
     setPayerFilter('ALL');
     setDoctorFilter('ALL');
+    setShiftFilter('ALL');
     setStartDate('');
     setEndDate('');
     setIsOutstandingOnly(outstandingOnly);
@@ -366,6 +385,9 @@ export const HospitalInvoicesView: React.FC<HospitalInvoicesViewProps> = ({
         ...(statusFilter !== 'ALL' ? { status: statusFilter } : {}),
         ...(payerFilter !== 'ALL' ? { payerType: payerFilter } : {}),
         doctorName: doctorFilter === 'ALL' ? 'All Doctors' : doctorOptions.find(([id]) => id === doctorFilter)?.[1],
+        doctorStaffId: doctorFilter === 'ALL' ? undefined : doctorFilter,
+        shiftId: shiftFilter === 'ALL' ? undefined : shiftFilter,
+        shiftName: shiftFilter === 'ALL' ? 'All Shifts' : shiftOptions.find((option) => option.value === shiftFilter)?.label,
         invoiceIds,
       });
       if (Math.abs(summary.reconciliation.lineNetDifference) > 0.005) {
@@ -403,7 +425,7 @@ export const HospitalInvoicesView: React.FC<HospitalInvoicesViewProps> = ({
   // Reset page when filters change
   useEffect(() => {
     setCurrentPage(1);
-  }, [activeQueue, statusFilter, payerFilter, startDate, endDate, searchTerm, sortDirection, pageSize, isOutstandingOnly]);
+  }, [activeQueue, statusFilter, payerFilter, doctorFilter, shiftFilter, startDate, endDate, searchTerm, sortDirection, pageSize, isOutstandingOnly]);
 
   const invoiceExport = (): ExportRequest<InvoiceSummary> => ({
     documentTitle: 'Hospital Invoices Ledger Registry',
@@ -606,20 +628,32 @@ export const HospitalInvoicesView: React.FC<HospitalInvoicesViewProps> = ({
             )}
           </div>
 
-          {overviewEncounterType && (
+          <>
             <div className="shrink-0 flex items-center gap-1.5">
               <span className="text-[11px] font-semibold text-[#52665e] hidden sm:inline">Doctor:</span>
               <select
                 value={doctorFilter}
                 onChange={(e) => setDoctorFilter(e.target.value)}
                 className="text-xs px-2.5 py-2 border border-[#c2e7db] rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#08775A] text-[#111827] font-medium cursor-pointer max-w-[190px]"
-                aria-label="Filter overview by doctor"
+                aria-label="Filter billing records by doctor"
               >
                 <option value="ALL">All Doctors</option>
                 {doctorOptions.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
               </select>
             </div>
-          )}
+            <div className="shrink-0 flex items-center gap-1.5">
+              <span className="text-[11px] font-semibold text-[#52665e] hidden sm:inline">Shift:</span>
+              <select
+                value={shiftFilter}
+                onChange={(e) => setShiftFilter(e.target.value)}
+                className="text-xs px-2.5 py-2 border border-[#c2e7db] rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#08775A] text-[#111827] font-medium cursor-pointer max-w-[190px]"
+                aria-label="Filter billing records by shift"
+              >
+                <option value="ALL">All Shifts</option>
+                {shiftOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+              </select>
+            </div>
+          </>
 
           {/* Custom Date Range Picker (Direct, No Presets Dropdown) */}
           <div className="flex items-center gap-1.5 bg-[#f8faf9] px-2.5 py-1.5 rounded-lg border border-[#c2e7db] shrink-0">

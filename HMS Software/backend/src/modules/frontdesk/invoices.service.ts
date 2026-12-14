@@ -1137,6 +1137,14 @@ export const invoicesService = {
     if (query.status) where.status = query.status;
     if (query.panelPatientId) where.panelPatientId = query.panelPatientId;
     if (query.selfPayEncounterId) where.selfPayEncounterId = query.selfPayEncounterId;
+    if (query.doctorStaffId) {
+      where.AND = [{ OR: [
+        { doctorStaffId: query.doctorStaffId },
+        { appointment: { doctorStaffId: query.doctorStaffId } },
+        { admissionRecord: { doctorStaffId: query.doctorStaffId } },
+      ] }];
+    }
+    if (query.shiftId) where.queueShiftId = query.shiftId;
 
     if (query.date && query.transactions !== 'true') {
       const startOfDay = new Date(`${query.date}T00:00:00.000Z`);

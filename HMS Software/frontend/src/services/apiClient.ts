@@ -12,7 +12,7 @@ const isLocalhost =
 const isDevelopmentBuild = Boolean((import.meta as any).env?.DEV);
 
 const DEFAULT_API_URL = isDevelopmentBuild || isLocalhost
-  ? 'http://localhost:4000/api/v1'
+  ? 'http://localhost:5000/api/v1'
   : 'https://api.hms.isywarecloud.com/api/v1';
 
 const BASE_URL =

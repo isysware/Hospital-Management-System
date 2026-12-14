@@ -84,6 +84,8 @@ export async function fetchFrontDeskBillingReport(params: {
   toDate?: string;
   cashierId?: string;
   departmentId?: string;
+  doctorStaffId?: string;
+  shiftId?: string;
 }): Promise<FrontDeskBillingReport> {
   const cacheKey = queryKeys.reports.financial('frontdesk-billing', params);
   return await queryClient.fetchQuery({

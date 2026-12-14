@@ -25,7 +25,10 @@ export type OverviewSummaryParams = {
   encounterType: OverviewEncounterType;
   status?: string;
   payerType?: 'SELF_PAY' | 'PANEL';
+  doctorStaffId?: string;
+  shiftId?: string;
   doctorName?: string;
+  shiftName?: string;
   invoiceIds?: string[];
 };
 export interface OverviewSalesSummary {
@@ -35,7 +38,7 @@ export interface OverviewSalesSummary {
   currencyCode?: string;
   reportTitle: string;
   period: { label: string; from: string; to: string; timezone: string; start: string | null; end: string };
-  scope: { encounterType: OverviewEncounterType; status?: string; payerType?: string; doctorName?: string };
+  scope: { encounterType: OverviewEncounterType; status?: string; payerType?: string; doctorName?: string; shiftName?: string };
   counts: { invoiceCount: number; uniquePatientCount: number };
   breakdown: Array<{ key: string; label: string; departmentId: string | null; ownership: string | null; providerName: string | null; grossSale: number; discounts: number; netSale: number }>;
   billing: { grossSale: number; discounts: number; netSale: number; voidedInvoiceCount: number };
@@ -81,6 +84,7 @@ export function salesSummaryRows(d: OverviewSalesSummary): SummaryRow[] {
     ...(d.scope.status && d.scope.status !== 'ALL' ? [{ label: `Status: ${d.scope.status}` }] : []),
     ...(d.scope.payerType && d.scope.payerType !== 'ALL' ? [{ label: `Payer: ${d.scope.payerType}` }] : []),
     ...(d.scope.doctorName ? [{ label: 'Doctor', value: d.scope.doctorName }] : []),
+    ...(d.scope.shiftName && d.scope.shiftName !== 'All Shifts' ? [{ label: 'Shift', value: d.scope.shiftName }] : []),
     { label: 'Encounters', value: String(d.counts.invoiceCount) },
     { label: 'Patients', value: String(d.counts.uniquePatientCount) },
   ];

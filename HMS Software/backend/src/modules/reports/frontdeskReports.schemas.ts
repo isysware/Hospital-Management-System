@@ -10,6 +10,7 @@ const dateRangeSchema = z.object({
 export const encounterRegisterQuerySchema = dateRangeSchema.extend({
   departmentId: z.string().uuid().optional(),
   doctorStaffId: z.string().uuid().optional(),
+  shiftId: z.string().uuid().optional(),
   encounterType: z.enum(['OPD', 'OBSERVATION', 'EMERGENCY', 'CUSTOM', 'ADMISSION']).optional(),
   status: z.enum(['UNPAID', 'PARTIALLY_PAID', 'PAID', 'VOID']).optional(),
 });
@@ -18,6 +19,8 @@ export type EncounterRegisterQuery = z.infer<typeof encounterRegisterQuerySchema
 export const invoiceRegisterQuerySchema = dateRangeSchema.extend({
   createdById: z.string().uuid().optional(),
   departmentId: z.string().uuid().optional(),
+  doctorStaffId: z.string().uuid().optional(),
+  shiftId: z.string().uuid().optional(),
   sourceType: z.enum(['APPOINTMENT', 'WALK_IN', 'ADMISSION']).optional(),
   payerType: z.enum(['PANEL', 'SELF_PAY']).optional(),
   corporatePanelId: z.string().uuid().optional(),
@@ -27,6 +30,8 @@ export type InvoiceRegisterQuery = z.infer<typeof invoiceRegisterQuerySchema>;
 
 export const collectionReportQuerySchema = dateRangeSchema.extend({
   collectedById: z.string().uuid().optional(),
+  doctorStaffId: z.string().uuid().optional(),
+  shiftId: z.string().uuid().optional(),
   method: z.enum(['CASH', 'CARD', 'BANK', 'ONLINE']).optional(),
   source: z.enum(['ADMISSION', 'VISIT']).optional(),
   /** Receipt Status — ACTIVE (default) or REVERSED receipts. */
@@ -36,6 +41,8 @@ export type CollectionReportQuery = z.infer<typeof collectionReportQuerySchema>;
 
 export const outstandingInvoicesQuerySchema = dateRangeSchema.extend({
   departmentId: z.string().uuid().optional(),
+  doctorStaffId: z.string().uuid().optional(),
+  shiftId: z.string().uuid().optional(),
   payerType: z.enum(['PANEL', 'SELF_PAY']).optional(),
   status: z.enum(['UNPAID', 'PARTIALLY_PAID']).optional(),
   minOutstanding: z.coerce.number().optional(),
@@ -44,18 +51,24 @@ export type OutstandingInvoicesQuery = z.infer<typeof outstandingInvoicesQuerySc
 
 export const discountReportQuerySchema = dateRangeSchema.extend({
   departmentId: z.string().uuid().optional(),
+  doctorStaffId: z.string().uuid().optional(),
+  shiftId: z.string().uuid().optional(),
   corporatePanelId: z.string().uuid().optional(),
 });
 export type DiscountReportQuery = z.infer<typeof discountReportQuerySchema>;
 
 export const refundVoidReportQuerySchema = dateRangeSchema.extend({
   portalUserId: z.string().uuid().optional(),
+  doctorStaffId: z.string().uuid().optional(),
+  shiftId: z.string().uuid().optional(),
   type: z.enum(['REFUND', 'VOID']).optional(),
 });
 export type RefundVoidReportQuery = z.infer<typeof refundVoidReportQuerySchema>;
 
 export const departmentRevenueQuerySchema = dateRangeSchema.extend({
   departmentId: z.string().uuid().optional(),
+  doctorStaffId: z.string().uuid().optional(),
+  shiftId: z.string().uuid().optional(),
 });
 export type DepartmentRevenueQuery = z.infer<typeof departmentRevenueQuerySchema>;
 
@@ -64,6 +77,8 @@ export const admissionPaymentCollectionQuerySchema = dateRangeSchema.extend({
   /** Free-text Admission No search (partial, case-insensitive). */
   admissionNumber: z.string().trim().max(50).optional(),
   departmentId: z.string().uuid().optional(),
+  doctorStaffId: z.string().uuid().optional(),
+  shiftId: z.string().uuid().optional(),
   status: z.enum(['PENDING', 'FULFILLED', 'PARTIALLY_FULFILLED', 'CANCELLED']).optional(),
   collectedById: z.string().uuid().optional(),
   method: z.enum(['CASH', 'CARD', 'BANK', 'ONLINE']).optional(),
@@ -96,6 +111,8 @@ export type FinancialExceptionsQuery = z.infer<typeof financialExceptionsQuerySc
 export const billingSummaryQuerySchema = dateRangeSchema.extend({
   cashierId: z.string().uuid().optional(),
   departmentId: z.string().uuid().optional(),
+  doctorStaffId: z.string().uuid().optional(),
+  shiftId: z.string().uuid().optional(),
 });
 export type BillingSummaryQuery = z.infer<typeof billingSummaryQuerySchema>;
 
@@ -104,8 +121,11 @@ export const overviewSalesSummaryQuerySchema = dateRangeSchema.extend({
   encounterType: z.enum(['OPD', 'OBSERVATION', 'EMERGENCY']),
   status: z.enum(['UNPAID', 'PARTIALLY_PAID', 'PAID', 'VOID', 'REFUNDED']).optional(),
   payerType: z.enum(['SELF_PAY', 'PANEL']).optional(),
-  // Display-only label for the selected doctor on overview print/PDF summaries.
+  doctorStaffId: z.string().uuid().optional(),
+  shiftId: z.string().uuid().optional(),
+  // Display-only labels retained for print/PDF summaries.
   doctorName: z.string().trim().min(1).optional(),
+  shiftName: z.string().trim().min(1).optional(),
 }).superRefine((value, ctx) => {
   if (value.preset !== 'custom') return;
   const valid = (date?: string) => !!date && /^\d{4}-\d{2}-\d{2}$/.test(date)

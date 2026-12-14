@@ -336,6 +336,8 @@ export const fetchInvoicesOptions = (params?: {
   isPanel?: 'true' | 'false';
   corporatePanelId?: string;
   panelPatientId?: string;
+  doctorStaffId?: string;
+  shiftId?: string;
 }) => ({
     queryKey: queryKeys.invoices.list(params || {}), staleTime: 15_000,
     queryFn: async ({ signal }: { signal: AbortSignal }) => {
@@ -361,6 +363,8 @@ export async function fetchInvoices(params?: {
   isPanel?: 'true' | 'false';
   corporatePanelId?: string;
   panelPatientId?: string;
+  doctorStaffId?: string;
+  shiftId?: string;
 }): Promise<InvoiceSummary[]> {
   // Cache invoice lists with 15s staleTime (billing changes frequently)
 

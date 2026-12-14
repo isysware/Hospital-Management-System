@@ -117,12 +117,18 @@ export const FrontDeskBillingReportsView: React.FC = () => {
   const [departmentId, setDepartmentId] = useState('');
   const [cashierOptions, setCashierOptions] = useState<FilterOption[]>([]);
   const [departmentOptions, setDepartmentOptions] = useState<FilterOption[]>([]);
+  const [doctorOptions, setDoctorOptions] = useState<FilterOption[]>([]);
+  const [shiftOptions, setShiftOptions] = useState<FilterOption[]>([]);
+  const [doctorStaffId, setDoctorStaffId] = useState('');
+  const [shiftId, setShiftId] = useState('');
 
   useEffect(() => {
     fetchFrontDeskFilterOptions()
       .then((o) => {
         setCashierOptions(o.cashiers);
         setDepartmentOptions(o.departments);
+        setDoctorOptions(o.doctors);
+        setShiftOptions(o.shifts);
       })
       .catch(() => {
         // Dropdowns stay at "All" — the summary still loads.
@@ -140,6 +146,8 @@ export const FrontDeskBillingReportsView: React.FC = () => {
         toDate: preset === 'custom' ? toDate : undefined,
         cashierId: cashierId || undefined,
         departmentId: departmentId || undefined,
+        doctorStaffId: doctorStaffId || undefined,
+        shiftId: shiftId || undefined,
       });
       setReport(data);
     } catch (err: any) {
@@ -162,6 +170,8 @@ export const FrontDeskBillingReportsView: React.FC = () => {
     setToDate(todayISO);
     setCashierId('');
     setDepartmentId('');
+    setDoctorStaffId('');
+    setShiftId('');
     setReloadTick((n) => n + 1);
   };
 
@@ -231,6 +241,8 @@ export const FrontDeskBillingReportsView: React.FC = () => {
       `Period: ${report?.period.label || preset}`,
       `Cashier: ${cashierOptions.find((o) => o.value === cashierId)?.label || 'All'}`,
       `Department: ${departmentOptions.find((o) => o.value === departmentId)?.label || 'All'}`,
+      `Doctor: ${doctorOptions.find((o) => o.value === doctorStaffId)?.label || 'All'}`,
+      `Shift: ${shiftOptions.find((o) => o.value === shiftId)?.label || 'All'}`,
       `Net Collections (after refunds): ${formatPKR(totalCollections)}`,
       `Net Billed: ${formatPKR(totalNet)}`,
       `Outstanding: ${formatPKR(totalOutstanding)}`,
@@ -277,6 +289,8 @@ export const FrontDeskBillingReportsView: React.FC = () => {
         )}
         <FilterSelect label="Cashier" options={cashierOptions} value={cashierId} onChange={(e) => setCashierId(e.target.value)} />
         <FilterSelect label="Department" options={departmentOptions} value={departmentId} onChange={(e) => setDepartmentId(e.target.value)} />
+        <FilterSelect label="Doctor" options={doctorOptions} value={doctorStaffId} onChange={(e) => setDoctorStaffId(e.target.value)} />
+        <FilterSelect label="Shift" options={shiftOptions} value={shiftId} onChange={(e) => setShiftId(e.target.value)} />
         <div className="flex items-center gap-2 ml-auto">
           <button
             type="button"

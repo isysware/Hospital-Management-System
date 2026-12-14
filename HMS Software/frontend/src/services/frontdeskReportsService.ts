@@ -351,6 +351,7 @@ export interface FilterOption {
 export interface FrontDeskFilterOptions {
   departments: FilterOption[];
   doctors: FilterOption[];
+  shifts: FilterOption[];
   cashiers: FilterOption[];
   panels: FilterOption[];
 }

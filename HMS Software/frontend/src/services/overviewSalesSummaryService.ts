@@ -25,6 +25,7 @@ export type OverviewSummaryParams = {
   encounterType: OverviewEncounterType;
   status?: string;
   payerType?: 'SELF_PAY' | 'PANEL';
+  doctorName?: string;
   invoiceIds?: string[];
 };
 export interface OverviewSalesSummary {

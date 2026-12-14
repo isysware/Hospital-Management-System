@@ -11,8 +11,8 @@
   "main": "dist/server.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",
-    "build": "rimraf dist tsconfig.tsbuildinfo && tsc -p tsconfig.json && tsc-alias -p tsconfig.json && esbuild src/serverless-entry.ts --bundle --platform=node --target=node20 --format=cjs --external:@prisma/client --outfile=api/index.js",
-    "vercel-build": "prisma generate && npm run build",
+    "build": "prisma generate && rimraf dist tsconfig.tsbuildinfo && tsc -p tsconfig.json && tsc-alias -p tsconfig.json && esbuild src/serverless-entry.ts --bundle --platform=node --target=node20 --format=cjs --external:@prisma/client --outfile=api/index.js",
+    "vercel-build": "npm run build",
     "start": "node dist/server.js",
     "typecheck": "tsc --noEmit",
     "lint": "eslint \"src/**/*.ts\"",

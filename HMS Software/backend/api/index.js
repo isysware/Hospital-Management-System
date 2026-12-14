@@ -42462,47 +42462,28 @@ var policy = {
     "management-reports": /* @__PURE__ */ new Set(["view"]),
     expenses: new Set(fullAccess)
   },
-  // Read-only oversight of Hospital Setup (§3.3 matrix: Admission = "V (read-only)").
   ADMISSION: {
     setup: /* @__PURE__ */ new Set(["view"]),
     frontdesk: /* @__PURE__ */ new Set(["view"]),
     admission: new Set(fullAccess),
     "pharmacy-bridge": /* @__PURE__ */ new Set(["view"]),
-    // Read-only doctor list for "Performed By" pickers/filters.
     identity: /* @__PURE__ */ new Set(["view"]),
-    // Read-only medicine list for the Pharmacy Requests picker.
     pharmacy: /* @__PURE__ */ new Set(["view"]),
-    // Admission's own reports (Reporting Guide v7.5 §5) — read-only, same
-    // grant Front Desk/Billing already has for its own report set below.
     reports: /* @__PURE__ */ new Set(["view"])
   },
-  // Front Desk/Billing: full patient-registry CRUD (§3.3), read-only Setup
-  // (services/wards/panels are read in the billing flow, §8.4/§8.7).
   FRONT_DESK_BILLING: {
     setup: /* @__PURE__ */ new Set(["view"]),
-    // Read-only doctor list — New Admission's "Admitting Doctor" dropdown
-    // reads `/staff`, which sits behind the `identity` module.
     identity: /* @__PURE__ */ new Set(["view"]),
     frontdesk: new Set(fullAccess),
     cash: /* @__PURE__ */ new Set(["view", "create"]),
     commission: /* @__PURE__ */ new Set(["view"]),
-    // v7.2 §2.9 (HMS_V7.2_NEW_REQUIREMENTS.md) — "Admission begins at Front
-    // Desk" is the spec's #1 non-negotiable rule. Front Desk now creates the
-    // admission file; Admission Portal receives it and manages the stay
-    // (still no `create` intentionally revoked there — see the doc's §3.4
-    // follow-up note on fully closing out the relocation).
     admission: /* @__PURE__ */ new Set(["view", "edit", "create"]),
-    // Read-only Front Desk / Billing Reports (HMS_V7.2_NEW_REQUIREMENTS.md
-    // §3.3) — module-level grant, same coarse-grained pattern as the rest
-    // of this policy map; also happens to permit the `reports:view` guard
-    // on the Super Admin dashboard route, which is harmless (read-only).
     reports: /* @__PURE__ */ new Set(["view"])
   },
   INVENTORY_MANAGEMENT: {
     setup: /* @__PURE__ */ new Set(["view"]),
     inventory: new Set(fullAccess),
     cash: /* @__PURE__ */ new Set(["view", "create"]),
-    // Inventory's own reporting center (inventory.md §7/§8, §9 step 7).
     reports: /* @__PURE__ */ new Set(["view"])
   },
   PHARMACY_SUPER_ADMIN: {
@@ -56327,8 +56308,7 @@ var invoiceSelect = {
   corporatePanelId: true,
   selfPayEncounterId: true,
   department: department2,
-  doctor: { select: { fullName: true } },
-  appointment: { select: { department: department2, doctor: { select: { fullName: true } } } },
+  appointment: { select: { department: department2 } },
   lines: { select: {
     id: true,
     billingSource: true,
@@ -56357,7 +56337,7 @@ async function readReport(query, db) {
   const encounter = query.encounterType === "OPD" ? { OR: [{ encounterType: "OPD" }, { sourceType: "APPOINTMENT", encounterType: null }] } : { encounterType: query.encounterType };
   const invoices = await db.hospitalInvoice.findMany({ where: { ...encounter, ...!cohortIds ? payer : {}, ...cohortIds ? { id: { in: cohortIds } } : {}, createdAt: { lte: range.end } }, select: invoiceSelect });
   const groups = /* @__PURE__ */ new Map();
-  const warnings = /* @__PURE__ */ new Set(), patients = /* @__PURE__ */ new Set(), doctors = /* @__PURE__ */ new Set();
+  const warnings = /* @__PURE__ */ new Set(), patients = /* @__PURE__ */ new Set();
   const methods = /* @__PURE__ */ new Map(), accounts = /* @__PURE__ */ new Map();
   let gross = zero2(), discounts = zero2(), net = zero2(), difference = zero2(), collections = zero2(), refunds = zero2(), outstanding = zero2(), panelBilled = zero2(), panelRealized = zero2(), panelOutstanding2 = zero2(), advances = zero2();
   let invoiceCount = 0, refundCount = 0, voidedInvoiceCount = 0;
@@ -56382,8 +56362,6 @@ async function readReport(query, db) {
     const balance = invoiceBalance({ ...inv, paidTotal: zero2(), paymentReceipts: receipts, panelRemittanceAllocations: remittances });
     if (!cohortIds && query.status && (query.status === "VOID" ? inv.status !== "VOID" : balance.status !== query.status)) continue;
     if (inPeriod(inv.createdAt)) {
-      const doctorName = inv.doctor?.fullName || inv.appointment?.doctor?.fullName;
-      if (doctorName) doctors.add(doctorName);
       if (inv.status === "VOID") {
         voidedInvoiceCount++;
         if (cohortIds) {
@@ -56450,7 +56428,7 @@ async function readReport(query, db) {
       encounterType: query.encounterType,
       status: query.status ?? "ALL",
       payerType: query.payerType ?? "ALL",
-      doctorName: query.doctorName || [...doctors].sort((a, b) => a.localeCompare(b)).join(", ") || "All Doctors",
+      doctorName: query.doctorName || "All Doctors",
       salesBasis: "INVOICE_CREATED",
       collectionsBasis: "RECEIPT_POSTED",
       outstandingBasis: "SELECTED_INVOICE_PERIOD_BALANCE_AT_END"

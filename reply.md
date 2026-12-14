@@ -233,3 +233,40 @@ The 80mm jsPDF renderer now draws the same dashed section separators used by bro
 ### Hospital-name overflow correction
 
 Long configured hospital names are now measured using their actual 13pt PDF header font, wrapped to the 72mm content area, and centered line-by-line. Report titles use the same bounded centered treatment, preventing branding text from extending outside the 80mm paper. Focused thermal tests and frontend typecheck passed again.
+
+## OPD / OBS / ER production 500 — Prisma doctor-wise token key (14-Dec-2026)
+
+### Root cause
+
+`src/shared/idGenerator.ts` intentionally uses doctor-wise token numbering. The approved behavior is one atomic counter per encounter type + master shift code + business date + doctor: each doctor starts at `001` within a shift, while the same doctor continues at `002`, `003`, etc. The runtime code referenced `encounterType_shiftCode_businessDate_doctorStaffId`, but the deployed/generated Prisma Client was stale and did not contain that compound unique input. This caused `PrismaClientValidationError` during `POST /api/v1/encounters`; it was not a financial or historical-token data problem.
+
+### Local changes
+
+- Confirmed the doctor-wise rule in the latest migrations and existing `queueTokenSystem.test.ts`; the code was not downgraded to shift-only numbering.
+- Kept the existing additive migrations `202612120001_doctor_wise_token_numbering` and `202612120002_doctor_wise_invoice_token_uniqueness`. Local `prisma migrate status` reports the schema up to date.
+- Updated `backend/package.json` so every `npm run build` executes `prisma generate` before compiling. `vercel-build` now delegates to that one canonical build path, preventing a stale Prisma Client in deployments.
+- Added rollback-only local DB smoke coverage in `backend/tests/queueTokenSystem.database.test.ts`. It exercises the actual generated Prisma compound upsert: same doctor `OPD-001` → `OPD-002`, another doctor `OPD-001`, then rolls the transaction back.
+- No historical invoices, tokens, financial records, or production databases were modified.
+
+### Verification
+
+- `npx prisma generate`: PASS.
+- `npx prisma migrate status`: local database up to date; no migration applied by this fix.
+- `npm run typecheck`: PASS.
+- `npm run build`: PASS; generated Prisma Client and backend bundle rebuilt.
+- `npx vitest run tests/queueTokenSystem.test.ts tests/phase4_frontdesk.test.ts`: 37 passed.
+- `HMS_LOCAL_QUEUE_QA=1 npx vitest run tests/queueTokenSystem.database.test.ts`: 1 passed, rollback-only.
+- `HMS_LOCAL_REPORT_QA=1 npx vitest run tests/overviewSalesSummary.database.test.ts`: 2 passed, existing read-only/rollback local checks.
+
+### Production deployment requirements
+
+This code fix itself does not change the database schema because the required doctor field and indexes are already represented by the two existing migrations. Before deploying the backend, the release owner must verify the production `_prisma_migrations` table contains both `202612120001_doctor_wise_token_numbering` and `202612120002_doctor_wise_invoice_token_uniqueness`. If either is pending, follow the normal approved release/database backup process and run only:
+
+```powershell
+npm ci
+npx prisma migrate deploy
+npm run build
+npm start
+```
+
+Do not run `prisma migrate dev`, reset commands, ad-hoc SQL, or old pending migrations blindly against production. If both migrations are already applied, no new migration is required; `npm run build` is still required so Prisma Client is generated from the current schema before the backend is started.

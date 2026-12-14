@@ -131,7 +131,15 @@ async function readReport(query: SummaryQuery, db: Prisma.TransactionClient) {
   return {
     hospitalName: profile?.name || '', hospitalLogo: profile?.logoUrl || null, footerText, currencyCode: profile?.currencyCode || '', reportTitle: (query.encounterType === 'OBSERVATION' ? 'OBS' : query.encounterType === 'EMERGENCY' ? 'ER' : 'OPD') + ' SALES SUMMARY',
     period: { label: range.label, from: range.from, to: range.to, timezone, start: range.start?.toISOString() ?? null, end: range.end.toISOString() },
-    scope: { encounterType: query.encounterType, status: query.status ?? 'ALL', payerType: query.payerType ?? 'ALL', salesBasis: 'INVOICE_CREATED', collectionsBasis: 'RECEIPT_POSTED', outstandingBasis: 'SELECTED_INVOICE_PERIOD_BALANCE_AT_END' },
+    scope: {
+      encounterType: query.encounterType,
+      status: query.status ?? 'ALL',
+      payerType: query.payerType ?? 'ALL',
+      doctorName: query.doctorName || 'All Doctors',
+      salesBasis: 'INVOICE_CREATED',
+      collectionsBasis: 'RECEIPT_POSTED',
+      outstandingBasis: 'SELECTED_INVOICE_PERIOD_BALANCE_AT_END',
+    },
     counts: { invoiceCount, uniquePatientCount: patients.size },
     breakdown: [...groups.values()].sort((a,b) => a.label.localeCompare(b.label)).map(r => ({ ...r, grossSale: num(r.grossSale), discounts: num(r.discounts), netSale: num(r.netSale) })),
     billing: { grossSale: num(gross), discounts: num(discounts), netSale: num(net), voidedInvoiceCount },

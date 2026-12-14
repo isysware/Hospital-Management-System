@@ -365,6 +365,7 @@ export const HospitalInvoicesView: React.FC<HospitalInvoicesViewProps> = ({
         encounterType: overviewEncounterType,
         ...(statusFilter !== 'ALL' ? { status: statusFilter } : {}),
         ...(payerFilter !== 'ALL' ? { payerType: payerFilter } : {}),
+        doctorName: doctorFilter === 'ALL' ? 'All Doctors' : doctorOptions.find(([id]) => id === doctorFilter)?.[1],
         invoiceIds,
       });
       if (Math.abs(summary.reconciliation.lineNetDifference) > 0.005) {

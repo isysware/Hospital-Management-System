@@ -4,8 +4,6 @@ import { AppError } from '@/shared/errors/AppError';
 import { logger } from '@/shared/logger';
 import { env } from '@/config/env';
 
-/* Single error → HTTP response translator (§7.6 step 10, §8.2 error format). Must be registered LAST, after all routes. */
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function errorHandler(err: unknown, req: Request, res: Response, _next: NextFunction) {
   const requestId = res.getHeader('X-Request-Id') as string | undefined;
 
@@ -56,7 +54,6 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
   });
 }
 
-/** Catches unmatched routes and forwards a 404 through the same error envelope. */
 export function notFoundHandler(req: Request, res: Response) {
   res.status(404).json({
     error: {

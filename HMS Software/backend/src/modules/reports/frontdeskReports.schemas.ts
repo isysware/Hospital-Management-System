@@ -104,6 +104,8 @@ export const overviewSalesSummaryQuerySchema = dateRangeSchema.extend({
   encounterType: z.enum(['OPD', 'OBSERVATION', 'EMERGENCY']),
   status: z.enum(['UNPAID', 'PARTIALLY_PAID', 'PAID', 'VOID', 'REFUNDED']).optional(),
   payerType: z.enum(['SELF_PAY', 'PANEL']).optional(),
+  // Display-only label for the selected doctor on overview print/PDF summaries.
+  doctorName: z.string().trim().min(1).optional(),
 }).superRefine((value, ctx) => {
   if (value.preset !== 'custom') return;
   const valid = (date?: string) => !!date && /^\d{4}-\d{2}-\d{2}$/.test(date)

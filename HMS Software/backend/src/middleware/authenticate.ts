@@ -14,7 +14,6 @@ export interface AccessTokenPayload {
 }
 
 declare global {
-  // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Express {
     interface Request {
       user?: AccessTokenPayload;
@@ -22,7 +21,6 @@ declare global {
   }
 }
 
-/** Verifies the JWT access token and attaches `req.user` (§7.6 step 6, §7.8). */
 export async function authenticate(req: Request, _res: Response, next: NextFunction) {
   try {
     const bridgeToken = req.headers['x-bridge-token'] || req.headers['x-internal-secret'] || req.headers['x-bridge-key'];
@@ -65,16 +63,16 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
     }
     const user = session.portalUser;
     if (user.status !== 'ACTIVE') throw new AuthenticationError('Account is not active');
-    // Permissions and reset requirements come from the current account, not stale JWT claims.
-    req.user = { sub: user.id, role: user.role, staffId: user.staffId,
-      mustResetPassword: user.mustResetPassword, sessionId: payload.sessionId };
+    req.user = {
+      sub: user.id, role: user.role, staffId: user.staffId,
+      mustResetPassword: user.mustResetPassword, sessionId: payload.sessionId
+    };
     next();
   } catch (error) {
-    next(error); // Express 4 does not forward rejected async middleware automatically.
+    next(error);
   }
 }
 
-/* Blocks all non-auth routes until the user completes a forced password reset (§7.8) — used for the bootstrap Super Admin and any Admin-issued Reset Password action. Mount after `authenticate` on protected routers, excluding the auth router itself. */
 export function blockIfMustResetPassword(req: Request, _res: Response, next: NextFunction) {
   if (req.user?.mustResetPassword) {
     return next(new AuthenticationError('Password reset required before continuing'));

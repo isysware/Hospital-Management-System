@@ -36424,11 +36424,7 @@ function commissionStatement(row) {
   return { ...row, balance: commissionBalance(row) };
 }
 var commissionService = {
-  /**
-   * Core Doctor Commission calculation engine (§4.5, §8.6, D15 §4).
-   * Resolves doctor-specific rules with fallback to doctor default rule.
-   * Calculates Doctor Commission & Hospital Remaining Share.
-   */
+  /* Core Doctor Commission calculation engine (§4.5, §8.6, D15 §4). Resolves doctor-specific rules with fallback to doctor default rule. Calculates Doctor Commission & Hospital Remaining Share. */
   async calculateAndAccrueCommission(tx, lineItem, doctorStaffId, actorId17) {
     if (!lineItem.serviceRateId) return null;
     await tx.$queryRaw`SELECT id FROM invoice_line_items WHERE id = ${lineItem.id} FOR UPDATE`;
@@ -36529,10 +36525,7 @@ var commissionService = {
       if (doctorId) await this.calculateAndAccrueCommission(tx, line, doctorId, actorId17);
     }
   },
-  /**
-   * Commission reversal engine — called when a service line is refunded or cancelled
-   * Never silently deletes the original statement; creates a linked reversal (§4.5, D16 p.21).
-   */
+  /* Commission reversal engine — called when a service line is refunded or cancelled Never silently deletes the original statement; creates a linked reversal (§4.5, D16 p.21). */
   async reverseCommissionAccrual(tx, invoiceLineItemId, _reason, reversedById, _fraction = new import_library6.Decimal(1)) {
     return syncLineCollections(tx, invoiceLineItemId, reversedById);
   },
@@ -36903,10 +36896,7 @@ var notificationsService = {
       }
     }
   },
-  /**
-   * Automatically synchronizes real database state so pending admissions from
-   * Front Desk and pending discharge payments always have real notification entries.
-   */
+  /* Automatically synchronizes real database state so pending admissions from Front Desk and pending discharge payments always have real notification entries. */
   async syncRealStateNotifications() {
     try {
       const plannedAdmissions = await prisma.admissionRecord.findMany({
@@ -37359,9 +37349,7 @@ var pharmacyBridgeClient = {
     }
     return null;
   },
-  /**
-   * Manual resync for when `notifyPatientCollected` failed.
-   */
+  /* Manual resync for when `notifyPatientCollected` failed. */
   async reconcileCollection(payload) {
     const urlsToTry = getPharmacyBaseUrls();
     let lastError = null;
@@ -37654,11 +37642,7 @@ var pharmacyService = {
     });
   },
   // ── FEFO Allocation Engine (D09 p.1) ────────────────────────────────────────
-  /**
-   * Sorts active batches by earliest expiryDate first.
-   * Discards expired batches (expiryDate <= now) to prevent dispensing expired stock.
-   * Allocates quantity across available batches.
-   */
+  /* Sorts active batches by earliest expiryDate first. Discards expired batches (expiryDate <= now) to prevent dispensing expired stock. Allocates quantity across available batches. */
   async allocateFefoBatches(medicineId, requestedQuantity, tx) {
     const medicine = await tx.medicineMaster.findUnique({
       where: { id: medicineId },
@@ -38380,11 +38364,7 @@ async function findDoctorByDischargeCredential(db, username, password) {
   return doctor;
 }
 var admissionService = {
-  /**
-   * Discharge popup step 1 — confirms the credential and returns only who the
-   * doctor is, so the Admission user sees the authorizing doctor's name before
-   * the Discharge Summary is written. Nothing is changed.
-   */
+  /* Discharge popup step 1 — confirms the credential and returns only who the doctor is, so the Admission user sees the authorizing doctor's name before the Discharge Summary is written. Nothing is changed. */
   async verifyDischargeDoctor(username, password) {
     const doctor = await findDoctorByDischargeCredential(prisma, username, password);
     return {
@@ -38395,11 +38375,7 @@ var admissionService = {
       department: doctor.department?.name ?? null
     };
   },
-  /**
-   * Create Planned Inpatient Admission (§4.7 Sub-flow A, D16 p.10)
-   * Note: Tentative bed preference is recorded, but bed becomes OCCUPIED
-   * only upon check-in / arrival, never during planned booking.
-   */
+  /* Create Planned Inpatient Admission (§4.7 Sub-flow A, D16 p.10) Note: Tentative bed preference is recorded, but bed becomes OCCUPIED only upon check-in / arrival, never during planned booking. */
   async createPlannedAdmission(body, actorId17) {
     const result = await prisma.$transaction(async (tx) => {
       let selfPayEncounterId = body.selfPayEncounterId;
@@ -38729,10 +38705,7 @@ var admissionService = {
       }
     });
   },
-  /**
-   * Raise payment request to Front Desk / Billing queue (§4.7, D04 p.2).
-   * Admission portal NEVER receives cash.
-   */
+  /* Raise payment request to Front Desk / Billing queue (§4.7, D04 p.2). Admission portal NEVER receives cash. */
   async requestPayment(admissionId, body, actorId17) {
     const admission = await prisma.admissionRecord.findUnique({ where: { id: admissionId } });
     if (!admission) throw new NotFoundError("Admission record not found");
@@ -38790,11 +38763,7 @@ var admissionService = {
     }
     return createdRequest;
   },
-  /**
-   * Admission Check-In / Assign Bed (§4.7 Sub-flow B, §8.8)
-   * Transitions Bed status from AVAILABLE to OCCUPIED.
-   * Initializes running HospitalInvoice and 3-Key Discharge Clearances.
-   */
+  /* Admission Check-In / Assign Bed (§4.7 Sub-flow B, §8.8) Transitions Bed status from AVAILABLE to OCCUPIED. Initializes running HospitalInvoice and 3-Key Discharge Clearances. */
   async checkInAdmission(admissionId, body, actorId17) {
     return prisma.$transaction(async (tx) => {
       const admission = await tx.admissionRecord.findUnique({
@@ -38890,11 +38859,7 @@ var admissionService = {
       return updatedAdmission;
     }, { maxWait: 15e3, timeout: 3e4 });
   },
-  /**
-   * Bed Transfer (§4.7, D16 p.11)
-   * Frees previous bed to AVAILABLE, marks target bed OCCUPIED,
-   * and records immutable BedTransferHistory audit row.
-   */
+  /* Bed Transfer (§4.7, D16 p.11) Frees previous bed to AVAILABLE, marks target bed OCCUPIED, and records immutable BedTransferHistory audit row. */
   async transferBed(admissionId, body, actorId17) {
     return prisma.$transaction(async (tx) => {
       const admission = await tx.admissionRecord.findUnique({
@@ -38954,9 +38919,7 @@ var admissionService = {
       };
     }, { maxWait: 15e3, timeout: 3e4 });
   },
-  /**
-   * Append running hospital service or procedure charge (§4.7, D16 p.11)
-   */
+  /* Append running hospital service or procedure charge (§4.7, D16 p.11) */
   async addAdmissionService(admissionId, body, actorId17) {
     return prisma.$transaction(async (tx) => {
       const admission = await tx.admissionRecord.findUnique({
@@ -39124,10 +39087,7 @@ var admissionService = {
       return activeLine;
     }, { maxWait: 15e3, timeout: 3e4 });
   },
-  /**
-   * Toggle Medication Fulfillment Mode (SELF vs HOSPITAL_MANAGED) — §4.7 Sub-flow C, D16 p.12
-   * Requires mandatory reason. Writes immutable MedicationModeHistory audit entry.
-   */
+  /* Toggle Medication Fulfillment Mode (SELF vs HOSPITAL_MANAGED) — §4.7 Sub-flow C, D16 p.12 Requires mandatory reason. Writes immutable MedicationModeHistory audit entry. */
   async changeMedicationMode(admissionId, body, actorId17) {
     return prisma.$transaction(async (tx) => {
       const admission = await tx.admissionRecord.findUnique({
@@ -39162,9 +39122,7 @@ var admissionService = {
       return { admission: updated, historyEntry };
     });
   },
-  /**
-   * Helper: Dispatches an authorized or pending pharmacy clearance request to the Standalone Pharmacy API.
-   */
+  /* Helper: Dispatches an authorized or pending pharmacy clearance request to the Standalone Pharmacy API. */
   async dispatchToPharmacyBridge(clearanceId, highCostMeta) {
     try {
       const clearance = await prisma.pharmacyClearance.findUnique({
@@ -39211,10 +39169,7 @@ var admissionService = {
       }).catch(() => null);
     }
   },
-  /**
-   * Create medicine request for Standalone Pharmacy queue (§4.7, §8.8)
-   * Permitted ONLY when medicationMode is HOSPITAL_MANAGED.
-   */
+  /* Create medicine request for Standalone Pharmacy queue (§4.7, §8.8) Permitted ONLY when medicationMode is HOSPITAL_MANAGED. */
   async createPharmacyRequest(admissionId, body, actorId17) {
     const admissionCheck = await prisma.admissionRecord.findUnique({
       where: { id: admissionId }
@@ -39353,14 +39308,7 @@ var admissionService = {
     }
     return result;
   },
-  /**
-   * High-Cost Medicine Authorization (HMS_V7.2_NEW_REQUIREMENTS.md §2.6) —
-   * captures whichever of attendant confirmation / management credential
-   * approval the policy requires, evaluates `combinedLogic`, and releases
-   * the pharmacy request back to `REQUESTED` only once satisfied. Never a
-   * free-typed approver name — management approval validates a real
-   * `PortalUser` (ADMIN/SUPER_ADMIN) credential.
-   */
+  /* High-Cost Medicine Authorization (HMS_V7.2_NEW_REQUIREMENTS.md §2.6) — captures whichever of attendant confirmation / management credential approval the policy requires, evaluates `combinedLogic`, and releases the pharmacy request back to `REQUESTED` only once satisfied. Never a free-typed approver name — management approval validates a real `PortalUser` (ADMIN/SUPER_ADMIN) credential. */
   async authorizeHighCostMedicine(admissionId, clearanceId, body, actorId17) {
     const result = await prisma.$transaction(async (tx) => {
       const clearance = await tx.pharmacyClearance.findUnique({
@@ -39471,9 +39419,7 @@ var admissionService = {
     });
     return result;
   },
-  /**
-   * List all high-cost medicine authorizations that are pending management/guardian approval.
-   */
+  /* List all high-cost medicine authorizations that are pending management/guardian approval. */
   async listPendingHighCostAuthorizations() {
     return prisma.highCostMedicineAuthorization.findMany({
       where: { status: "PENDING" },
@@ -39516,10 +39462,7 @@ var admissionService = {
       orderBy: { createdAt: "desc" }
     });
   },
-  /**
-   * Grant Clearance stream (§4.7 Sub-flow D, D16 p.13)
-   * Streams: CLINICAL, HOSPITAL_BILLING, PHARMACY
-   */
+  /* Grant Clearance stream (§4.7 Sub-flow D, D16 p.13) Streams: CLINICAL, HOSPITAL_BILLING, PHARMACY */
   async grantClearance(admissionId, body, actorId17) {
     if (body.clearanceType === "CLINICAL") {
       throw new ValidationError(
@@ -39656,14 +39599,7 @@ var admissionService = {
       return cleared;
     }, { maxWait: 15e3, timeout: 3e4 });
   },
-  /**
-   * Reconcile / evaluate discharge readiness (§4.7, §8.8, v7.2 §2.4)
-   * 1. Checks total charges vs total receipts across this admission. If <= 0, auto-clears HOSPITAL_BILLING.
-   * 2. Checks all 3 gates (CLINICAL, HOSPITAL_BILLING, PHARMACY).
-   * 3. If all gates are CLEARED or NOT_APPLICABLE, and admission is ACTIVE or DISCHARGE_PENDING:
-   *    - Updates admissionRecord.status to 'DISCHARGED', sets dischargedAt = new Date()
-   *    - Automatically frees bed to 'AVAILABLE'.
-   */
+  /* Reconcile / evaluate discharge readiness (§4.7, §8.8, v7.2 §2.4) 1. Checks total charges vs total receipts across this admission. If <= 0, auto-clears HOSPITAL_BILLING. 2. Checks all 3 gates (CLINICAL, HOSPITAL_BILLING, PHARMACY). 3. If all gates are CLEARED or NOT_APPLICABLE, and admission is ACTIVE or DISCHARGE_PENDING: - Updates admissionRecord.status to 'DISCHARGED', sets dischargedAt = new Date() - Automatically frees bed to 'AVAILABLE'. */
   async reconcileAdmissionDischarge(tx, admissionId, actorId17) {
     const admission = await tx.admissionRecord.findUnique({
       where: { id: admissionId },
@@ -39771,18 +39707,7 @@ var admissionService = {
     }
     return { isDischarged: false, isDischargePending: admission.status === "DISCHARGE_PENDING", admission };
   },
-  /**
-   * Doctor Clinical Discharge Authorization (HMS_V7.2_NEW_REQUIREMENTS.md
-   * §2.4) — the only way the CLINICAL clearance gate can be cleared. Verifies
-   * the doctor's own clinical-authorization credential (separate from
-   * `PortalUser` login — a doctor can be Staff-Record-Only and still hold
-   * this), captures the Discharge Summary, clears the CLINICAL gate the same
-   * way `grantClearance` would (so `getClearances`/`dischargePatient` need no
-   * changes), and immediately routes the case to Front Desk by setting
-   * status to `DISCHARGE_PENDING` ("Clinically Discharged - Billing
-   * Pending", PDF 23 §12's status chain) — HOSPITAL_BILLING/PHARMACY
-   * clearance and final discharge are unaffected, still gated as before.
-   */
+  /* Doctor Clinical Discharge Authorization (HMS_V7.2_NEW_REQUIREMENTS.md §2.4) — the only way the CLINICAL clearance gate can be cleared. Verifies the doctor's own clinical-authorization credential (separate from `PortalUser` login — a doctor can be Staff-Record-Only and still hold this), captures the Discharge Summary, clears the CLINICAL gate the same way `grantClearance` would (so `getClearances`/`dischargePatient` need no changes), and immediately routes the case to Front Desk by setting status to `DISCHARGE_PENDING` ("Clinically Discharged - Billing Pending", PDF 23 §12's status chain) — HOSPITAL_BILLING/PHARMACY clearance and final discharge are unaffected, still gated as before. */
   async clinicalDischarge(admissionId, body, actorId17) {
     const result = await prisma.$transaction(async (tx) => {
       const admission = await tx.admissionRecord.findUnique({
@@ -39864,9 +39789,7 @@ var admissionService = {
     }
     return result;
   },
-  /**
-   * Get 3-Key Discharge Clearances status (§4.7, §8.8)
-   */
+  /* Get 3-Key Discharge Clearances status (§4.7, §8.8) */
   async getClearances(admissionId) {
     const admission = await prisma.admissionRecord.findUnique({
       where: { id: admissionId },
@@ -39913,12 +39836,7 @@ var admissionService = {
       clearances
     };
   },
-  /**
-   * Attempt Final Discharge — Strict Dual / 3-Key Discharge Gate (§4.7 Sub-flow D, D16 p.13)
-   * Formula: Clinical Ready + Hospital Billing Clearance + Pharmacy Clearance = Final Discharge.
-   * If any clearance is PENDING, discharge is blocked by the API.
-   * On success: marks admission DISCHARGED and automatically frees Bed to AVAILABLE.
-   */
+  /* Attempt Final Discharge — Strict Dual / 3-Key Discharge Gate (§4.7 Sub-flow D, D16 p.13) Formula: Clinical Ready + Hospital Billing Clearance + Pharmacy Clearance = Final Discharge. If any clearance is PENDING, discharge is blocked by the API. On success: marks admission DISCHARGED and automatically frees Bed to AVAILABLE. */
   async dischargePatient(admissionId, _actorId) {
     const result = await prisma.$transaction(async (tx) => {
       const reconcile = await this.reconcileAdmissionDischarge(tx, admissionId, _actorId);
@@ -40022,9 +39940,7 @@ var admissionService = {
     }
     return result;
   },
-  /**
-   * Revert a DISCHARGE_PENDING admission back to ACTIVE inpatient stay.
-   */
+  /* Revert a DISCHARGE_PENDING admission back to ACTIVE inpatient stay. */
   async resumeActiveStay(admissionId, _actorId) {
     return prisma.$transaction(async (tx) => {
       const admission = await tx.admissionRecord.findUnique({
@@ -40049,10 +39965,7 @@ var admissionService = {
       return { admission: updated, message: "Admission resumed to ACTIVE status." };
     });
   },
-  /**
-   * Consolidated Discharge Summary (§8.8, D16 p.13)
-   * Shows hospital charges, payments, medication history, and clearance sign-offs.
-   */
+  /* Consolidated Discharge Summary (§8.8, D16 p.13) Shows hospital charges, payments, medication history, and clearance sign-offs. */
   async getDischargeSummary(admissionId) {
     const admission = await prisma.admissionRecord.findUnique({
       where: { id: admissionId },
@@ -42373,11 +42286,7 @@ var authService = {
       }
     };
   },
-  /**
-   * Rotates the refresh token on every use (§7.8). Replaying an
-   * already-revoked token is treated as possible theft and revokes every
-   * active session for that user.
-   */
+  /* Rotates the refresh token on every use (§7.8). Replaying an already-revoked token is treated as possible theft and revokes every active session for that user. */
   async refresh(rawRefreshToken, meta) {
     const tokenHash = hashToken(rawRefreshToken);
     const existing = await authRepository.findRefreshTokenByHash(tokenHash);
@@ -42722,11 +42631,7 @@ var staffRepository = {
       include: staffWithPortalInclude
     });
   },
-  /**
-   * Staff 360° profile (§4.1) — a single aggregate read across every tab
-   * the client screen needs: Overview, Employment/Shift history, recent
-   * Attendance, current Salary configuration, and Commission rules.
-   */
+  /* Staff 360° profile (§4.1) — a single aggregate read across every tab the client screen needs: Overview, Employment/Shift history, recent Attendance, current Salary configuration, and Commission rules. */
   findFullProfile(id) {
     return prisma.staff.findUnique({
       where: { id },
@@ -45857,12 +45762,7 @@ var setupService = {
       updatedByLabel: formatActorFromRelation(room.updatedByUser)
     };
   },
-  /**
-   * Returns the full hierarchy across all three supported structures:
-   * Ward -> Bed (direct), Ward -> Room -> Bed, and standalone Room -> Bed
-   * (no Ward). `wards[].beds` holds each ward's direct beds; `standaloneRooms`
-   * holds rooms with no parent ward (each with its own `beds`).
-   */
+  /* Returns the full hierarchy across all three supported structures: Ward -> Bed (direct), Ward -> Room -> Bed, and standalone Room -> Bed (no Ward). `wards[].beds` holds each ward's direct beds; `standaloneRooms` holds rooms with no parent ward (each with its own `beds`). */
   async listWardHierarchy() {
     const [wards, standaloneRooms] = await Promise.all([
       prisma.ward.findMany({ include: this.wardHierarchyInclude, orderBy: { name: "asc" } }),
@@ -46815,19 +46715,7 @@ var setupService = {
 
 // src/modules/setup/dataReset.service.ts
 var dataResetService = {
-  /**
-   * Resets all runtime transactional data (appointments, invoices, receipts,
-   * cashier ledgers, admissions, patient encounters, panel patients, corporate
-   * panels, the Main Cash Fund) AND the Staff / Department / Ward-Room-Bed
-   * master directories — while preserving Portal User login accounts
-   * (Super Admin, Admin, and every operational role's username/password),
-   * Services & Rates, and the Hospital Profile itself.
-   *
-   * Staff/Department/Ward carry deep RESTRICT foreign keys across HR,
-   * attendance, payroll, and requisition tables — each must be cleared in
-   * dependency order (children before parents) or the whole transaction
-   * fails atomically with no partial deletion.
-   */
+  /* Resets all runtime transactional data (appointments, invoices, receipts, cashier ledgers, admissions, patient encounters, panel patients, corporate panels, the Main Cash Fund) AND the Staff / Department / Ward-Room-Bed master directories — while preserving Portal User login accounts (Super Admin, Admin, and every operational role's username/password), Services & Rates, and the Hospital Profile itself. Staff/Department/Ward carry deep RESTRICT foreign keys across HR, attendance, payroll, and requisition tables — each must be cleared in dependency order (children before parents) or the whole transaction fails atomically with no partial deletion. */
   resetTransactionalData: async (actorId17, actorRole5) => {
     if (actorRole5 && actorRole5 !== "SUPER_ADMIN") {
       throw new AuthorizationError("Only Super Admin can reset transactional data.");
@@ -47256,9 +47144,7 @@ function decoratePanelPatient(row) {
   };
 }
 var patientsService = {
-  /**
-   * Checks both identity tables for duplicate CNIC, phone, MRN, or member ID.
-   */
+  /* Checks both identity tables for duplicate CNIC, phone, MRN, or member ID. */
   async checkDuplicate(query) {
     const cnic = query.cnic ? normalizeCnic(query.cnic) : void 0;
     const phone = query.phone ? normalizePhone(query.phone) : void 0;
@@ -48306,25 +48192,7 @@ function resolveMrNumber(panelPatient, _selfPayEncounterId) {
   return null;
 }
 var admissionBillingService = {
-  /**
-   * Running Bill / Interim Statement (§2.10) — explicitly not a final
-   * discharge invoice.
-   *
-   * FIX (billing correctness): a payment collected when nothing was yet
-   * outstanding (§2.11's overpayment/pure-advance case — e.g. the deposit
-   * taken at admission creation, or an "additional deposit" collected
-   * later) is stored as an UNALLOCATED `PaymentReceipt`
-   * (`hospitalInvoiceId: null`, `admissionRecordId` set) — it was never
-   * added to any specific department invoice's `paidTotal`. Every prior
-   * version of this function computed outstanding as plain
-   * `invoice.total - invoice.paidTotal`, which completely ignored that
-   * credit and overstated what the patient still owes by exactly the
-   * unallocated amount. `getLedger`/`listAdmissionRecords` already summed
-   * ALL receipts (allocated + unallocated) correctly — this brings
-   * `getStatement` in line with them, netting the credit against the
-   * oldest outstanding invoice(s) first (FIFO) so the per-invoice numbers
-   * shown here still sum to the corrected consolidated total.
-   */
+  /* Running Bill / Interim Statement (§2.10) — explicitly not a final discharge invoice. FIX (billing correctness): a payment collected when nothing was yet outstanding (§2.11's overpayment/pure-advance case — e.g. the deposit taken at admission creation, or an "additional deposit" collected later) is stored as an UNALLOCATED `PaymentReceipt` (`hospitalInvoiceId: null`, `admissionRecordId` set) — it was never added to any specific department invoice's `paidTotal`. Every prior version of this function computed outstanding as plain `invoice.total - invoice.paidTotal`, which completely ignored that credit and overstated what the patient still owes by exactly the unallocated amount. `getLedger`/`listAdmissionRecords` already summed ALL receipts (allocated + unallocated) correctly — this brings `getStatement` in line with them, netting the credit against the oldest outstanding invoice(s) first (FIFO) so the per-invoice numbers shown here still sum to the corrected consolidated total. */
   async getStatement(admissionId) {
     const admission = await prisma.admissionRecord.findUnique({
       where: { id: admissionId },
@@ -48418,15 +48286,7 @@ var admissionBillingService = {
       } : null
     };
   },
-  /**
-   * Admission Patient Records list (Front Desk) — one row per checked-in
-   * admission (active + historical), never per department invoice. Current
-   * Charges / Total Paid / Outstanding are consolidated across every
-   * department invoice AND every payment receipt on the admission
-   * (allocated or unallocated advance/deposit) — unlike `getStatement`'s
-   * `consolidated.paidTotal`, which only sums `HospitalInvoice.paidTotal`
-   * and so misses unallocated advance receipts.
-   */
+  /* Admission Patient Records list (Front Desk) — one row per checked-in admission (active + historical), never per department invoice. Current Charges / Total Paid / Outstanding are consolidated across every department invoice AND every payment receipt on the admission (allocated or unallocated advance/deposit) — unlike `getStatement`'s `consolidated.paidTotal`, which only sums `HospitalInvoice.paidTotal` and so misses unallocated advance receipts. */
   async listAdmissionRecords() {
     const admissions = await prisma.admissionRecord.findMany({
       where: { OR: [{ admittedAt: { not: null } }, { status: { in: ["PLANNED", "CONFIRMED"] } }] },
@@ -48491,13 +48351,7 @@ var admissionBillingService = {
       };
     });
   },
-  /**
-   * Running Admission Ledger — every charge (invoice line) and every
-   * payment (receipt, allocated or unallocated) for this admission,
-   * flattened into one chronological list with a running balance. This is
-   * the read model behind the Front Desk "Admission Patient Record" page —
-   * it never creates or mutates anything.
-   */
+  /* Running Admission Ledger — every charge (invoice line) and every payment (receipt, allocated or unallocated) for this admission, flattened into one chronological list with a running balance. This is the read model behind the Front Desk "Admission Patient Record" page — it never creates or mutates anything. */
   async getLedger(admissionId, readOnly = false) {
     const admission = await prisma.admissionRecord.findUnique({
       where: { id: admissionId },
@@ -48683,20 +48537,7 @@ var admissionBillingService = {
       panel
     };
   },
-  /**
-   * Front Desk discretionary discount on an admission's running bill —
-   * strictly restricted to Hospital Services lines (ward/room, doctor fee,
-   * procedures). Pharmacy (`SRV-PHARMACY`) and Outsourced Lab/Radiology
-   * lines living on this same consolidated invoice (addAdmissionService's
-   * "1 Admission = 1 Single Master Invoice", pharmacy-bridge.service.ts's
-   * §8) are never eligible — same rule, same `isEligibleHospitalService`
-   * helper, as `invoices.service.ts`'s OPD-invoice `applyDiscount`, so the
-   * two call sites can't drift apart on what counts as discountable.
-   *
-   * Panel-patient admissions are blocked entirely, same as the OPD
-   * counterpart: panel charges are governed by the corporate contract's
-   * discount rules, not front-desk discretion.
-   */
+  /* Front Desk discretionary discount on an admission's running bill — strictly restricted to Hospital Services lines (ward/room, doctor fee, procedures). Pharmacy (`SRV-PHARMACY`) and Outsourced Lab/Radiology lines living on this same consolidated invoice (addAdmissionService's "1 Admission = 1 Single Master Invoice", pharmacy-bridge.service.ts's §8) are never eligible — same rule, same `isEligibleHospitalService` helper, as `invoices.service.ts`'s OPD-invoice `applyDiscount`, so the two call sites can't drift apart on what counts as discountable. Panel-patient admissions are blocked entirely, same as the OPD counterpart: panel charges are governed by the corporate contract's discount rules, not front-desk discretion. */
   async applyDiscount(admissionId, body, actorId17, actorRole5) {
     return prisma.$transaction(async (tx) => {
       const invoice = await tx.hospitalInvoice.findFirst({
@@ -48826,23 +48667,7 @@ var admissionBillingService = {
       });
     });
   },
-  /**
-   * Payment Allocation (§2.11) — one physical collection, split across
-   * however many department invoices the amount is allocated to. Explicit
-   * `allocations` wins; otherwise auto-allocated proportional to each
-   * invoice's current outstanding (largest-remainder rounding so the split
-   * always sums to exactly the collected amount).
-   *
-   * v7.2 Admission Ledger — overpayment (or a payment collected when
-   * nothing is currently outstanding, including before any department
-   * invoice exists yet) no longer rejects the collection: every outstanding
-   * invoice is settled in full and the remainder is banked as one
-   * unallocated advance/deposit `PaymentReceipt` (`hospitalInvoiceId: null`,
-   * `admissionRecordId` set) — this is the "guardian pays 20,000 advance
-   * against 14,000 of charges, 6,000 becomes Patient Credit" case from the
-   * spec (§7/§8), and the "additional deposit before any service has
-   * posted" case.
-   */
+  /* Payment Allocation (§2.11) — one physical collection, split across however many department invoices the amount is allocated to. Explicit `allocations` wins; otherwise auto-allocated proportional to each invoice's current outstanding (largest-remainder rounding so the split always sums to exactly the collected amount). v7.2 Admission Ledger — overpayment (or a payment collected when nothing is currently outstanding, including before any department invoice exists yet) no longer rejects the collection: every outstanding invoice is settled in full and the remainder is banked as one unallocated advance/deposit `PaymentReceipt` (`hospitalInvoiceId: null`, `admissionRecordId` set) — this is the "guardian pays 20,000 advance against 14,000 of charges, 6,000 becomes Patient Credit" case from the spec (§7/§8), and the "additional deposit before any service has posted" case. */
   async collectPayment(admissionId, body, actorId17) {
     const result = await prisma.$transaction((tx) => this.collectPaymentInTransaction(tx, admissionId, body, actorId17));
     this.notifyPharmacyCollections(result.pharmacyNotifications);
@@ -49036,16 +48861,7 @@ var admissionBillingService = {
       });
     }
   },
-  /**
-   * Generate Invoice / Final Bill (§10) — idempotent: the first call mints
-   * one `finalBillNumber` on the `AdmissionRecord` and freezes it there;
-   * every later call (double-click, re-print, re-open) returns the exact
-   * same number and a fresh ledger snapshot instead of minting a new one or
-   * touching any charge. Never creates/modifies a `HospitalInvoice` or
-   * `InvoiceLineItem` — the final bill is a read over the ledger that has
-   * already accumulated, per §10 ("must use all eligible charges already
-   * recorded... no duplicate charge may appear").
-   */
+  /* Generate Invoice / Final Bill (§10) — idempotent: the first call mints one `finalBillNumber` on the `AdmissionRecord` and freezes it there; every later call (double-click, re-print, re-open) returns the exact same number and a fresh ledger snapshot instead of minting a new one or touching any charge. Never creates/modifies a `HospitalInvoice` or `InvoiceLineItem` — the final bill is a read over the ledger that has already accumulated, per §10 ("must use all eligible charges already recorded... no duplicate charge may appear"). */
   async generateFinalBill(admissionId, actorId17) {
     const { finalBillNumber, finalBillGeneratedAt } = await prisma.$transaction(async (tx) => {
       const admission = await tx.admissionRecord.findUnique({ where: { id: admissionId } });
@@ -49250,11 +49066,7 @@ var collectAdmissionPaymentSchema = external_exports.object({
   amount: external_exports.coerce.number().positive("Amount must be greater than zero"),
   paymentMethod: external_exports.enum(["CASH", "CARD", "BANK", "ONLINE"]).default("CASH"),
   reference: external_exports.string().optional(),
-  /**
-   * Explicit per-department-invoice allocation (v7.2 §2.11). When omitted,
-   * the amount is auto-allocated proportionally to each invoice's current
-   * outstanding balance.
-   */
+  /* Explicit per-department-invoice allocation (v7.2 §2.11). When omitted, the amount is auto-allocated proportionally to each invoice's current outstanding balance. */
   allocations: external_exports.array(
     external_exports.object({
       invoiceId: external_exports.string().uuid(),
@@ -49370,16 +49182,7 @@ var panelBillingService = {
       source
     };
   },
-  /**
-   * Panel Interim Statement — every invoice with a panel receivable for this
-   * panel (optionally one patient). Patient Share (collected/outstanding)
-   * and Panel Receivable (realized via remittance/outstanding) are always
-   * reported separately, never blended (v7.2 hard rule). Patient Share
-   * Collected is derived as `min(paidTotal, patientShare)` — Front Desk only
-   * ever collects Patient Share in cash from a panel patient (panel
-   * receivable is realized solely via remittance, never patient cash), so
-   * this holds exactly under correct operation.
-   */
+  /* Panel Interim Statement — every invoice with a panel receivable for this panel (optionally one patient). Patient Share (collected/outstanding) and Panel Receivable (realized via remittance/outstanding) are always reported separately, never blended (v7.2 hard rule). Patient Share Collected is derived as `min(paidTotal, patientShare)` — Front Desk only ever collects Patient Share in cash from a panel patient (panel receivable is realized solely via remittance, never patient cash), so this holds exactly under correct operation. */
   async getPanelStatement(corporatePanelId, panelPatientId) {
     const corporatePanel = await prisma.corporatePanel.findUnique({ where: { id: corporatePanelId } });
     if (!corporatePanel) throw new NotFoundError("Corporate panel not found");
@@ -49454,12 +49257,7 @@ var panelBillingService = {
       consolidated
     };
   },
-  /**
-   * Panel Remittance — record an incoming payment from the panel company and
-   * allocate it across this panel's outstanding department invoices. Never
-   * touches `HospitalInvoice.paidTotal`/`status` (those track patient cash
-   * only); realization lives entirely in `PanelRemittanceAllocation`.
-   */
+  /* Panel Remittance — record an incoming payment from the panel company and allocate it across this panel's outstanding department invoices. Never touches `HospitalInvoice.paidTotal`/`status` (those track patient cash only); realization lives entirely in `PanelRemittanceAllocation`. */
   async recordRemittance(corporatePanelId, body, actorId17) {
     return prisma.$transaction(async (tx) => {
       const corporatePanel = await tx.corporatePanel.findUnique({ where: { id: corporatePanelId } });
@@ -49552,14 +49350,7 @@ var panelBillingService = {
       return remittance;
     });
   },
-  /**
-   * Panel Company Ledger — one chronological, running-balance statement of
-   * the company's payable: every panel-covered invoice is a debit (the
-   * company's receivable portion only, never the patient's share) and every
-   * recorded remittance is a credit. Patient co-pay is reported alongside as
-   * a separate total and never folded into the company balance (v7.2 hard
-   * rule: patient share and panel receivable are always distinct).
-   */
+  /* Panel Company Ledger — one chronological, running-balance statement of the company's payable: every panel-covered invoice is a debit (the company's receivable portion only, never the patient's share) and every recorded remittance is a credit. Patient co-pay is reported alongside as a separate total and never folded into the company balance (v7.2 hard rule: patient share and panel receivable are always distinct). */
   async getPanelLedger(corporatePanelId) {
     const corporatePanel = await prisma.corporatePanel.findUnique({ where: { id: corporatePanelId } });
     if (!corporatePanel) throw new NotFoundError("Corporate panel not found");
@@ -49709,11 +49500,7 @@ var recordPanelRemittanceSchema = external_exports.object({
   reference: external_exports.string().max(100).optional(),
   remarks: external_exports.string().max(1e3).optional(),
   receivedAt: external_exports.coerce.date().optional(),
-  /**
-   * Explicit per-department-invoice allocation (mirrors admission billing's
-   * §2.11 payment allocation). When omitted, the amount is auto-allocated
-   * proportionally to each invoice's current outstanding panel receivable.
-   */
+  /* Explicit per-department-invoice allocation (mirrors admission billing's §2.11 payment allocation). When omitted, the amount is auto-allocated proportionally to each invoice's current outstanding panel receivable. */
   allocations: external_exports.array(
     external_exports.object({
       hospitalInvoiceId: external_exports.string().uuid(),
@@ -49797,10 +49584,7 @@ function invoiceTransactions(invoices) {
 // src/modules/frontdesk/invoices.service.ts
 var import_library20 = require("@prisma/client/runtime/library");
 var invoicesService = {
-  /**
-   * Create immediate encounter (Walk-In, OPD, Observation, Emergency) — §4.6 Sub-flow B
-   * D16 p.9: "Observation and Emergency are encounter/workflow types, not separate login portals."
-   */
+  /* Create immediate encounter (Walk-In, OPD, Observation, Emergency) — §4.6 Sub-flow B D16 p.9: "Observation and Emergency are encounter/workflow types, not separate login portals." */
   async createEncounter(body, actorId17) {
     return prisma.$transaction(async (tx) => {
       let selfPayEncounterId = body.selfPayEncounterId;
@@ -49965,11 +49749,7 @@ var invoicesService = {
       return invoice;
     });
   },
-  /**
-   * Add billable service line item to an invoice — §4.6, §8.7
-   * Captures rateSnapshot, auto-applies Panel discount rules, updates totals,
-   * and triggers doctor commission accrual calculation.
-   */
+  /* Add billable service line item to an invoice — §4.6, §8.7 Captures rateSnapshot, auto-applies Panel discount rules, updates totals, and triggers doctor commission accrual calculation. */
   async addServiceLine(invoiceId, body, _actorId, actorRole5) {
     return prisma.$transaction(async (tx) => {
       const invoice = await tx.hospitalInvoice.findUnique({
@@ -50129,9 +49909,7 @@ var invoicesService = {
       return targetLine;
     });
   },
-  /**
-   * Capture or renew a panel encounter's case authorization/guarantee.
-   */
+  /* Capture or renew a panel encounter's case authorization/guarantee. */
   async setAuthorization(invoiceId, body) {
     const invoice = await prisma.hospitalInvoice.findUnique({ where: { id: invoiceId } });
     if (!invoice) throw new NotFoundError("Invoice not found");
@@ -50146,11 +49924,7 @@ var invoicesService = {
       }
     });
   },
-  /**
-   * Request / apply line or invoice-level discount — §4.6, §8.7
-   * Strictly restricted to Hospital Services; Outsourced Lab / Radiology / Pharmacy
-   * cannot receive discounts.
-   */
+  /* Request / apply line or invoice-level discount — §4.6, §8.7 Strictly restricted to Hospital Services; Outsourced Lab / Radiology / Pharmacy cannot receive discounts. */
   async applyDiscount(invoiceId, body, _actorId, actorRole5) {
     return prisma.$transaction(async (tx) => {
       const invoice = await tx.hospitalInvoice.findUnique({
@@ -50287,11 +50061,7 @@ var invoicesService = {
       });
     });
   },
-  /**
-   * Collect payment against a Hospital Invoice — §4.6, §8.7
-   * Adjusts prior advance payment, creates official receipt, updates paidTotal,
-   * and feeds cashier physical cash vs digital balance (§4.9, §8.12).
-   */
+  /* Collect payment against a Hospital Invoice — §4.6, §8.7 Adjusts prior advance payment, creates official receipt, updates paidTotal, and feeds cashier physical cash vs digital balance (§4.9, §8.12). */
   async collectPayment(invoiceId, body, actorId17) {
     const result = await prisma.$transaction(async (tx) => {
       const identity = await tx.hospitalInvoice.findUnique({ where: { id: invoiceId }, select: { admissionRecordId: true } });
@@ -50467,11 +50237,7 @@ var invoicesService = {
     }
     return { receipt: result.receipt, invoice: result.invoice };
   },
-  /**
-   * Process refund against an invoice / receipt with strict audit trail — §4.6, §8.7
-   * Decreases cashier physical cash (if cash), reduces invoice paidTotal,
-   * and creates linked Doctor Commission reversal if commission was accrued.
-   */
+  /* Process refund against an invoice / receipt with strict audit trail — §4.6, §8.7 Decreases cashier physical cash (if cash), reduces invoice paidTotal, and creates linked Doctor Commission reversal if commission was accrued. */
   async refundPayment(invoiceId, body, actorId17) {
     const result = await prisma.$transaction(async (tx) => {
       const identity = await tx.hospitalInvoice.findUnique({ where: { id: invoiceId }, select: { admissionRecordId: true } });
@@ -50588,9 +50354,7 @@ var invoicesService = {
     }
     return { refundReceipt: result.refundReceipt, invoice: result.invoice };
   },
-  /**
-   * Printable receipt & invoice view payload (§8.7, D17 p.8)
-   */
+  /* Printable receipt & invoice view payload (§8.7, D17 p.8) */
   async getReceipt(invoiceId) {
     const invoice = await prisma.hospitalInvoice.findUnique({
       where: { id: invoiceId },
@@ -53294,9 +53058,7 @@ var inventoryService = {
       ledgerEntries: enrichedEntries
     };
   },
-  /** Pay Supplier (inventory.md §5.2, §9 step 12) — reduces payable; a
-   * PETTY_CASH payment also deducts the paying user's own physical cash
-   * (mirrors createPurchase's cash-purchase deduction). */
+  /* Pay Supplier (inventory.md §5.2, §9 step 12) — reduces payable; a PETTY_CASH payment also deducts the paying user's own physical cash (mirrors createPurchase's cash-purchase deduction). */
   async paySupplier(supplierId, body, actorId17) {
     return prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('hms-inventory-ledger'))`;
@@ -53578,12 +53340,7 @@ var inventoryService = {
     });
   },
   // ── Inventory Expenses (inventory.md §6.1, §9 step 6) ──────────────────
-  /**
-   * Deliberately separate from `expensesService` (Super Admin/Admin's
-   * hospital-wide operating-expense ledger) — this one also posts a
-   * `UserCashBalance` OUT/EXPENSE entry so it reduces the creating
-   * Inventory user's own expected cash (§6.2 formula).
-   */
+  /* Deliberately separate from `expensesService` (Super Admin/Admin's hospital-wide operating-expense ledger) — this one also posts a `UserCashBalance` OUT/EXPENSE entry so it reduces the creating Inventory user's own expected cash (§6.2 formula). */
   async createInventoryExpense(body, actorId17) {
     return prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('hms-inventory-ledger'))`;
@@ -53629,9 +53386,7 @@ var inventoryService = {
     });
   },
   // ── Purchase Orders & Goods Receipt ────────────────────────────────────
-  /**
-   * Posts stock IN (+delta) into StockLedger; cash payment reduces user cash balance.
-   */
+  /* Posts stock IN (+delta) into StockLedger; cash payment reduces user cash balance. */
   async createPurchase(body, actorId17) {
     return prisma.$transaction(async (tx) => {
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('hms-inventory-ledger'))`;
@@ -53746,11 +53501,7 @@ var inventoryService = {
     });
   },
   // ── Department Issue & Return ──────────────────────────────────────────
-  /**
-   * Requisition -> Issue stock -> Deduct StockLedger with department tag.
-   * Allocates stock across batches using FEFO (earliest expiry first) with
-   * FIFO tie-breaker. Negative stock is blocked (§4.8, D06 p.1).
-   */
+  /* Requisition -> Issue stock -> Deduct StockLedger with department tag. Allocates stock across batches using FEFO (earliest expiry first) with FIFO tie-breaker. Negative stock is blocked (§4.8, D06 p.1). */
   async issueToDepartment(body, actorId17) {
     assertUniqueItems(body.lines.map((line) => line.stockItemId));
     return prisma.$transaction(async (tx) => {
@@ -53805,14 +53556,7 @@ var inventoryService = {
       return requisition;
     });
   },
-  /**
-   * Department Return (inventory.md §4.2, §9 step 3) — brings unused/
-   * returned stock back from a department against its original issue.
-   * USABLE quantity is posted back to StockLedger as +IN; DAMAGED/EXPIRED
-   * quantity is not (Quarantine/Adjustment routing is §9 step 5, not yet
-   * built) but still counts against the line's `returnedQuantity` so a
-   * department can never be credited for returning more than was issued.
-   */
+  /* Department Return (inventory.md §4.2, §9 step 3) — brings unused/ returned stock back from a department against its original issue. USABLE quantity is posted back to StockLedger as +IN; DAMAGED/EXPIRED quantity is not (Quarantine/Adjustment routing is §9 step 5, not yet built) but still counts against the line's `returnedQuantity` so a department can never be credited for returning more than was issued. */
   async receiveDepartmentReturn(body, actorId17) {
     assertUniqueItems(body.lines.map((line) => line.departmentRequisitionLineId));
     return prisma.$transaction(async (tx) => {
@@ -53874,15 +53618,7 @@ var inventoryService = {
     });
   },
   // ── Supplier Return ─────────────────────────────────────────────────────
-  /**
-   * Returns purchased stock to a supplier (inventory.md §5.2, §9 step 4).
-   * Posts -OUT to StockLedger (negative stock blocked, same guard as
-   * `issueToDepartment`), and a `RETURN` SupplierLedger entry that reduces
-   * what's owed per §5's balance formula. `refundMethod: 'CASH_REFUND'`
-   * additionally credits the acting user's own physical cash — otherwise
-   * the money the hospital gets back would be invisible to their Balance
-   * Sheet (PROJECT_MASTER_SPEC.md §4.8 Sub-flow C).
-   */
+  /* Returns purchased stock to a supplier (inventory.md §5.2, §9 step 4). Posts -OUT to StockLedger (negative stock blocked, same guard as `issueToDepartment`), and a `RETURN` SupplierLedger entry that reduces what's owed per §5's balance formula. `refundMethod: 'CASH_REFUND'` additionally credits the acting user's own physical cash — otherwise the money the hospital gets back would be invisible to their Balance Sheet (PROJECT_MASTER_SPEC.md §4.8 Sub-flow C). */
   async returnToSupplier(body, actorId17) {
     assertUniqueItems(body.lines.map((line) => line.stockItemId));
     return prisma.$transaction(async (tx) => {
@@ -53957,12 +53693,7 @@ var inventoryService = {
     });
   },
   // ── Adjustment ───────────────────────────────────────────────────────────
-  /**
-   * Damage/Expiry/Count Correction/Loss/Surplus/Quarantine (inventory.md
-   * §4.2, §9 step 5). Records a `StockAdjustment` row and posts the matching
-   * signed `StockLedger` entry (negative stock blocked on DECREASE, same
-   * guard used everywhere else in this file).
-   */
+  /* Damage/Expiry/Count Correction/Loss/Surplus/Quarantine (inventory.md §4.2, §9 step 5). Records a `StockAdjustment` row and posts the matching signed `StockLedger` entry (negative stock blocked on DECREASE, same guard used everywhere else in this file). */
   async createAdjustment(body, actorId17) {
     const fixedDirection = FIXED_ADJUSTMENT_DIRECTION[body.type];
     if (fixedDirection && fixedDirection !== body.direction) {
@@ -55218,23 +54949,9 @@ var pharmacyBridgeService = {
       reconciliationRequired: !row.releasedAmount.equals(row.releases.reduce((sum2, r) => sum2.plus(r.amount), new import_library27.Decimal(0))) || row.releases.some((r) => r.bridgeStatus !== "DELIVERED")
     }));
   },
-  /**
-   * Releasing money to Pharmacy is restricted to SUPER_ADMIN / ADMIN only —
-   * a deliberately tighter rule than the `pharmacy-bridge:edit` module grant
-   * (which PHARMACY_SUPER_ADMIN / PHARMACY_MANAGER also hold for managing
-   * their own requests), because this one action actually moves money out
-   * of the hospital.
-   */
+  /* Releasing money to Pharmacy is restricted to SUPER_ADMIN / ADMIN only — a deliberately tighter rule than the `pharmacy-bridge:edit` module grant (which PHARMACY_SUPER_ADMIN / PHARMACY_MANAGER also hold for managing their own requests), because this one action actually moves money out of the hospital. */
   releaseSettlement: releasePharmacySettlement,
-  /**
-   * Manual "Resync to Pharmacy" — re-sends the already-correct
-   * `HmsPharmacyCharge.patientPaid` (confirmed on this side) to Pharmacy's
-   * `PharmacyInvoice.hmsCollectedAmount`, for when the automatic webhook
-   * fired inside `collectPayment` silently failed (that call only logs and
-   * moves on, so a Front Desk cashier's payment is never blocked by it).
-   * Safe to click more than once — `reconcileCollection` sets the
-   * authoritative total rather than adding to it.
-   */
+  /* Manual "Resync to Pharmacy" — re-sends the already-correct `HmsPharmacyCharge.patientPaid` (confirmed on this side) to Pharmacy's `PharmacyInvoice.hmsCollectedAmount`, for when the automatic webhook fired inside `collectPayment` silently failed (that call only logs and moves on, so a Front Desk cashier's payment is never blocked by it). Safe to click more than once — `reconcileCollection` sets the authoritative total rather than adding to it. */
   async resyncPatientCollected(admissionId) {
     const charge = await prisma.hmsPharmacyCharge.findFirst({
       where: { admissionRecordId: admissionId }
@@ -55246,10 +54963,7 @@ var pharmacyBridgeService = {
     });
     return charge;
   },
-  /**
-   * Pending admission medicine requests outbox — enables Standalone Pharmacy
-   * to pull queued requests even if Pharmacy was powered off when HMS submitted them.
-   */
+  /* Pending admission medicine requests outbox — enables Standalone Pharmacy to pull queued requests even if Pharmacy was powered off when HMS submitted them. */
   async getPendingRequestsForBridge() {
     const pending = await prisma.pharmacyClearance.findMany({
       where: {
@@ -55498,16 +55212,7 @@ var import_express21 = __toESM(require_express2());
 // src/modules/cash/cash.service.ts
 var import_library28 = require("@prisma/client/runtime/library");
 var cashService = {
-  /**
-   * Cashier Balance Sheet — §4.9, §8.12, D04 p.2–3
-   * Computes opening float, cash collections, non-cash collections, refunds,
-   * and net expected physical cash for the logged-in cashier.
-   *
-   * reporting.md §2 #8 — `preset: 'shift'` (default) is the live, unsettled
-   * custody the cashier settles next. Any other preset (Day / Week / Month /
-   * Custom) is a read-only historical view over every ledger entry in that
-   * range, settled or not, plus the settlements submitted in it.
-   */
+  /* Cashier Balance Sheet — §4.9, §8.12, D04 p.2–3 Computes opening float, cash collections, non-cash collections, refunds, and net expected physical cash for the logged-in cashier. reporting.md §2 #8 — `preset: 'shift'` (default) is the live, unsettled custody the cashier settles next. Any other preset (Day / Week / Month / Custom) is a read-only historical view over every ledger entry in that range, settled or not, plus the settlements submitted in it. */
   async getCashierBalanceSheet(portalUserId, query) {
     const isShift = !query || query.preset === "shift";
     const range = isShift ? null : resolveDateRange({ preset: query.preset, fromDate: query.fromDate, toDate: query.toDate });
@@ -55641,11 +55346,7 @@ var cashService = {
 // src/modules/cash/settlement.service.ts
 var import_library29 = require("@prisma/client/runtime/library");
 var settlementService = {
-  /**
-   * Returns active, authorized receiver accounts that the given submitter can settle to:
-   * - Front Desk / Staff -> Admin OR Super Admin
-   * - Admin -> Super Admin
-   */
+  /* Returns active, authorized receiver accounts that the given submitter can settle to: - Front Desk / Staff -> Admin OR Super Admin - Admin -> Super Admin */
   async getEligibleReceivers(portalUserId) {
     const targetUser = await prisma.portalUser.findUniqueOrThrow({
       where: { id: portalUserId },
@@ -56120,13 +55821,7 @@ var financeControlService = {
     }
     return reviewed;
   },
-  /**
-   * Reverses a posted settlement — never edits or deletes the original
-   * amounts (Guide §4.2, §12 rule 3). The underlying `UserCashBalance` rows
-   * that were locked into this settlement go back to `isSettled: false` so
-   * the money reappears on the owning cashier's balance sheet and can be
-   * re-settled — a reversal must never make custody disappear.
-   */
+  /* Reverses a posted settlement — never edits or deletes the original amounts (Guide §4.2, §12 rule 3). The underlying `UserCashBalance` rows that were locked into this settlement go back to `isSettled: false` so the money reappears on the owning cashier's balance sheet and can be re-settled — a reversal must never make custody disappear. */
   async reverseSettlement(id, body, actorPortalUserId) {
     const settlement = await prisma.accountSettlement.findUnique({ where: { id } });
     if (!settlement) throw new NotFoundError("Settlement not found");
@@ -56275,12 +55970,7 @@ var financeControlService = {
     });
     return users;
   },
-  /**
-   * Super Admin issues petty cash (Opening Float / Top-Up) to a staff user —
-   * posts a `UserCashBalance` row exactly like any other cash-in entry so it
-   * shows up on the recipient's own Balance Sheet / "Petty Cash Received"
-   * total (`cash.service.ts`'s `pettyCash` line) with no separate model.
-   */
+  /* Super Admin issues petty cash (Opening Float / Top-Up) to a staff user — posts a `UserCashBalance` row exactly like any other cash-in entry so it shows up on the recipient's own Balance Sheet / "Petty Cash Received" total (`cash.service.ts`'s `pettyCash` line) with no separate model. */
   async issuePettyCash(body, issuedByPortalUserId) {
     const target = await prisma.portalUser.findUnique({
       where: { id: body.portalUserId },
@@ -56637,7 +56327,8 @@ var invoiceSelect = {
   corporatePanelId: true,
   selfPayEncounterId: true,
   department: department2,
-  appointment: { select: { department: department2 } },
+  doctor: { select: { fullName: true } },
+  appointment: { select: { department: department2, doctor: { select: { fullName: true } } } },
   lines: { select: {
     id: true,
     billingSource: true,
@@ -56666,7 +56357,7 @@ async function readReport(query, db) {
   const encounter = query.encounterType === "OPD" ? { OR: [{ encounterType: "OPD" }, { sourceType: "APPOINTMENT", encounterType: null }] } : { encounterType: query.encounterType };
   const invoices = await db.hospitalInvoice.findMany({ where: { ...encounter, ...!cohortIds ? payer : {}, ...cohortIds ? { id: { in: cohortIds } } : {}, createdAt: { lte: range.end } }, select: invoiceSelect });
   const groups = /* @__PURE__ */ new Map();
-  const warnings = /* @__PURE__ */ new Set(), patients = /* @__PURE__ */ new Set();
+  const warnings = /* @__PURE__ */ new Set(), patients = /* @__PURE__ */ new Set(), doctors = /* @__PURE__ */ new Set();
   const methods = /* @__PURE__ */ new Map(), accounts = /* @__PURE__ */ new Map();
   let gross = zero2(), discounts = zero2(), net = zero2(), difference = zero2(), collections = zero2(), refunds = zero2(), outstanding = zero2(), panelBilled = zero2(), panelRealized = zero2(), panelOutstanding2 = zero2(), advances = zero2();
   let invoiceCount = 0, refundCount = 0, voidedInvoiceCount = 0;
@@ -56691,6 +56382,8 @@ async function readReport(query, db) {
     const balance = invoiceBalance({ ...inv, paidTotal: zero2(), paymentReceipts: receipts, panelRemittanceAllocations: remittances });
     if (!cohortIds && query.status && (query.status === "VOID" ? inv.status !== "VOID" : balance.status !== query.status)) continue;
     if (inPeriod(inv.createdAt)) {
+      const doctorName = inv.doctor?.fullName || inv.appointment?.doctor?.fullName;
+      if (doctorName) doctors.add(doctorName);
       if (inv.status === "VOID") {
         voidedInvoiceCount++;
         if (cohortIds) {
@@ -56753,7 +56446,15 @@ async function readReport(query, db) {
     currencyCode: profile?.currencyCode || "",
     reportTitle: (query.encounterType === "OBSERVATION" ? "OBS" : query.encounterType === "EMERGENCY" ? "ER" : "OPD") + " SALES SUMMARY",
     period: { label: range.label, from: range.from, to: range.to, timezone, start: range.start?.toISOString() ?? null, end: range.end.toISOString() },
-    scope: { encounterType: query.encounterType, status: query.status ?? "ALL", payerType: query.payerType ?? "ALL", salesBasis: "INVOICE_CREATED", collectionsBasis: "RECEIPT_POSTED", outstandingBasis: "SELECTED_INVOICE_PERIOD_BALANCE_AT_END" },
+    scope: {
+      encounterType: query.encounterType,
+      status: query.status ?? "ALL",
+      payerType: query.payerType ?? "ALL",
+      doctorName: query.doctorName || [...doctors].sort((a, b) => a.localeCompare(b)).join(", ") || "All Doctors",
+      salesBasis: "INVOICE_CREATED",
+      collectionsBasis: "RECEIPT_POSTED",
+      outstandingBasis: "SELECTED_INVOICE_PERIOD_BALANCE_AT_END"
+    },
     counts: { invoiceCount, uniquePatientCount: patients.size },
     breakdown: [...groups.values()].sort((a, b) => a.label.localeCompare(b.label)).map((r) => ({ ...r, grossSale: num(r.grossSale), discounts: num(r.discounts), netSale: num(r.netSale) })),
     billing: { grossSale: num(gross), discounts: num(discounts), netSale: num(net), voidedInvoiceCount },
@@ -57480,13 +57181,7 @@ var frontdeskReportsService = {
     }
     return { period: { label, start: start.toISOString(), end: end.toISOString() }, rows: Array.from(byPayer.values()).sort((a, b) => b.net.comparedTo(a.net)) };
   },
-  /**
-   * Guide §9 menu — "Receipt Reprint / Exception Log". `PaymentReceipt` only
-   * tracks whether a receipt was EVER printed (`printedAt`), not a count of
-   * individual reprints — there is no separate reprint-event log in the
-   * schema. This report is honestly scoped to what's actually tracked:
-   * printed receipts plus voided ones, not a reprint counter.
-   */
+  /* Guide §9 menu — "Receipt Reprint / Exception Log". `PaymentReceipt` only tracks whether a receipt was EVER printed (`printedAt`), not a count of individual reprints — there is no separate reprint-event log in the schema. This report is honestly scoped to what's actually tracked: printed receipts plus voided ones, not a reprint counter. */
   async getReceiptExceptionLog(query) {
     const { start, end, label } = resolveDateRange(query);
     const rows = await prisma.paymentReceipt.findMany({
@@ -57538,14 +57233,7 @@ var frontdeskReportsService = {
       rows: Array.from(byCashier.values()).map((b) => ({ ...b, averageTransaction: b.receiptCount === 0 ? new import_library34.Decimal(0) : b.totalCollected.div(b.receiptCount) })).sort((a, b) => b.totalCollected.comparedTo(a.totalCollected))
     };
   },
-  /**
-   * reporting.md §2 #7 — ONE combined exception report (Discounts / Refunds /
-   * Voids) with a Type filter, replacing the separate Discount and
-   * Refund/Void menu items. Reuses the two existing queries so figures stay
-   * identical to what those reports showed. There is no discount-approval
-   * record in the schema, so "Performed By" is the invoice creator for
-   * discounts and the cashier for refunds/voids.
-   */
+  /* reporting.md §2 #7 — ONE combined exception report (Discounts / Refunds / Voids) with a Type filter, replacing the separate Discount and Refund/Void menu items. Reuses the two existing queries so figures stay identical to what those reports showed. There is no discount-approval record in the schema, so "Performed By" is the invoice creator for discounts and the cashier for refunds/voids. */
   async getFinancialExceptions(query) {
     const { start, end, label } = resolveDateRange(query);
     const wantDiscount = !query.type || query.type === "DISCOUNT";
@@ -57773,7 +57461,9 @@ var overviewSalesSummaryQuerySchema = dateRangeSchema3.extend({
   preset: external_exports.enum(["all", "today", "yesterday", "this_week", "this_month", "custom"]).default("all"),
   encounterType: external_exports.enum(["OPD", "OBSERVATION", "EMERGENCY"]),
   status: external_exports.enum(["UNPAID", "PARTIALLY_PAID", "PAID", "VOID", "REFUNDED"]).optional(),
-  payerType: external_exports.enum(["SELF_PAY", "PANEL"]).optional()
+  payerType: external_exports.enum(["SELF_PAY", "PANEL"]).optional(),
+  // Display-only label for the selected doctor on overview print/PDF summaries.
+  doctorName: external_exports.string().trim().min(1).optional()
 }).superRefine((value, ctx) => {
   if (value.preset !== "custom") return;
   const valid = (date) => !!date && /^\d{4}-\d{2}-\d{2}$/.test(date) && !Number.isNaN(Date.parse(date)) && new Date(date).toISOString().slice(0, 10) === date;
@@ -58340,12 +58030,7 @@ var admissionSimpleReportsService = {
       rows
     };
   },
-  /**
-   * #3 Inpatient Census / Bed — one combined screen, one row per bed, with
-   * the patient occupying it as of `asOf`. Past dates use each admission's
-   * admit/discharge times; the bed is the admission's current bed (earlier
-   * beds are in the Transfer report).
-   */
+  /* #3 Inpatient Census / Bed — one combined screen, one row per bed, with the patient occupying it as of `asOf`. Past dates use each admission's admit/discharge times; the bed is the admission's current bed (earlier beds are in the Transfer report). */
   async getCensusBedReport(query) {
     const asOf = query.asOf ? /* @__PURE__ */ new Date(`${query.asOf}T23:59:59.999`) : /* @__PURE__ */ new Date();
     const isNow = !query.asOf;
@@ -59990,11 +59675,7 @@ var managementReportsService = {
     });
     return { period: periodOf(start, end, label), rows };
   },
-  /**
-   * #3 Outstanding / Panel — every invoice with money still owed. A Panel invoice
-   * can be PAID by the patient (their share) while the company still owes its
-   * receivable, so rows are chosen by amount due, not by invoice status.
-   */
+  /* #3 Outstanding / Panel — every invoice with money still owed. A Panel invoice can be PAID by the patient (their share) while the company still owes its receivable, so rows are chosen by amount due, not by invoice status. */
   async getOutstandingPanel(query) {
     const { start, end, label } = resolveDateRange(query);
     const invoices = await prisma.hospitalInvoice.findMany({
@@ -60051,11 +59732,7 @@ var managementReportsService = {
       }).filter((row) => row.due.gt(0) && (!query.status || row.status === query.status))
     };
   },
-  /**
-   * #6 Balance Sheet & Account Settlements — one row per user per cash portal.
-   * Expected cash = carry-forward before the period + physical cash in − physical
-   * cash out. Card/Bank/Online is shown separately and never counted as cash.
-   */
+  /* #6 Balance Sheet & Account Settlements — one row per user per cash portal. Expected cash = carry-forward before the period + physical cash in − physical cash out. Card/Bank/Online is shown separately and never counted as cash. */
   async getBalanceSettlements(query) {
     const { start, end, label } = resolveDateRange(query);
     const scope = query.portal ? { moduleScope: query.portal } : {};
@@ -62607,9 +62284,7 @@ var DevicesController = class {
     const unmapped = await devicesService.getUnmappedPunches(external_exports.string().uuid().optional().parse(req.query.deviceId));
     return res.json({ data: unmapped });
   }
-  /**
-   * Public HTTP Ingest Endpoint (device calls this directly)
-   */
+  /* Public HTTP Ingest Endpoint (device calls this directly) */
   async reprocess(req, res) {
     const input = external_exports.object({ deviceId: external_exports.string().uuid().optional() }).parse(req.body);
     res.json({ data: await devicesService.processPending(input.deviceId) });

@@ -34,7 +34,7 @@ export interface OverviewSalesSummary {
   currencyCode?: string;
   reportTitle: string;
   period: { label: string; from: string; to: string; timezone: string; start: string | null; end: string };
-  scope: { encounterType: OverviewEncounterType; status?: string; payerType?: string };
+  scope: { encounterType: OverviewEncounterType; status?: string; payerType?: string; doctorName?: string };
   counts: { invoiceCount: number; uniquePatientCount: number };
   breakdown: Array<{ key: string; label: string; departmentId: string | null; ownership: string | null; providerName: string | null; grossSale: number; discounts: number; netSale: number }>;
   billing: { grossSale: number; discounts: number; netSale: number; voidedInvoiceCount: number };
@@ -79,6 +79,7 @@ export function salesSummaryRows(d: OverviewSalesSummary): SummaryRow[] {
     { label: 'Period', value: d.period.from === d.period.to ? formatOverviewDisplayDate(d.period.to) : `${d.period.from ? formatOverviewDisplayDate(d.period.from) : 'Start'} to ${formatOverviewDisplayDate(d.period.to)}` },
     ...(d.scope.status && d.scope.status !== 'ALL' ? [{ label: `Status: ${d.scope.status}` }] : []),
     ...(d.scope.payerType && d.scope.payerType !== 'ALL' ? [{ label: `Payer: ${d.scope.payerType}` }] : []),
+    ...(d.scope.doctorName ? [{ label: 'Doctor', value: d.scope.doctorName }] : []),
     { label: 'Encounters', value: String(d.counts.invoiceCount) },
     { label: 'Patients', value: String(d.counts.uniquePatientCount) },
   ];

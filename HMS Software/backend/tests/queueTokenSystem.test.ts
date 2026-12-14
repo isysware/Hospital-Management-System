@@ -51,6 +51,7 @@ describe('Shift-wise Queue / Token Number System', () => {
   it('scopes the counter key to the selected doctor', async () => {
     let received: any;
     const db = makeDb();
+    db.shiftQueueSequence.findUnique = async () => ({ lastSequence: 3 });
     db.shiftQueueSequence.upsert = async (args: any) => {
       received = args;
       return { lastSequence: 3 };
@@ -58,7 +59,7 @@ describe('Shift-wise Queue / Token Number System', () => {
     const result = await generateQueueToken('OPD', db as any, new Date('2026-12-05T03:00:00Z'), 'doctor-huzaifa');
     expect(result?.queueNumber).toBe('OPD-003');
     expect(received.where.encounterType_shiftCode_businessDate_doctorStaffId).toMatchObject({ encounterType: 'OPD', shiftCode: 'MORNING', doctorStaffId: 'doctor-huzaifa' });
-    expect(received.update).toEqual({ lastSequence: { increment: 1 }, shiftId: 'shift-morning' });
+    expect(received.update).toEqual({ lastSequence: 4, shiftId: 'shift-morning' });
   });
 
   it('starts each doctor at 001 while continuing the same doctor sequence', async () => {
@@ -69,6 +70,44 @@ describe('Shift-wise Queue / Token Number System', () => {
     expect(huzaifa1?.queueNumber).toBe('OPD-001');
     expect(huzaifa2?.queueNumber).toBe('OPD-002');
     expect(ali1?.queueNumber).toBe('OPD-001');
+  });
+
+  it('reconciles a missing counter from the exact invoice history scope', async () => {
+    let allocation: any;
+    const db = makeDb();
+    db.hospitalInvoice = {
+      aggregate: async (args: any) => {
+        expect(args.where).toMatchObject({
+          encounterType: 'OPD',
+          queueShiftId: 'shift-morning',
+          doctorStaffId: 'doctor-b',
+        });
+        return { _max: { queueSequence: 7 } };
+      },
+    };
+    db.shiftQueueSequence.upsert = async (args: any) => {
+      allocation = args;
+      return { lastSequence: args.create.lastSequence };
+    };
+
+    const result = await generateQueueToken('OPD', db as any, new Date('2026-12-05T03:00:00Z'), 'doctor-b');
+    expect(result?.queueNumber).toBe('OPD-008');
+    expect(allocation.create.lastSequence).toBe(8);
+  });
+
+  it('does not decrease a lagging counter below invoice history', async () => {
+    let allocation: any;
+    const db = makeDb();
+    db.hospitalInvoice = { aggregate: async () => ({ _max: { queueSequence: 7 } }) };
+    db.shiftQueueSequence.findUnique = async () => ({ lastSequence: 3 });
+    db.shiftQueueSequence.upsert = async (args: any) => {
+      allocation = args;
+      return { lastSequence: args.update.lastSequence };
+    };
+
+    const result = await generateQueueToken('OPD', db as any, new Date('2026-12-05T03:00:00Z'), 'doctor-b');
+    expect(result?.queueSequence).toBe(8);
+    expect(allocation.update.lastSequence).toBe(8);
   });
 
   it('restarts each encounter type at 001 on a new shift', async () => {

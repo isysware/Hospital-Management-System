@@ -17,7 +17,7 @@ import type {
   CheckInAppointmentBody,
 } from './appointments.schemas';
 
-import { generateInvoiceNumber, generateReceiptNumber, generateMrNumber, generateQueueToken } from '@/shared/idGenerator';
+import { generateInvoiceNumber, generateReceiptNumber, generateMrNumber, generateQueueToken, withQueueTokenTransaction } from '@/shared/idGenerator';
 
 export const appointmentsService = {
   async bookAppointment(body: BookAppointmentBody, actorId: string) {
@@ -336,7 +336,7 @@ export const appointmentsService = {
   },
 
   async checkInAppointment(appointmentId: string, body: CheckInAppointmentBody, actorId: string) {
-    return prisma.$transaction(async (tx) => {
+    return withQueueTokenTransaction(async (tx) => {
       const appointment = await tx.appointment.findUnique({
         where: { id: appointmentId },
         include: {

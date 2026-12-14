@@ -22,7 +22,7 @@ import type {
   SetInvoiceAuthorizationBody,
 } from './invoices.schemas';
 
-import { generateInvoiceNumber, generateReceiptNumber, generateMrNumber, generateQueueToken } from '@/shared/idGenerator';
+import { generateInvoiceNumber, generateReceiptNumber, generateMrNumber, generateQueueToken, withQueueTokenTransaction } from '@/shared/idGenerator';
 import {
   isEligibleHospitalService,
   validateDiscountAuthorization,
@@ -31,7 +31,7 @@ import {
 export const invoicesService = {
   /* Create immediate encounter (Walk-In, OPD, Observation, Emergency) — §4.6 Sub-flow B D16 p.9: "Observation and Emergency are encounter/workflow types, not separate login portals." */
   async createEncounter(body: CreateEncounterBody, actorId: string) {
-    return prisma.$transaction(async (tx) => {
+    return withQueueTokenTransaction(async (tx) => {
       let selfPayEncounterId = body.selfPayEncounterId;
 
       let effectiveWeight: Decimal | null = null;

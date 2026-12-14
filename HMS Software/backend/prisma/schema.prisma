@@ -1535,6 +1535,7 @@ model HospitalInvoice {
   @@index([queueDate, encounterType])
   @@index([queueNumber])
   @@index([queueDate, queueShiftCode, encounterType])
+  @@index([encounterType, queueDate, queueShiftId, doctorStaffId, queueSequence])
   @@map("hospital_invoices")
 }
 

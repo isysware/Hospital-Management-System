@@ -1,8 +1,26 @@
 import crypto from 'crypto';
+import type { Prisma } from '@prisma/client';
 import { prisma } from '@/db/client';
 import { addCalendarDays, dateOnlyUtc, DEFAULT_HOSPITAL_TIMEZONE, hospitalClock } from '@/shared/hospitalClock';
 
 type PrismaClientOrTx = any;
+
+/** Retries the complete token-producing transaction for transient serialization
+ * or unique conflicts. The retry is bounded and never retries validation or
+ * financial errors. */
+export async function withQueueTokenTransaction<T>(
+  work: (tx: Prisma.TransactionClient) => Promise<T>,
+): Promise<T> {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try {
+      return await prisma.$transaction(work);
+    } catch (error) {
+      const code = (error as { code?: string })?.code;
+      if (!['P2002', 'P2034'].includes(code ?? '') || attempt === 2) throw error;
+    }
+  }
+  throw new Error('Token transaction retry exhausted');
+}
 
 /* Returns current 2-digit year (e.g. '26' for 2026). */
 export function currentYear2(): string {
@@ -233,6 +251,15 @@ async function loadMasterShifts(db: PrismaClientOrTx): Promise<MasterShiftDefini
   return shifts;
 }
 
+async function lockQueueCounter(db: PrismaClientOrTx, key: string): Promise<void> {
+  // The lock is transaction-scoped. In production this function is called with
+  // the same Prisma transaction that creates the invoice, so a failed invoice
+  // rolls back both the counter and the token allocation.
+  if (typeof db?.$executeRaw === 'function') {
+    await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${key}, 0))`;
+  }
+}
+
 export function getQueuePrefix(encounterType: string): string | null {
   const norm = String(encounterType || '').toUpperCase();
   if (norm === 'OPD') return 'OPD-';
@@ -250,7 +277,11 @@ export function getNormalizedEncounterType(encounterType: string): 'OPD' | 'EMER
   return null;
 }
 
-/* Generates an automated, shift/date-scoped Queue/Token Number for OPD, ER, and Observation encounters. Strictly NEVER generates a token for IPD / Admission. Safe database-backed generation via `ShiftQueueSequence` with atomic upsert + increment, preventing duplicate tokens during concurrent requests. Display format: OPD-001, ER-001, OBS-001. */
+/* Generates an automated, shift/date/doctor-scoped Queue/Token Number for
+ * OPD, ER, and Observation encounters. Strictly NEVER generates a token for
+ * IPD / Admission. The advisory lock makes history reconciliation and the
+ * counter mutation one serialized operation; both are in the caller's
+ * transaction, so a failed invoice cannot consume a committed token. */
 export async function generateQueueToken(
   encounterType: string,
   tx?: PrismaClientOrTx,
@@ -273,6 +304,37 @@ export async function generateQueueToken(
   if (typeof db?.shiftQueueSequence?.upsert !== 'function') {
     throw new Error('Shift queue counter is unavailable; refusing unsafe token allocation');
   }
+
+  const counterKey = [normType, resolved.shift.id, queueDate.toISOString().slice(0, 10), doctorStaffId ?? 'NULL'].join('|');
+  await lockQueueCounter(db, counterKey);
+
+  // Reconcile from immutable invoices before every allocation. This covers a
+  // missing counter and a counter that is behind historical invoice data.
+  const history = typeof db?.hospitalInvoice?.aggregate === 'function'
+    ? await db.hospitalInvoice.aggregate({
+      where: {
+        encounterType: normType,
+        queueShiftId: resolved.shift.id,
+        queueDate,
+        doctorStaffId: doctorStaffId ?? null,
+      },
+      _max: { queueSequence: true },
+    })
+    : null;
+  const historicalMax = Number(history?._max?.queueSequence ?? 0);
+  const compoundKey = {
+    encounterType_shiftCode_businessDate_doctorStaffId: {
+      encounterType: normType,
+      shiftCode: resolved.shift.code,
+      businessDate: queueDate,
+      doctorStaffId: doctorStaffId ?? null,
+    },
+  };
+  const current = typeof db.shiftQueueSequence.findUnique === 'function'
+    ? await db.shiftQueueSequence.findUnique({ where: compoundKey, select: { lastSequence: true } })
+    : null;
+  const nextSequence = Math.max(Number(current?.lastSequence ?? 0), historicalMax) + 1;
+
   const record = await db.shiftQueueSequence.upsert({
     where: {
       // `shift_code` is the legacy-stable key. Rows created before the master
@@ -291,11 +353,11 @@ export async function generateQueueToken(
       shiftCode: resolved.shift.code,
       doctorStaffId: doctorStaffId ?? null,
       businessDate: queueDate,
-      lastSequence: 1,
+      lastSequence: nextSequence,
     },
-    // Backfill the current master shift relation as part of the atomic
-    // counter update. This repairs legacy rows without rewriting tokens.
-    update: { lastSequence: { increment: 1 }, shiftId: resolved.shift.id },
+    // Never decrease/reset a counter. The lock makes this reconciliation
+    // safe with simultaneous registrations for the same doctor/session.
+    update: { lastSequence: nextSequence, shiftId: resolved.shift.id },
     select: { lastSequence: true },
   });
   const sequence = record.lastSequence;

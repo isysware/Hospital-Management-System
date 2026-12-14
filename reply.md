@@ -270,3 +270,41 @@ npm start
 ```
 
 Do not run `prisma migrate dev`, reset commands, ad-hoc SQL, or old pending migrations blindly against production. If both migrations are already applied, no new migration is required; `npm run build` is still required so Prisma Client is generated from the current schema before the backend is started.
+
+## Permanent doctor-wise token counter fix — 2026-12-14
+
+### Root cause
+
+`generateQueueToken()` used an atomic counter upsert, but a missing doctor counter was created with `lastSequence = 1` without reconciling existing `HospitalInvoice` history. For Doctor B whose historical maximum was `007`, the next allocation therefore became `001` and violated the invoice uniqueness constraint (`P2002`).
+
+### Exact implementation
+
+- `HMS Software/backend/src/shared/idGenerator.ts`: resolves the existing master Shift and hospital-local business date, takes a PostgreSQL transaction-scoped advisory lock for encounter type + master Shift ID + business date + doctor, reads the exact-scope invoice maximum, and allocates `max(counter, historicalMax) + 1`.
+- Missing history starts at `001`; history `007` continues at `008`; a lagging counter is advanced but never decreased/reset.
+- Counter mutation and invoice creation remain in the same Prisma transaction. `P2002`/`P2034` gets a bounded three-attempt retry of the complete encounter transaction.
+- `HMS Software/backend/src/modules/frontdesk/invoices.service.ts` and `appointments.service.ts`: applied the retry wrapper to immediate encounters and appointment check-in. Existing appointment invoices/tokens are still reused; no second token is allocated.
+- `HMS Software/backend/prisma/schema.prisma` plus additive migration `202612140001_queue_history_reconciliation_index`: adds the exact history lookup index. Existing migrations were not edited.
+- `HMS Software/backend/tests/queueTokenSystem.test.ts`: covers missing counter → `008`, lagging counter continuation, doctor independence, OPD/OBS/ER, shift/date boundaries, concurrency mock coverage, and token reuse regression coverage.
+- The build regenerated `backend/api/index.js`; the unrelated pre-existing frontend change was not touched. No invoices, appointments, payments, cash ledgers, issued tokens, or production databases were modified.
+
+### Verification
+
+- `npx prisma generate`: PASS.
+- `npm run typecheck`: PASS.
+- `npm run build`: PASS.
+- Focused regression: `39 passed, 1 skipped` across `queueTokenSystem.test.ts`, `phase4_frontdesk.test.ts`, and the rollback-only database test. The real PostgreSQL fixture is skipped unless `HMS_LOCAL_QUEUE_QA=1` is provided; no local database fixture was committed or left behind.
+- `git diff --check`: PASS.
+
+### Safe VPS release commands
+
+Run only from the approved backend release directory after backup/release approval; these commands do not access or mutate production from this local session:
+
+```powershell
+npm ci
+npx prisma migrate deploy
+npx prisma generate
+npm run build
+pm2 reload hms-backend --update-env
+```
+
+Do not use `prisma migrate dev`, `prisma migrate reset`, destructive SQL, or manual counter resets. Confirm the new additive migration is applied and then verify one OPD, one OBSERVATION, and one ER registration per doctor/shift through the API, including the returned `queueNumber` and `queueSequence`.

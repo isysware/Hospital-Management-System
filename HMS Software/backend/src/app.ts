@@ -40,6 +40,8 @@ import { setupController } from '@/modules/setup/setup.controller';
 import { asyncHandler } from '@/shared/asyncHandler';
 import { singleFlight } from '@/shared/singleFlight';
 
+// The cron endpoint runs the timestamp-based next-cycle accommodation engine.
+// It no longer depends on the old hospital-wide 11 AM gate.
 const runRoomChargeCron = singleFlight(() => admissionService.runScheduledRoomCharges());
 const runBiometricCron = singleFlight(() => devicesService.processPending());
 

@@ -1615,7 +1615,7 @@ model InvoiceLineItem {
 
   commissionAccruals         DoctorCommissionAccrual[]   @relation("CommissionAccrualLine")
   commissionCollectionEvents CommissionCollectionEvent[]
-  roomChargeLog              AdmissionRoomChargeLog?
+  roomChargeLogs             AdmissionRoomChargeLog[]
 
   createdAt DateTime @default(now()) @map("created_at")
 
@@ -1910,7 +1910,7 @@ model AdmissionRoomChargeLog {
   admissionRecordId String          @map("admission_record_id")
   admissionRecord   AdmissionRecord @relation(fields: [admissionRecordId], references: [id])
   businessDate      DateTime        @map("business_date") @db.Date
-  invoiceLineItemId String          @unique @map("invoice_line_item_id")
+  invoiceLineItemId String          @map("invoice_line_item_id")
   invoiceLineItem   InvoiceLineItem @relation(fields: [invoiceLineItemId], references: [id])
   // Immutable assignment snapshots; nullable only for historical rows.
   bedAssignmentId   String?         @map("bed_assignment_id")
@@ -1919,11 +1919,14 @@ model AdmissionRoomChargeLog {
   roomNameSnapshot  String?         @map("room_name_snapshot")
   bedNumberSnapshot String?         @map("bed_number_snapshot")
   postedBy          String?         @map("posted_by")
-  chargeType        String          @default("ROOM_BED_DAILY") @map("charge_type")
-  ratePosted        Decimal         @map("rate_posted") @db.Decimal(14, 2)
-  createdAt         DateTime        @default(now()) @map("created_at")
+   chargeType        String          @default("ROOM_BED_DAILY") @map("charge_type")
+   ratePosted        Decimal         @map("rate_posted") @db.Decimal(14, 2)
+   billingDueAt      DateTime?       @map("billing_due_at")
+   createdAt         DateTime        @default(now()) @map("created_at")
 
-  @@unique([admissionRecordId, businessDate])
+  // One admission may receive separate daily ward and room accommodation
+  // lines on the same business date.
+  @@unique([admissionRecordId, businessDate, chargeType])
   @@map("admission_room_charge_log")
 }
 

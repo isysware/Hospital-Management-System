@@ -93,18 +93,22 @@ async function findLegacyRoomCoverageService(tx: Prisma.TransactionClient, _fall
   return tx.serviceRate.findFirst({ where: { code: 'ROOM-ACC' } });
 }
 
-/* One-time fixed Ward charge integration. Posts a one-time fixed fee line item if the occupied bed's ward has a configured `fixedPrice > 0`. If `fixedPrice` is 0 or null, strictly nothing is billed. */
-async function postWardFixedChargeIfApplicable(
+/* Daily Ward charge integration. The ward's fixedPrice is the ward's daily
+ * accommodation tariff. It is posted once per admission/business date and is
+ * kept separate from the room tariff so both configured components are visible
+ * on the invoice. */
+async function postWardDailyChargeIfApplicable(
   tx: Prisma.TransactionClient,
   admissionId: string,
   target: string | { bedId?: string | null; wardId?: string | null },
   actorId: string,
   existingInvoice?: any,
+  now = new Date(),
 ) {
   const bedId = typeof target === 'string' ? target : target?.bedId;
   const wardId = typeof target === 'object' ? target?.wardId : undefined;
 
-  let ward: { id: string; fixedPrice: Decimal | null; departmentId: string } | null = null;
+  let ward: { id: string; name: string; fixedPrice: Decimal | null; departmentId: string } | null = null;
 
   if (wardId) {
     ward = await tx.ward.findUnique({
@@ -124,7 +128,14 @@ async function postWardFixedChargeIfApplicable(
     return null;
   }
 
-  const wardFixedRate = new Decimal(ward.fixedPrice);
+  const wardDailyRate = new Decimal(ward.fixedPrice);
+  const businessDate = new Date(hospitalClock(now).date + 'T00:00:00.000Z');
+
+  if (await tx.admissionRoomChargeLog.findFirst({
+    where: { admissionRecordId: admissionId, businessDate, chargeType: 'WARD_DAILY' },
+  })) {
+    return null;
+  }
 
   let invoice = existingInvoice ?? (await tx.hospitalInvoice.findFirst({
     where: { admissionRecordId: admissionId, sourceType: 'ADMISSION' },
@@ -157,15 +168,11 @@ async function postWardFixedChargeIfApplicable(
 
   const serviceRate = await tx.serviceRate.findFirst({ where: { code: { in: ['WARD-PRICE', 'WARD-FIXED'] } } });
   const linesList = await tx.invoiceLineItem.findMany({ where: { hospitalInvoiceId: invoice.id } });
-  const alreadyBilled = linesList.some((l: any) => l.billingSource === 'ROOM_BED' && l.descriptionSnapshot === 'Ward Price');
-  if (alreadyBilled) {
-    return null;
-  }
 
   const panelPatient = invoice.panelPatientId ? await tx.panelPatient.findUnique({
     where: { id: invoice.panelPatientId }, include: { corporatePanel: { include: { discountRules: true } } },
   }) : null;
-  const coverage = resolvePanelCoverage(wardFixedRate, panelPatient?.corporatePanel.discountRules, serviceRate?.id ?? 'ROOM_BED', new Date(), ward.departmentId, new Decimal(1), panelPatient);
+  const coverage = resolvePanelCoverage(wardDailyRate, panelPatient?.corporatePanel.discountRules, serviceRate?.id ?? 'ROOM_BED', now, ward.departmentId, new Decimal(1), panelPatient);
   if (panelPatient) {
     const authFields = await tx.admissionRecord.findUnique({
       where: { id: admissionId },
@@ -173,24 +180,61 @@ async function postWardFixedChargeIfApplicable(
     });
     assertCaseAuthorization(panelPatient.corporatePanel.authorizationRequired, coverage.matchedRule?.preauthorizationRequired, authFields ?? {});
   }
-  const createdLine = await tx.invoiceLineItem.create({
+  const wardLineDescription = `Ward - ${ward.name}`;
+  const existingAccommodationLine = linesList.find((line: any) =>
+    line.billingSource === 'ROOM_BED' && (
+      line.descriptionSnapshot === wardLineDescription ||
+      line.descriptionSnapshot?.startsWith('Ward - ')
+    ),
+  );
+  const createdLine = existingAccommodationLine
+    ? await tx.invoiceLineItem.update({
+      where: { id: existingAccommodationLine.id },
+      data: {
+        quantity: new Decimal(existingAccommodationLine.quantity).plus(1),
+        lineGross: new Decimal(existingAccommodationLine.lineGross ?? 0).plus(wardDailyRate),
+        discountAmount: new Decimal(existingAccommodationLine.discountAmount ?? 0).plus(coverage.discountAmount),
+        lineNet: new Decimal(existingAccommodationLine.lineNet ?? 0).plus(coverage.eligibleNet),
+        patientShare: new Decimal(existingAccommodationLine.patientShare ?? 0).plus(coverage.patientShare),
+        panelReceivable: new Decimal(existingAccommodationLine.panelReceivable ?? 0).plus(coverage.panelReceivable),
+      },
+    })
+    : await tx.invoiceLineItem.create({
+      data: {
+        hospitalInvoiceId: invoice.id,
+        billingSource: 'ROOM_BED', descriptionSnapshot: wardLineDescription,
+        rateSnapshot: wardDailyRate,
+        quantity: new Decimal(1),
+        lineGross: wardDailyRate,
+        discountAmount: coverage.discountAmount,
+        discountReason: coverage.discountReason,
+        lineNet: coverage.eligibleNet,
+        patientShare: coverage.patientShare,
+        panelReceivable: coverage.panelReceivable,
+        coverageSnapshot: coverage.coverageSnapshot,
+        isCompleted: true,
+      },
+    });
+
+  await tx.admissionRoomChargeLog.create({
     data: {
-      hospitalInvoiceId: invoice.id,
-      billingSource: 'ROOM_BED', descriptionSnapshot: 'Ward Price',
-      rateSnapshot: wardFixedRate,
-      quantity: new Decimal(1),
-      lineGross: wardFixedRate,
-      discountAmount: coverage.discountAmount,
-      discountReason: coverage.discountReason,
-      lineNet: coverage.eligibleNet,
-      patientShare: coverage.patientShare,
-      panelReceivable: coverage.panelReceivable,
-      coverageSnapshot: coverage.coverageSnapshot,
-      isCompleted: true,
+      admissionRecordId: admissionId,
+      businessDate,
+      bedAssignmentId: bedId ? `${admissionId}:ward:${businessDate.toISOString().slice(0, 10)}` : null,
+      roomId: null,
+      bedId: bedId ?? null,
+      postedBy: actorId,
+      chargeType: 'WARD_DAILY',
+      invoiceLineItemId: createdLine.id,
+      ratePosted: wardDailyRate,
+      billingDueAt: now,
     },
   });
 
-  await recalcInvoiceTotals(tx, invoice, [...linesList, createdLine], actorId);
+  const updatedLines = existingAccommodationLine
+    ? linesList.map((line: any) => line.id === createdLine.id ? createdLine : line)
+    : [...linesList, createdLine];
+  await recalcInvoiceTotals(tx, invoice, updatedLines, actorId);
 
   return createdLine;
 }
@@ -317,7 +361,9 @@ async function postInitialRoomChargeIfApplicable(tx: Prisma.TransactionClient, a
   const rate = bed?.room?.dailyRoomRate;
   if (!rate || rate.lessThanOrEqualTo(0)) return;
   // Check-in, transfers, manual retries and cron share the same calendar-day guard.
-  if (await tx.admissionRoomChargeLog.findFirst({ where: { admissionRecordId: admissionId, businessDate } })) return;
+  if (await tx.admissionRoomChargeLog.findFirst({
+    where: { admissionRecordId: admissionId, businessDate, chargeType: 'ROOM_BED_DAILY' },
+  })) return;
   const admission = await tx.admissionRecord.findUnique({
     where: { id: admissionId },
     include: { panelPatient: { include: { corporatePanel: { include: { discountRules: true } } } } },
@@ -337,14 +383,38 @@ async function postInitialRoomChargeIfApplicable(tx: Prisma.TransactionClient, a
   if (admission.panelPatient) {
     assertCaseAuthorization(admission.panelPatient.corporatePanel?.authorizationRequired, coverage.matchedRule?.preauthorizationRequired, admission);
   }
-  const line = await tx.invoiceLineItem.create({
-    data: {
-      hospitalInvoiceId: invoice.id, billingSource: 'ROOM_BED', descriptionSnapshot: `Room/Bed - ${bed?.room?.name ?? 'Room'} / Bed ${bed?.bedNumber ?? bedId} (${hospitalClock(now).date})`, rateSnapshot: rate,
-      quantity: new Decimal(1), lineGross: rate, discountAmount: coverage.discountAmount,
-      discountReason: coverage.discountReason, lineNet: rate.minus(coverage.discountAmount),
-      patientShare: coverage.patientShare, panelReceivable: coverage.panelReceivable, coverageSnapshot: coverage.coverageSnapshot, isCompleted: true,
-    }
-  });
+  const roomName = bed?.room?.name ?? 'Room';
+  const bedNumber = bed?.bedNumber ?? bedId;
+  const roomLineDescription = `Room/Bed - ${roomName} / ${bedNumber}`;
+  const legacyRoomLineDescription = `Room/Bed - ${roomName} / Bed ${bedNumber}`;
+  const existingRoomLine = freshInvoice.lines.find((item: any) =>
+    item.billingSource === 'ROOM_BED' && (
+      item.descriptionSnapshot === roomLineDescription ||
+      item.descriptionSnapshot === legacyRoomLineDescription ||
+      item.descriptionSnapshot?.startsWith(`${roomLineDescription} (`) ||
+      item.descriptionSnapshot?.startsWith(`${legacyRoomLineDescription} (`)
+    ),
+  );
+  const line = existingRoomLine
+    ? await tx.invoiceLineItem.update({
+      where: { id: existingRoomLine.id },
+      data: {
+        quantity: new Decimal(existingRoomLine.quantity).plus(1),
+        lineGross: new Decimal(existingRoomLine.lineGross ?? 0).plus(rate),
+        discountAmount: new Decimal(existingRoomLine.discountAmount ?? 0).plus(coverage.discountAmount),
+        lineNet: new Decimal(existingRoomLine.lineNet ?? 0).plus(coverage.eligibleNet),
+        patientShare: new Decimal(existingRoomLine.patientShare ?? 0).plus(coverage.patientShare),
+        panelReceivable: new Decimal(existingRoomLine.panelReceivable ?? 0).plus(coverage.panelReceivable),
+      },
+    })
+    : await tx.invoiceLineItem.create({
+      data: {
+        hospitalInvoiceId: invoice.id, billingSource: 'ROOM_BED', descriptionSnapshot: roomLineDescription, rateSnapshot: rate,
+        quantity: new Decimal(1), lineGross: rate, discountAmount: coverage.discountAmount,
+        discountReason: coverage.discountReason, lineNet: rate.minus(coverage.discountAmount),
+        patientShare: coverage.patientShare, panelReceivable: coverage.panelReceivable, coverageSnapshot: coverage.coverageSnapshot, isCompleted: true,
+      }
+    });
   await tx.admissionRoomChargeLog.create({
     data: {
       admissionRecordId: admissionId,
@@ -352,10 +422,13 @@ async function postInitialRoomChargeIfApplicable(tx: Prisma.TransactionClient, a
       bedAssignmentId: assignment?.id ?? `${admissionId}:initial:${bedId}`,
       roomId: bed?.room?.id, bedId, postedBy: actorId,
       roomNameSnapshot: bed?.room?.name, bedNumberSnapshot: bed?.bedNumber,
-      invoiceLineItemId: line.id, ratePosted: rate,
+      invoiceLineItemId: line.id, ratePosted: rate, billingDueAt: now,
     }
   });
-  await recalcInvoiceTotals(tx, freshInvoice, [...freshInvoice.lines, line], actorId);
+  const updatedRoomLines = existingRoomLine
+    ? freshInvoice.lines.map((item: any) => item.id === line.id ? line : item)
+    : [...freshInvoice.lines, line];
+  await recalcInvoiceTotals(tx, freshInvoice, updatedRoomLines, actorId);
   return line;
 }
 
@@ -590,7 +663,7 @@ export const admissionService = {
 
       // Check if ward (either direct wardId or from preferred bed) has fixed pricing configured
       if (body.wardId || body.preferredBedId) {
-        await postWardFixedChargeIfApplicable(
+        await postWardDailyChargeIfApplicable(
           tx,
           admission.id,
           { bedId: body.preferredBedId, wardId: body.wardId },
@@ -954,7 +1027,7 @@ export const admissionService = {
       }
 
       // If assigned bed's ward has fixed pricing, post one-time fixed charge line
-      await postWardFixedChargeIfApplicable(tx, admission.id, bed.id, actorId);
+      await postWardDailyChargeIfApplicable(tx, admission.id, bed.id, actorId);
       await postDepartmentFixedChargeIfApplicable(tx, admission.id, admission.departmentId, actorId);
       await postInitialRoomChargeIfApplicable(tx, admission.id, bed.id, actorId);
 
@@ -2465,12 +2538,77 @@ export const admissionService = {
   },
 
   async runScheduledRoomCharges(now = new Date()) {
-    const profile = await prisma.hospitalProfile.findFirst();
-    const config = (profile?.extendedProfile ?? {}) as Record<string, unknown>;
-    if (hospitalClock(now).minutes < postingTimeMinutes(config.ipdDailyRoomBedPostingTime ?? '11:00 AM')) return { skipped: 'Before posting time' };
     const actorId = process.env.IPD_BILLING_SYSTEM_ACTOR_ID;
     if (!actorId) throw new ValidationError('IPD_BILLING_SYSTEM_ACTOR_ID must identify a dedicated system portal user');
-    return this.closeHospitalDay({}, actorId, now);
+
+    const candidates = await prisma.admissionRecord.findMany({
+      where: { status: { in: ['ACTIVE', 'DISCHARGE_PENDING'] }, bedId: { not: null } },
+      select: {
+        id: true,
+        bedId: true,
+        admittedAt: true,
+        createdAt: true,
+        roomChargeLogs: {
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+          select: { billingDueAt: true, createdAt: true },
+        },
+        bed: {
+          select: {
+            room: { select: { dailyRoomRate: true, ward: { select: { fixedPrice: true } } } },
+            ward: { select: { fixedPrice: true } },
+          },
+        },
+      },
+      orderBy: { id: 'asc' },
+    });
+
+    let processed = 0;
+    let skipped = 0;
+    const failures: string[] = [];
+    const cycleMs = 24 * 60 * 60 * 1000;
+
+    for (const candidate of candidates) {
+      const roomRate = candidate.bed?.room?.dailyRoomRate;
+      const wardRate = candidate.bed?.ward?.fixedPrice ?? candidate.bed?.room?.ward?.fixedPrice;
+      if ((!roomRate || Number(roomRate) <= 0) && (!wardRate || Number(wardRate) <= 0)) {
+        skipped++;
+        continue;
+      }
+
+      const lastLog = candidate.roomChargeLogs[0];
+      const anchor = lastLog?.billingDueAt ?? lastLog?.createdAt ?? candidate.admittedAt ?? candidate.createdAt;
+      const dueAt = new Date(anchor.getTime() + cycleMs);
+      if (dueAt > now) {
+        skipped++;
+        continue;
+      }
+
+      try {
+        await prisma.$transaction(async (tx) => {
+          const current = await tx.admissionRecord.findUnique({
+            where: { id: candidate.id },
+            select: { id: true, bedId: true, status: true, dischargedAt: true },
+          });
+          if (!current || !['ACTIVE', 'DISCHARGE_PENDING'].includes(current.status) || !current.bedId || current.dischargedAt) return;
+
+          // Both functions are independently idempotent by admission/date/type.
+          // Passing dueAt preserves the patient's original 24-hour cadence even
+          // when the cron request arrives a few minutes late.
+          await postWardDailyChargeIfApplicable(tx, current.id, current.bedId, actorId, undefined, dueAt);
+          await postInitialRoomChargeIfApplicable(tx, current.id, current.bedId, actorId, dueAt);
+          processed++;
+        }, { maxWait: 5000, timeout: 15000 });
+      } catch (error) {
+        failures.push(candidate.id);
+        console.error('Timestamp-based IPD accommodation charge failed', candidate.id, error);
+      }
+    }
+
+    if (failures.length) {
+      throw new ConflictError(`Timestamp-based daily billing incomplete for ${failures.length} admission(s); retry is safe.`);
+    }
+    return { processed, skipped, checked: candidates.length, mode: 'ADMISSION_24_HOUR_CYCLE' as const };
   },
 
   async getDayCloseHistory(limit: number) {

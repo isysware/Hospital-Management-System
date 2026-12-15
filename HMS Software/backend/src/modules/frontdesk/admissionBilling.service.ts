@@ -249,7 +249,7 @@ export const admissionBillingService = {
           where: { sourceType: 'ADMISSION' },
           include: {
             department: { select: { id: true, name: true } },
-            lines: { include: { serviceRate: true, performedBy: true, roomChargeLog: true } },
+            lines: { include: { serviceRate: true, performedBy: true, roomChargeLogs: true } },
           },
           orderBy: { createdAt: 'asc' },
         },
@@ -299,6 +299,8 @@ export const admissionBillingService = {
     const invoiceLines = admission.hospitalInvoices
       .flatMap((inv) =>
         inv.lines.map((l) => {
+          const accommodation = (l.roomChargeLogs ?? []).reduce((latest: any, log: any) =>
+            !latest || log.businessDate > latest.businessDate ? log : latest, null);
           const isSelf =
             l.discountReason?.includes('Self-Arranged') ||
             l.discountReason?.includes('Self Arranged');
@@ -306,13 +308,13 @@ export const admissionBillingService = {
           return {
             id: l.id,
             billingSource: l.billingSource,
-            date: l.roomChargeLog?.businessDate ?? l.createdAt,
-            accommodation: l.roomChargeLog,
+            date: accommodation?.businessDate ?? l.createdAt,
+            accommodation,
             type: /ward\s*fixed/i.test((l.descriptionSnapshot ?? l.serviceRate?.name ?? l.billingSource)) ? 'Ward Price' : (l.descriptionSnapshot ?? l.serviceRate?.name ?? l.billingSource),
             department: inv.department?.name ?? null,
             description: isSelf
               ? '[Self-Arranged]'
-              : (l.roomChargeLog ? l.descriptionSnapshot : l.discountReason || (/ward\s*fixed/i.test((l.descriptionSnapshot ?? l.serviceRate?.name ?? l.billingSource)) ? 'Ward Price' : (l.descriptionSnapshot ?? l.serviceRate?.name ?? l.billingSource))),
+              : (accommodation ? l.descriptionSnapshot : l.discountReason || (/ward\s*fixed/i.test((l.descriptionSnapshot ?? l.serviceRate?.name ?? l.billingSource)) ? 'Ward Price' : (l.descriptionSnapshot ?? l.serviceRate?.name ?? l.billingSource))),
             qty: l.quantity,
             rate: l.rateSnapshot,
             grossAmount: l.lineGross,
@@ -320,7 +322,7 @@ export const admissionBillingService = {
             discountReason: l.discountReason,
             amount: l.lineNet,
             reference: inv.invoiceNumber,
-            postedBy: l.roomChargeLog?.postedBy ?? l.performedBy?.fullName ?? null,
+            postedBy: accommodation?.postedBy ?? l.performedBy?.fullName ?? null,
             isPendingPharmacy: false,
           };
         }),
@@ -622,7 +624,7 @@ export const admissionBillingService = {
           status: newStatus,
         },
         include: {
-          lines: { include: { serviceRate: true, performedBy: true, roomChargeLog: true } },
+          lines: { include: { serviceRate: true, performedBy: true, roomChargeLogs: true } },
           paymentReceipts: true,
         },
       });

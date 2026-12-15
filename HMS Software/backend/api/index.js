@@ -37976,6 +37976,11 @@ function resolveMasterShift(shifts, now, timezone = DEFAULT_HOSPITAL_TIMEZONE) {
   const businessDate = crossesMidnight && local.minutes < end ? addCalendarDays(local.date, -1) : local.date;
   return { shift, localDate: local.date, businessDate, crossesMidnight };
 }
+async function resolveCurrentMasterShift(db, at = /* @__PURE__ */ new Date()) {
+  const timezone = await getHospitalTimezone(db);
+  const shifts = await loadMasterShifts(db);
+  return resolveMasterShift(shifts, at, timezone).shift;
+}
 async function getHospitalTimezone(db) {
   if (typeof db?.hospitalProfile?.findFirst !== "function") return DEFAULT_HOSPITAL_TIMEZONE;
   try {
@@ -38148,7 +38153,7 @@ async function recalcInvoiceTotals(tx, invoice, allLines, actorId17) {
 async function findLegacyRoomCoverageService(tx, _fallbackDepartmentId, _actorId) {
   return tx.serviceRate.findFirst({ where: { code: "ROOM-ACC" } });
 }
-async function postWardFixedChargeIfApplicable(tx, admissionId, target, actorId17, existingInvoice) {
+async function postWardDailyChargeIfApplicable(tx, admissionId, target, actorId17, existingInvoice, now = /* @__PURE__ */ new Date()) {
   const bedId = typeof target === "string" ? target : target?.bedId;
   const wardId = typeof target === "object" ? target?.wardId : void 0;
   let ward = null;
@@ -38166,7 +38171,13 @@ async function postWardFixedChargeIfApplicable(tx, admissionId, target, actorId1
   if (!ward?.fixedPrice || Number(ward.fixedPrice) <= 0) {
     return null;
   }
-  const wardFixedRate = new import_library9.Decimal(ward.fixedPrice);
+  const wardDailyRate = new import_library9.Decimal(ward.fixedPrice);
+  const businessDate = /* @__PURE__ */ new Date(hospitalClock(now).date + "T00:00:00.000Z");
+  if (await tx.admissionRoomChargeLog.findFirst({
+    where: { admissionRecordId: admissionId, businessDate, chargeType: "WARD_DAILY" }
+  })) {
+    return null;
+  }
   let invoice = existingInvoice ?? await tx.hospitalInvoice.findFirst({
     where: { admissionRecordId: admissionId, sourceType: "ADMISSION" },
     include: { lines: true }
@@ -38196,15 +38207,11 @@ async function postWardFixedChargeIfApplicable(tx, admissionId, target, actorId1
   }
   const serviceRate = await tx.serviceRate.findFirst({ where: { code: { in: ["WARD-PRICE", "WARD-FIXED"] } } });
   const linesList = await tx.invoiceLineItem.findMany({ where: { hospitalInvoiceId: invoice.id } });
-  const alreadyBilled = linesList.some((l) => l.billingSource === "ROOM_BED" && l.descriptionSnapshot === "Ward Price");
-  if (alreadyBilled) {
-    return null;
-  }
   const panelPatient = invoice.panelPatientId ? await tx.panelPatient.findUnique({
     where: { id: invoice.panelPatientId },
     include: { corporatePanel: { include: { discountRules: true } } }
   }) : null;
-  const coverage = resolvePanelCoverage(wardFixedRate, panelPatient?.corporatePanel.discountRules, serviceRate?.id ?? "ROOM_BED", /* @__PURE__ */ new Date(), ward.departmentId, new import_library9.Decimal(1), panelPatient);
+  const coverage = resolvePanelCoverage(wardDailyRate, panelPatient?.corporatePanel.discountRules, serviceRate?.id ?? "ROOM_BED", now, ward.departmentId, new import_library9.Decimal(1), panelPatient);
   if (panelPatient) {
     const authFields = await tx.admissionRecord.findUnique({
       where: { id: admissionId },
@@ -38212,14 +38219,28 @@ async function postWardFixedChargeIfApplicable(tx, admissionId, target, actorId1
     });
     assertCaseAuthorization(panelPatient.corporatePanel.authorizationRequired, coverage.matchedRule?.preauthorizationRequired, authFields ?? {});
   }
-  const createdLine = await tx.invoiceLineItem.create({
+  const wardLineDescription = `Ward - ${ward.name}`;
+  const existingAccommodationLine = linesList.find(
+    (line) => line.billingSource === "ROOM_BED" && (line.descriptionSnapshot === wardLineDescription || line.descriptionSnapshot?.startsWith("Ward - "))
+  );
+  const createdLine = existingAccommodationLine ? await tx.invoiceLineItem.update({
+    where: { id: existingAccommodationLine.id },
+    data: {
+      quantity: new import_library9.Decimal(existingAccommodationLine.quantity).plus(1),
+      lineGross: new import_library9.Decimal(existingAccommodationLine.lineGross ?? 0).plus(wardDailyRate),
+      discountAmount: new import_library9.Decimal(existingAccommodationLine.discountAmount ?? 0).plus(coverage.discountAmount),
+      lineNet: new import_library9.Decimal(existingAccommodationLine.lineNet ?? 0).plus(coverage.eligibleNet),
+      patientShare: new import_library9.Decimal(existingAccommodationLine.patientShare ?? 0).plus(coverage.patientShare),
+      panelReceivable: new import_library9.Decimal(existingAccommodationLine.panelReceivable ?? 0).plus(coverage.panelReceivable)
+    }
+  }) : await tx.invoiceLineItem.create({
     data: {
       hospitalInvoiceId: invoice.id,
       billingSource: "ROOM_BED",
-      descriptionSnapshot: "Ward Price",
-      rateSnapshot: wardFixedRate,
+      descriptionSnapshot: wardLineDescription,
+      rateSnapshot: wardDailyRate,
       quantity: new import_library9.Decimal(1),
-      lineGross: wardFixedRate,
+      lineGross: wardDailyRate,
       discountAmount: coverage.discountAmount,
       discountReason: coverage.discountReason,
       lineNet: coverage.eligibleNet,
@@ -38229,7 +38250,22 @@ async function postWardFixedChargeIfApplicable(tx, admissionId, target, actorId1
       isCompleted: true
     }
   });
-  await recalcInvoiceTotals(tx, invoice, [...linesList, createdLine], actorId17);
+  await tx.admissionRoomChargeLog.create({
+    data: {
+      admissionRecordId: admissionId,
+      businessDate,
+      bedAssignmentId: bedId ? `${admissionId}:ward:${businessDate.toISOString().slice(0, 10)}` : null,
+      roomId: null,
+      bedId: bedId ?? null,
+      postedBy: actorId17,
+      chargeType: "WARD_DAILY",
+      invoiceLineItemId: createdLine.id,
+      ratePosted: wardDailyRate,
+      billingDueAt: now
+    }
+  });
+  const updatedLines = existingAccommodationLine ? linesList.map((line) => line.id === createdLine.id ? createdLine : line) : [...linesList, createdLine];
+  await recalcInvoiceTotals(tx, invoice, updatedLines, actorId17);
   return createdLine;
 }
 async function postDepartmentFixedChargeIfApplicable(tx, admissionId, departmentId, actorId17, existingInvoice) {
@@ -38333,7 +38369,9 @@ async function postInitialRoomChargeIfApplicable(tx, admissionId, bedId, actorId
   const bed = await tx.bed.findUnique({ where: { id: bedId }, include: { room: true } });
   const rate = bed?.room?.dailyRoomRate;
   if (!rate || rate.lessThanOrEqualTo(0)) return;
-  if (await tx.admissionRoomChargeLog.findFirst({ where: { admissionRecordId: admissionId, businessDate } })) return;
+  if (await tx.admissionRoomChargeLog.findFirst({
+    where: { admissionRecordId: admissionId, businessDate, chargeType: "ROOM_BED_DAILY" }
+  })) return;
   const admission = await tx.admissionRecord.findUnique({
     where: { id: admissionId },
     include: { panelPatient: { include: { corporatePanel: { include: { discountRules: true } } } } }
@@ -38354,11 +38392,28 @@ async function postInitialRoomChargeIfApplicable(tx, admissionId, bedId, actorId
   if (admission.panelPatient) {
     assertCaseAuthorization(admission.panelPatient.corporatePanel?.authorizationRequired, coverage.matchedRule?.preauthorizationRequired, admission);
   }
-  const line = await tx.invoiceLineItem.create({
+  const roomName = bed?.room?.name ?? "Room";
+  const bedNumber = bed?.bedNumber ?? bedId;
+  const roomLineDescription = `Room/Bed - ${roomName} / ${bedNumber}`;
+  const legacyRoomLineDescription = `Room/Bed - ${roomName} / Bed ${bedNumber}`;
+  const existingRoomLine = freshInvoice.lines.find(
+    (item) => item.billingSource === "ROOM_BED" && (item.descriptionSnapshot === roomLineDescription || item.descriptionSnapshot === legacyRoomLineDescription || item.descriptionSnapshot?.startsWith(`${roomLineDescription} (`) || item.descriptionSnapshot?.startsWith(`${legacyRoomLineDescription} (`))
+  );
+  const line = existingRoomLine ? await tx.invoiceLineItem.update({
+    where: { id: existingRoomLine.id },
+    data: {
+      quantity: new import_library9.Decimal(existingRoomLine.quantity).plus(1),
+      lineGross: new import_library9.Decimal(existingRoomLine.lineGross ?? 0).plus(rate),
+      discountAmount: new import_library9.Decimal(existingRoomLine.discountAmount ?? 0).plus(coverage.discountAmount),
+      lineNet: new import_library9.Decimal(existingRoomLine.lineNet ?? 0).plus(coverage.eligibleNet),
+      patientShare: new import_library9.Decimal(existingRoomLine.patientShare ?? 0).plus(coverage.patientShare),
+      panelReceivable: new import_library9.Decimal(existingRoomLine.panelReceivable ?? 0).plus(coverage.panelReceivable)
+    }
+  }) : await tx.invoiceLineItem.create({
     data: {
       hospitalInvoiceId: invoice.id,
       billingSource: "ROOM_BED",
-      descriptionSnapshot: `Room/Bed - ${bed?.room?.name ?? "Room"} / Bed ${bed?.bedNumber ?? bedId} (${hospitalClock(now).date})`,
+      descriptionSnapshot: roomLineDescription,
       rateSnapshot: rate,
       quantity: new import_library9.Decimal(1),
       lineGross: rate,
@@ -38382,10 +38437,12 @@ async function postInitialRoomChargeIfApplicable(tx, admissionId, bedId, actorId
       roomNameSnapshot: bed?.room?.name,
       bedNumberSnapshot: bed?.bedNumber,
       invoiceLineItemId: line.id,
-      ratePosted: rate
+      ratePosted: rate,
+      billingDueAt: now
     }
   });
-  await recalcInvoiceTotals(tx, freshInvoice, [...freshInvoice.lines, line], actorId17);
+  const updatedRoomLines = existingRoomLine ? freshInvoice.lines.map((item) => item.id === line.id ? line : item) : [...freshInvoice.lines, line];
+  await recalcInvoiceTotals(tx, freshInvoice, updatedRoomLines, actorId17);
   return line;
 }
 async function findDoctorByDischargeCredential(db, username, password) {
@@ -38495,6 +38552,12 @@ var admissionService = {
         if (!rmo || !rmo.isActive) throw new ValidationError("Selected RMO not found or inactive");
         if (rmo.category !== "RMO") throw new ValidationError("Selected staff is not an RMO");
       }
+      let admissionShiftId = null;
+      try {
+        admissionShiftId = (await resolveCurrentMasterShift(tx)).id;
+      } catch (shiftErr) {
+        console.warn("IPD admission shift could not be resolved; keeping it unassigned:", shiftErr);
+      }
       const admissionNumber = await generateAdmissionNumber(tx);
       const admission = await tx.admissionRecord.create({
         data: {
@@ -38503,6 +38566,7 @@ var admissionService = {
           selfPayEncounterId,
           departmentId,
           doctorStaffId: body.doctorStaffId ?? null,
+          admissionShiftId,
           rmoStaffId: body.rmoStaffId ?? null,
           bedId: body.preferredBedId ?? null,
           status: "PLANNED",
@@ -38523,6 +38587,7 @@ var admissionService = {
           selfPayEncounter: true,
           department: true,
           doctor: true,
+          admissionShift: true,
           rmo: true,
           bed: { include: { room: { include: { ward: true } }, ward: true } }
         }
@@ -38578,7 +38643,7 @@ var admissionService = {
         });
       }
       if (body.wardId || body.preferredBedId) {
-        await postWardFixedChargeIfApplicable(
+        await postWardDailyChargeIfApplicable(
           tx,
           admission.id,
           { bedId: body.preferredBedId, wardId: body.wardId },
@@ -38627,6 +38692,7 @@ var admissionService = {
     }
     if (query.departmentId) where.departmentId = query.departmentId;
     if (query.doctorStaffId) where.doctorStaffId = query.doctorStaffId;
+    if (query.shiftId) where.admissionShiftId = query.shiftId;
     if (query.rmoStaffId) where.rmoStaffId = query.rmoStaffId;
     if (query.search) {
       where.OR = [
@@ -38643,6 +38709,7 @@ var admissionService = {
         selfPayEncounter: { select: { id: true, fullName: true, phone: true } },
         department: { select: { id: true, name: true } },
         doctor: { select: { id: true, fullName: true, designation: true } },
+        admissionShift: { select: { id: true, code: true, name: true } },
         rmo: { select: { id: true, fullName: true, designation: true } },
         bed: {
           select: {
@@ -38668,6 +38735,7 @@ var admissionService = {
         selfPayEncounter: true,
         department: true,
         doctor: true,
+        admissionShift: { select: { id: true, code: true, name: true } },
         rmo: true,
         bed: { include: { room: { include: { ward: true } }, ward: true } },
         bedTransfers: {
@@ -38883,7 +38951,7 @@ var admissionService = {
           }
         });
       }
-      await postWardFixedChargeIfApplicable(tx, admission.id, bed.id, actorId17);
+      await postWardDailyChargeIfApplicable(tx, admission.id, bed.id, actorId17);
       await postDepartmentFixedChargeIfApplicable(tx, admission.id, admission.departmentId, actorId17);
       await postInitialRoomChargeIfApplicable(tx, admission.id, bed.id, actorId17);
       if (admission.dischargeClearances.length === 0) {
@@ -40138,12 +40206,67 @@ var admissionService = {
     return await prisma.hospitalDayClose.findUnique({ where: { businessDate } }) ?? { businessDate, admissionsCharged: 0, totalAmountPosted: new import_library9.Decimal(0) };
   },
   async runScheduledRoomCharges(now = /* @__PURE__ */ new Date()) {
-    const profile = await prisma.hospitalProfile.findFirst();
-    const config = profile?.extendedProfile ?? {};
-    if (hospitalClock(now).minutes < postingTimeMinutes(config.ipdDailyRoomBedPostingTime ?? "11:00 AM")) return { skipped: "Before posting time" };
     const actorId17 = process.env.IPD_BILLING_SYSTEM_ACTOR_ID;
     if (!actorId17) throw new ValidationError("IPD_BILLING_SYSTEM_ACTOR_ID must identify a dedicated system portal user");
-    return this.closeHospitalDay({}, actorId17, now);
+    const candidates = await prisma.admissionRecord.findMany({
+      where: { status: { in: ["ACTIVE", "DISCHARGE_PENDING"] }, bedId: { not: null } },
+      select: {
+        id: true,
+        bedId: true,
+        admittedAt: true,
+        createdAt: true,
+        roomChargeLogs: {
+          orderBy: { createdAt: "desc" },
+          take: 1,
+          select: { billingDueAt: true, createdAt: true }
+        },
+        bed: {
+          select: {
+            room: { select: { dailyRoomRate: true, ward: { select: { fixedPrice: true } } } },
+            ward: { select: { fixedPrice: true } }
+          }
+        }
+      },
+      orderBy: { id: "asc" }
+    });
+    let processed = 0;
+    let skipped = 0;
+    const failures = [];
+    const cycleMs = 24 * 60 * 60 * 1e3;
+    for (const candidate of candidates) {
+      const roomRate = candidate.bed?.room?.dailyRoomRate;
+      const wardRate = candidate.bed?.ward?.fixedPrice ?? candidate.bed?.room?.ward?.fixedPrice;
+      if ((!roomRate || Number(roomRate) <= 0) && (!wardRate || Number(wardRate) <= 0)) {
+        skipped++;
+        continue;
+      }
+      const lastLog = candidate.roomChargeLogs[0];
+      const anchor = lastLog?.billingDueAt ?? lastLog?.createdAt ?? candidate.admittedAt ?? candidate.createdAt;
+      const dueAt = new Date(anchor.getTime() + cycleMs);
+      if (dueAt > now) {
+        skipped++;
+        continue;
+      }
+      try {
+        await prisma.$transaction(async (tx) => {
+          const current = await tx.admissionRecord.findUnique({
+            where: { id: candidate.id },
+            select: { id: true, bedId: true, status: true, dischargedAt: true }
+          });
+          if (!current || !["ACTIVE", "DISCHARGE_PENDING"].includes(current.status) || !current.bedId || current.dischargedAt) return;
+          await postWardDailyChargeIfApplicable(tx, current.id, current.bedId, actorId17, void 0, dueAt);
+          await postInitialRoomChargeIfApplicable(tx, current.id, current.bedId, actorId17, dueAt);
+          processed++;
+        }, { maxWait: 5e3, timeout: 15e3 });
+      } catch (error) {
+        failures.push(candidate.id);
+        console.error("Timestamp-based IPD accommodation charge failed", candidate.id, error);
+      }
+    }
+    if (failures.length) {
+      throw new ConflictError(`Timestamp-based daily billing incomplete for ${failures.length} admission(s); retry is safe.`);
+    }
+    return { processed, skipped, checked: candidates.length, mode: "ADMISSION_24_HOUR_CYCLE" };
   },
   async getDayCloseHistory(limit) {
     return prisma.hospitalDayClose.findMany({
@@ -44410,7 +44533,8 @@ var dashboardService = {
       prisma.hospitalInvoice.findMany({
         where: {
           createdAt: { lte: periodEnd },
-          status: { not: "VOID" }
+          status: { not: "VOID" },
+          ...query.shiftId ? { OR: [{ queueShiftId: query.shiftId }, { appointment: { queueShiftId: query.shiftId } }] } : {}
         },
         select: {
           id: true,
@@ -44424,12 +44548,16 @@ var dashboardService = {
           status: true,
           panelPatientId: true,
           encounterType: true,
-          createdAt: true
+          createdAt: true,
+          queueShiftId: true,
+          queueShiftName: true,
+          appointment: { select: { queueShiftId: true, queueShiftName: true } }
         }
       }),
       prisma.paymentReceipt.findMany({
         where: {
-          collectedAt: { gte: periodStart, lte: periodEnd }
+          collectedAt: { gte: periodStart, lte: periodEnd },
+          ...query.shiftId ? { OR: [{ hospitalInvoice: { queueShiftId: query.shiftId } }, { appointment: { queueShiftId: query.shiftId } }] } : {}
         },
         select: {
           method: true,
@@ -44446,6 +44574,7 @@ var dashboardService = {
     let partiallyPaidAmount = 0;
     let partiallyPaidInvoicesCount = 0;
     let panelBillingAmount = 0;
+    const shiftRevenueMap = /* @__PURE__ */ new Map();
     let emergencyInvoicesCount = 0;
     let observationInvoicesCount = 0;
     const periodInvoices = invoices.filter((inv) => inv.createdAt >= periodStart);
@@ -44457,6 +44586,11 @@ var dashboardService = {
       const bal = inv.balance.due.toNumber();
       outstandingAmount += bal;
       if (inv.createdAt < periodStart) continue;
+      const shiftLabel = inv.queueShiftName || inv.appointment?.queueShiftName || "Unassigned Shift";
+      const shiftRow = shiftRevenueMap.get(shiftLabel) || { label: shiftLabel, billing: 0, collections: 0 };
+      shiftRow.billing += tot;
+      shiftRow.collections += inv.paymentReceipts.filter((receipt) => receipt.collectedAt >= periodStart).reduce((sum2, receipt) => sum2 + Number(receipt.amount), 0);
+      shiftRevenueMap.set(shiftLabel, shiftRow);
       grossBilling += sub;
       discounts += disc;
       netBilling += tot;
@@ -44526,7 +44660,7 @@ var dashboardService = {
     };
     const [appointments, admissionsInPeriod] = await Promise.all([
       prisma.appointment.findMany({
-        where: { slotAt: { gte: periodStart, lte: periodEnd } },
+        where: { slotAt: { gte: periodStart, lte: periodEnd }, ...query.shiftId ? { queueShiftId: query.shiftId } : {} },
         select: { status: true }
       }),
       prisma.admissionRecord.findMany({
@@ -44998,6 +45132,7 @@ var dashboardService = {
         outstandingAmount,
         refundsAmount
       },
+      revenueChart: Array.from(shiftRevenueMap.values()).sort((a, b) => b.billing - a.billing),
       revenueChannels,
       paymentMethods,
       patientFlow,
@@ -48383,7 +48518,7 @@ var admissionBillingService = {
           where: { sourceType: "ADMISSION" },
           include: {
             department: { select: { id: true, name: true } },
-            lines: { include: { serviceRate: true, performedBy: true, roomChargeLog: true } }
+            lines: { include: { serviceRate: true, performedBy: true, roomChargeLogs: true } }
           },
           orderBy: { createdAt: "asc" }
         },
@@ -48425,15 +48560,16 @@ var admissionBillingService = {
     }
     const invoiceLines = admission.hospitalInvoices.flatMap(
       (inv) => inv.lines.map((l) => {
+        const accommodation = (l.roomChargeLogs ?? []).reduce((latest, log2) => !latest || log2.businessDate > latest.businessDate ? log2 : latest, null);
         const isSelf = l.discountReason?.includes("Self-Arranged") || l.discountReason?.includes("Self Arranged");
         return {
           id: l.id,
           billingSource: l.billingSource,
-          date: l.roomChargeLog?.businessDate ?? l.createdAt,
-          accommodation: l.roomChargeLog,
+          date: accommodation?.businessDate ?? l.createdAt,
+          accommodation,
           type: /ward\s*fixed/i.test(l.descriptionSnapshot ?? l.serviceRate?.name ?? l.billingSource) ? "Ward Price" : l.descriptionSnapshot ?? l.serviceRate?.name ?? l.billingSource,
           department: inv.department?.name ?? null,
-          description: isSelf ? "[Self-Arranged]" : l.roomChargeLog ? l.descriptionSnapshot : l.discountReason || (/ward\s*fixed/i.test(l.descriptionSnapshot ?? l.serviceRate?.name ?? l.billingSource) ? "Ward Price" : l.descriptionSnapshot ?? l.serviceRate?.name ?? l.billingSource),
+          description: isSelf ? "[Self-Arranged]" : accommodation ? l.descriptionSnapshot : l.discountReason || (/ward\s*fixed/i.test(l.descriptionSnapshot ?? l.serviceRate?.name ?? l.billingSource) ? "Ward Price" : l.descriptionSnapshot ?? l.serviceRate?.name ?? l.billingSource),
           qty: l.quantity,
           rate: l.rateSnapshot,
           grossAmount: l.lineGross,
@@ -48441,7 +48577,7 @@ var admissionBillingService = {
           discountReason: l.discountReason,
           amount: l.lineNet,
           reference: inv.invoiceNumber,
-          postedBy: l.roomChargeLog?.postedBy ?? l.performedBy?.fullName ?? null,
+          postedBy: accommodation?.postedBy ?? l.performedBy?.fullName ?? null,
           isPendingPharmacy: false
         };
       })
@@ -48680,7 +48816,7 @@ var admissionBillingService = {
           status: newStatus
         },
         include: {
-          lines: { include: { serviceRate: true, performedBy: true, roomChargeLog: true } },
+          lines: { include: { serviceRate: true, performedBy: true, roomChargeLogs: true } },
           paymentReceipts: true
         }
       });
@@ -50560,7 +50696,19 @@ var invoicesService = {
         { admissionRecord: { doctorStaffId: query.doctorStaffId } }
       ] }];
     }
-    if (query.shiftId) where.queueShiftId = query.shiftId;
+    if (query.shiftId) {
+      const shiftFilter = {
+        OR: [
+          { queueShiftId: query.shiftId },
+          { appointment: { queueShiftId: query.shiftId } },
+          // IPD admissions keep the immutable intake shift on the admission
+          // record; their invoice queue shift is intentionally not recomputed.
+          { admissionRecord: { admissionShiftId: query.shiftId } }
+        ]
+      };
+      const existingAnd = Array.isArray(where.AND) ? where.AND : where.AND ? [where.AND] : [];
+      where.AND = [...existingAnd, shiftFilter];
+    }
     if (query.date && query.transactions !== "true") {
       const startOfDay = /* @__PURE__ */ new Date(`${query.date}T00:00:00.000Z`);
       const endOfDay = /* @__PURE__ */ new Date(`${query.date}T23:59:59.999Z`);
@@ -50636,6 +50784,8 @@ var invoicesService = {
           select: {
             id: true,
             admissionNumber: true,
+            admissionShiftId: true,
+            admissionShift: { select: { id: true, code: true, name: true } },
             panelPatient: {
               select: { id: true, fullName: true, mrNumber: true, phone: true, cnicOrPassport: true }
             },
@@ -52691,6 +52841,7 @@ var listAdmissionsQuerySchema = external_exports.object({
   status: external_exports.enum(["PLANNED", "CONFIRMED", "ACTIVE", "DISCHARGE_PENDING", "DISCHARGED", "CANCELLED"]).optional(),
   departmentId: external_exports.string().uuid().optional(),
   doctorStaffId: external_exports.string().uuid().optional(),
+  shiftId: external_exports.string().uuid().optional(),
   rmoStaffId: external_exports.string().uuid().optional(),
   search: external_exports.string().optional()
 });
@@ -56652,7 +56803,8 @@ var dashboardController = {
 var getSuperAdminDashboardQuerySchema = external_exports.object({
   preset: external_exports.enum(["today", "yesterday", "this_week", "this_month", "custom"]).default("today"),
   fromDate: external_exports.string().optional(),
-  toDate: external_exports.string().optional()
+  toDate: external_exports.string().optional(),
+  shiftId: external_exports.string().uuid().optional()
 });
 
 // src/modules/reports/frontdeskReports.service.ts
@@ -57639,6 +57791,7 @@ var admissionReportsService = {
       createdAt: { gte: start, lte: end },
       ...query.departmentId ? { departmentId: query.departmentId } : {},
       ...query.doctorStaffId ? { doctorStaffId: query.doctorStaffId } : {},
+      ...query.shiftId ? { admissionShiftId: query.shiftId } : {},
       ...query.status ? { status: query.status } : {},
       ...query.payerType === "PANEL" ? { panelPatientId: { not: null } } : {},
       ...query.payerType === "SELF_PAY" ? { panelPatientId: null } : {},
@@ -57805,6 +57958,7 @@ var admissionReportsService = {
         admittedAt: { not: null, gte: start, lte: end },
         ...query.departmentId ? { departmentId: query.departmentId } : {},
         ...query.doctorStaffId ? { doctorStaffId: query.doctorStaffId } : {},
+        ...query.shiftId ? { admissionShiftId: query.shiftId } : {},
         ...query.status ? { status: query.status } : {}
       },
       include: { ...patientNameSelect2, department: { select: { name: true } } },
@@ -57950,7 +58104,8 @@ var admissionReportsService = {
         updatedAt: { gte: start, lte: end },
         ...query.departmentId ? { departmentId: query.departmentId } : {},
         ...query.wardId ? { bed: { OR: [{ wardId: query.wardId }, { room: { wardId: query.wardId } }] } } : {},
-        ...query.doctorStaffId ? { doctorStaffId: query.doctorStaffId } : {}
+        ...query.doctorStaffId ? { doctorStaffId: query.doctorStaffId } : {},
+        ...query.shiftId ? { admissionShiftId: query.shiftId } : {}
       },
       include: {
         ...patientNameSelect2,
@@ -58047,6 +58202,7 @@ var admissionSimpleReportsService = {
     const base = {
       ...query.departmentId ? { departmentId: query.departmentId } : {},
       ...query.doctorStaffId ? { doctorStaffId: query.doctorStaffId } : {},
+      ...query.shiftId ? { admissionShiftId: query.shiftId } : {},
       ...query.wardId ? wardWhere(query.wardId) : {},
       ...query.status ? { status: query.status } : {}
     };
@@ -58211,6 +58367,7 @@ var admissionSimpleReportsService = {
         ...query.admissionNumber ? { admissionNumber: { contains: query.admissionNumber, mode: "insensitive" } } : {},
         ...query.departmentId ? { departmentId: query.departmentId } : {},
         ...query.doctorStaffId ? { doctorStaffId: query.doctorStaffId } : {},
+        ...query.shiftId ? { admissionShiftId: query.shiftId } : {},
         ...query.wardId ? {
           AND: [
             {
@@ -58405,15 +58562,17 @@ var admissionSimpleReportsService = {
   },
   /** Dropdown sources for every Admission report filter row. */
   async getFilterOptions() {
-    const [departments, doctors, wards] = await Promise.all([
+    const [departments, doctors, wards, shifts] = await Promise.all([
       prisma.department.findMany({ where: { isActive: true }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
       prisma.staff.findMany({ where: { isActive: true, category: { equals: "Doctor", mode: "insensitive" } }, select: { id: true, fullName: true }, orderBy: { fullName: "asc" } }),
-      prisma.ward.findMany({ where: { isActive: true }, select: { id: true, name: true }, orderBy: { name: "asc" } })
+      prisma.ward.findMany({ where: { isActive: true }, select: { id: true, name: true }, orderBy: { name: "asc" } }),
+      prisma.shift.findMany({ where: { isActive: true }, select: { id: true, code: true, name: true }, orderBy: { name: "asc" } })
     ]);
     return {
       departments: departments.map((d) => ({ value: d.id, label: d.name })),
       doctors: doctors.map((d) => ({ value: d.id, label: d.fullName })),
-      wards: wards.map((w) => ({ value: w.id, label: w.name }))
+      wards: wards.map((w) => ({ value: w.id, label: w.name })),
+      shifts: shifts.map((s) => ({ value: s.id, label: `${s.name} (${s.code})` }))
     };
   }
 };
@@ -58485,6 +58644,7 @@ var admissionDailySummaryQuerySchema = dateRangeSchema4.extend({
 var admissionRegisterQuerySchema = dateRangeSchema4.extend({
   departmentId: external_exports.string().uuid().optional(),
   doctorStaffId: external_exports.string().uuid().optional(),
+  shiftId: external_exports.string().uuid().optional(),
   wardId: external_exports.string().uuid().optional(),
   status: external_exports.enum(["PLANNED", "CONFIRMED", "ACTIVE", "DISCHARGE_PENDING", "DISCHARGED", "CANCELLED"]).optional(),
   payerType: external_exports.enum(["PANEL", "SELF_PAY"]).optional()
@@ -58505,6 +58665,7 @@ var bedTransferHistoryQuerySchema = dateRangeSchema4.extend({
 var lengthOfStayQuerySchema = dateRangeSchema4.extend({
   departmentId: external_exports.string().uuid().optional(),
   doctorStaffId: external_exports.string().uuid().optional(),
+  shiftId: external_exports.string().uuid().optional(),
   status: external_exports.enum(["PLANNED", "CONFIRMED", "ACTIVE", "DISCHARGE_PENDING", "DISCHARGED", "CANCELLED"]).optional()
 });
 var admissionRecordIdParamsSchema = external_exports.object({ admissionRecordId: external_exports.string().uuid() });
@@ -58520,6 +58681,7 @@ var dischargeClearanceQuerySchema = dateRangeSchema4.extend({
   departmentId: external_exports.string().uuid().optional(),
   wardId: external_exports.string().uuid().optional(),
   doctorStaffId: external_exports.string().uuid().optional(),
+  shiftId: external_exports.string().uuid().optional(),
   clinicalStatus: external_exports.enum(["READY", "NOT_READY"]).optional(),
   hospitalClearance: external_exports.enum(["PENDING", "CLEARED", "NOT_APPLICABLE"]).optional(),
   pharmacyClearance: external_exports.enum(["PENDING", "CLEARED", "NOT_APPLICABLE"]).optional()
@@ -58529,6 +58691,7 @@ var admissionSummaryQuerySchema = dateRangeSchema4.extend({
   departmentId: external_exports.string().uuid().optional(),
   wardId: external_exports.string().uuid().optional(),
   doctorStaffId: external_exports.string().uuid().optional(),
+  shiftId: external_exports.string().uuid().optional(),
   status: admissionStatusEnum.optional()
 });
 var censusBedQuerySchema = external_exports.object({
@@ -58542,7 +58705,8 @@ var transferLosQuerySchema = dateRangeSchema4.extend({
   admissionNumber: external_exports.string().trim().max(50).optional(),
   departmentId: external_exports.string().uuid().optional(),
   wardId: external_exports.string().uuid().optional(),
-  doctorStaffId: external_exports.string().uuid().optional()
+  doctorStaffId: external_exports.string().uuid().optional(),
+  shiftId: external_exports.string().uuid().optional()
 });
 var hospitalBillStatusQuerySchema = dateRangeSchema4.extend({
   admissionNumber: external_exports.string().trim().max(50).optional(),
@@ -58905,16 +59069,20 @@ function summarizeStatement(entries, incomplete) {
   });
   return amounts;
 }
-async function readPeriod(range, departmentId, readLedger) {
+async function readPeriod(range, departmentId, doctorStaffId, shiftId, readLedger) {
   const [ledger, staff, lines, payables, pharmacyCharges] = await Promise.all([
-    readLedger({ preset: "custom", fromDate: hospitalClock(range.start).date, toDate: hospitalClock(range.end).date, departmentId, page: 1, limit: 500, exportAll: true }),
+    readLedger({ preset: "custom", fromDate: hospitalClock(range.start).date, toDate: hospitalClock(range.end).date, departmentId, doctorStaffId, shiftId, page: 1, limit: 500, exportAll: true }),
     staffFinanceSummary(range.start, range.end, departmentId),
     prisma.invoiceLineItem.findMany({
       where: {
         createdAt: { gte: range.start, lte: range.end },
         isCompleted: true,
         billingSource: { not: "PHARMACY" },
-        hospitalInvoice: { status: { not: "VOID" } }
+        hospitalInvoice: {
+          status: { not: "VOID" },
+          ...doctorStaffId ? { OR: [{ doctorStaffId }, { appointment: { doctorStaffId } }, { admissionRecord: { doctorStaffId } }] } : {},
+          ...shiftId ? { OR: [{ queueShiftId: shiftId }, { appointment: { queueShiftId: shiftId } }] } : {}
+        }
       },
       include: {
         serviceRate: { include: { department: { include: { outsourcedProvider: true } } } },
@@ -59086,8 +59254,8 @@ async function readPeriod(range, departmentId, readLedger) {
 async function buildOperatingStatement(query, range, readLedger) {
   const priorRange = query.comparison === "previous" && query.preset !== "all_time" ? previousEquivalent(range) : null;
   const [current, prior] = await Promise.all([
-    readPeriod(range, query.departmentId, readLedger),
-    priorRange ? readPeriod(priorRange, query.departmentId, readLedger) : Promise.resolve(null)
+    readPeriod(range, query.departmentId, query.doctorStaffId, query.shiftId, readLedger),
+    priorRange ? readPeriod(priorRange, query.departmentId, query.doctorStaffId, query.shiftId, readLedger) : Promise.resolve(null)
   ]);
   const rows = hospitalStatementCategories.map(([key, section, label, type]) => {
     const amount = current.amounts[key] ?? null;
@@ -59179,6 +59347,9 @@ var name = (u) => u?.displayName || u?.username || "Unassigned";
 var portalFor = (role) => ({ FRONT_DESK_BILLING: "Billing", ADMIN: "Admin", SUPER_ADMIN: "Super Admin", INVENTORY_MANAGEMENT: "Inventory" })[role || ""] || "Unassigned";
 var normalizeMethod = (method) => method.toUpperCase().replace(/BANK[_ ]TRANSFER/, "BANK");
 function projectM01Invoice(source, start, end, filters = {}) {
+  const doctorMatches = !filters.doctorStaffId || source.doctorStaffId === filters.doctorStaffId || source.appointment?.doctorStaffId === filters.doctorStaffId || source.admissionRecord?.doctorStaffId === filters.doctorStaffId;
+  const shiftMatches = !filters.shiftId || source.queueShiftId === filters.shiftId || source.appointment?.queueShiftId === filters.shiftId;
+  if (!doctorMatches || !shiftMatches) return { outstanding: 0, row: null, collectionRows: [] };
   const inv = {
     ...source,
     department: source.department ?? source.appointment?.department ?? source.admissionRecord?.department ?? null,
@@ -59239,6 +59410,8 @@ function projectM01Invoice(source, start, end, filters = {}) {
       invoiceDate: inv.createdAt.toISOString(),
       serviceType: inv.encounterType || inv.sourceType,
       doctor: inv.doctor?.fullName || "Unassigned",
+      doctorStaffId: source.doctorStaffId || source.appointment?.doctorStaffId || source.admissionRecord?.doctorStaffId || void 0,
+      shiftId: source.queueShiftId || source.appointment?.queueShiftId || void 0,
       hospitalGrossBilling: hospitalAmount2("lineGross"),
       hospitalDiscounts: hospitalAmount2("discountAmount"),
       cutoff: end.toISOString(),
@@ -59732,13 +59905,20 @@ var managementReportsService = {
       where: {
         createdAt: { lte: end },
         status: query.status === "VOID" ? "VOID" : { not: "VOID" },
-        ...query.departmentId ? { OR: [{ departmentId: query.departmentId }, { lines: { some: { serviceRate: { departmentId: query.departmentId } } } }] } : {},
+        AND: [
+          ...query.departmentId ? [{ OR: [{ departmentId: query.departmentId }, { lines: { some: { serviceRate: { departmentId: query.departmentId } } } }] }] : [],
+          ...query.doctorStaffId ? [{ OR: [{ doctorStaffId: query.doctorStaffId }, { appointment: { doctorStaffId: query.doctorStaffId } }, { admissionRecord: { doctorStaffId: query.doctorStaffId } }] }] : [],
+          ...query.shiftId ? [{ OR: [{ queueShiftId: query.shiftId }, { appointment: { queueShiftId: query.shiftId } }] }] : []
+        ],
         ...query.corporatePanelId ? { corporatePanelId: query.corporatePanelId } : {}
       },
       include: {
         ...patientSelect,
         department: { select: { id: true, name: true } },
         lines: collectionInvoiceSelect.lines,
+        doctor: { select: { id: true, fullName: true } },
+        appointment: { select: { doctorStaffId: true, queueShiftId: true, department: { select: { id: true, name: true } } } },
+        admissionRecord: { select: { doctorStaffId: true, department: { select: { id: true, name: true } } } },
         corporatePanel: { select: { organizationName: true } },
         paymentReceipts: { where: { ...signedReceiptWhere, collectedAt: { lte: end } }, include: { collectedBy: userSelect2 } },
         panelRemittanceAllocations: { where: { panelRemittance: { receivedAt: { lte: end } } }, include: { panelRemittance: { include: { receivedByUser: userSelect2 } } } }
@@ -60232,7 +60412,7 @@ var managementReportsService = {
   },
   /** One source for every dropdown on the 8 management reports. */
   async getFilterOptions() {
-    const [departments, doctors, wards, users, panels, staff, categories] = await Promise.all([
+    const [departments, doctors, shifts, wards, users, panels, staff, categories] = await Promise.all([
       prisma.department.findMany({
         where: { isActive: true },
         select: { id: true, name: true },
@@ -60242,6 +60422,11 @@ var managementReportsService = {
         where: { isActive: true, category: { equals: "Doctor", mode: "insensitive" } },
         select: { id: true, fullName: true },
         orderBy: { fullName: "asc" }
+      }),
+      prisma.shift.findMany({
+        where: { isActive: true },
+        select: { id: true, code: true, name: true },
+        orderBy: { name: "asc" }
       }),
       prisma.ward.findMany({
         where: { isActive: true },
@@ -60273,6 +60458,7 @@ var managementReportsService = {
     return {
       departments: departments.map((d) => ({ value: d.id, label: d.name })),
       doctors: doctors.map((d) => ({ value: d.id, label: d.fullName })),
+      shifts: shifts.map((s) => ({ value: s.id, label: `${s.name} (${s.code})` })),
       wards: wards.map((w) => ({ value: w.id, label: w.name })),
       users: users.map((u) => ({
         value: u.id,
@@ -60632,11 +60818,15 @@ var managementReportsService = {
       prisma.hospitalInvoice.findMany({
         where: {
           createdAt: { lte: end },
-          status: { not: "VOID" }
+          status: { not: "VOID" },
+          AND: [
+            ...query.doctorStaffId ? [{ OR: [{ doctorStaffId: query.doctorStaffId }, { appointment: { doctorStaffId: query.doctorStaffId } }, { admissionRecord: { doctorStaffId: query.doctorStaffId } }] }] : [],
+            ...query.shiftId ? [{ OR: [{ queueShiftId: query.shiftId }, { appointment: { queueShiftId: query.shiftId } }] }] : []
+          ]
         },
         include: {
-          doctor: { select: { fullName: true } },
-          appointment: { select: { department: { select: financialDepartmentSelect } } },
+          doctor: { select: { id: true, fullName: true } },
+          appointment: { select: { doctorStaffId: true, queueShiftId: true, department: { select: financialDepartmentSelect } } },
           paymentReceipts: { where: { ...signedReceiptWhere, collectedAt: { lte: end } }, include: { collectedBy: userSelect2 } },
           panelRemittanceAllocations: { where: { panelRemittance: { receivedAt: { lte: end } } }, include: { panelRemittance: { include: { receivedByUser: userSelect2 } } } },
           department: { select: financialDepartmentSelect },
@@ -60647,6 +60837,7 @@ var managementReportsService = {
             select: {
               id: true,
               admissionNumber: true,
+              doctorStaffId: true,
               selfPayEncounter: { select: { fullName: true } },
               panelPatient: { select: { fullName: true } },
               department: { select: financialDepartmentSelect }
@@ -60664,7 +60855,11 @@ var managementReportsService = {
       prisma.paymentReceipt.findMany({
         where: {
           hospitalInvoiceId: null,
-          AND: [signedReceiptWhere],
+          AND: [
+            signedReceiptWhere,
+            ...query.doctorStaffId ? [{ OR: [{ hospitalInvoice: { doctorStaffId: query.doctorStaffId } }, { appointment: { doctorStaffId: query.doctorStaffId } }, { admissionRecord: { doctorStaffId: query.doctorStaffId } }] }] : [],
+            ...query.shiftId ? [{ OR: [{ hospitalInvoice: { queueShiftId: query.shiftId } }, { appointment: { queueShiftId: query.shiftId } }] }] : []
+          ],
           collectedAt: { gte: start, lte: end },
           ...dept ? {
             OR: [
@@ -60676,18 +60871,21 @@ var managementReportsService = {
           } : {}
         },
         include: {
-          appointment: { select: { department: { select: { id: true, name: true } } } },
+          appointment: { select: { doctorStaffId: true, queueShiftId: true, department: { select: { id: true, name: true } } } },
           collectedBy: { select: { id: true, displayName: true, username: true, role: true } },
           hospitalInvoice: {
             select: {
               id: true,
               invoiceNumber: true,
+              doctorStaffId: true,
+              queueShiftId: true,
               department: { select: { id: true, name: true } },
               selfPayEncounter: { select: { fullName: true } },
               panelPatient: { select: { fullName: true } },
               admissionRecord: {
                 select: {
                   admissionNumber: true,
+                  doctorStaffId: true,
                   selfPayEncounter: { select: { fullName: true } },
                   panelPatient: { select: { fullName: true } }
                 }
@@ -60698,6 +60896,7 @@ var managementReportsService = {
             select: {
               id: true,
               admissionNumber: true,
+              doctorStaffId: true,
               department: { select: { id: true, name: true } },
               selfPayEncounter: { select: { fullName: true } },
               panelPatient: { select: { fullName: true } }
@@ -60850,7 +61049,7 @@ var managementReportsService = {
       })
     ]);
     const allItems = [];
-    const financialInvoices = invoices.map((inv) => projectM01Invoice(inv, start, end, { departmentId: dept }));
+    const financialInvoices = invoices.map((inv) => projectM01Invoice(inv, start, end, query));
     const invoiceProjections = invoices.map((inv) => projectM01Invoice(inv, start, end, query));
     for (const projection of invoiceProjections) {
       if (projection.row && (projection.row.transactionType === "REVENUE" || !projection.collectionRows.length)) allItems.push(projection.row);
@@ -60889,7 +61088,8 @@ var managementReportsService = {
           cashIn: 0,
           cashOut: isCash ? absAmount : 0,
           outstandingPayable: 0,
-          paymentMethod: rec.method
+          paymentMethod: rec.method,
+          details: { doctorStaffId: rec.hospitalInvoice?.doctorStaffId || rec.appointment?.doctorStaffId || rec.admissionRecord?.doctorStaffId || void 0, shiftId: rec.hospitalInvoice?.queueShiftId || rec.appointment?.queueShiftId || void 0 }
         });
       } else {
         allItems.push({
@@ -60917,7 +61117,8 @@ var managementReportsService = {
           cashIn: isCash ? absAmount : 0,
           cashOut: 0,
           outstandingPayable: 0,
-          paymentMethod: rec.method
+          paymentMethod: rec.method,
+          details: { doctorStaffId: rec.hospitalInvoice?.doctorStaffId || rec.appointment?.doctorStaffId || rec.admissionRecord?.doctorStaffId || void 0, shiftId: rec.hospitalInvoice?.queueShiftId || rec.appointment?.queueShiftId || void 0 }
         });
       }
     }
@@ -61197,6 +61398,8 @@ var managementReportsService = {
     }
     allItems.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime() || Number(Boolean(b.details?.isCollectionEvent)) - Number(Boolean(a.details?.isCollectionEvent)) || a.id.localeCompare(b.id));
     const filteredItems = allItems.filter((it) => {
+      if (query.doctorStaffId && it.details?.doctorStaffId !== query.doctorStaffId) return false;
+      if (query.shiftId && it.details?.shiftId !== query.shiftId) return false;
       if (transactionType && transactionType !== "ALL" && it.transactionType !== transactionType && !(transactionType === "COLLECTION" && it.transactionType === "REVENUE" && it.collectionsReceived !== 0)) {
         return false;
       }
@@ -61469,6 +61672,8 @@ var managementSummaryQuerySchema = dateRangeSchema6.extend({
 });
 var billingCollectionQuerySchema = dateRangeSchema6.extend({
   departmentId: uuid,
+  doctorStaffId: uuid,
+  shiftId: uuid,
   collectedById: uuid,
   method: external_exports.enum(["CASH", "CARD", "BANK", "ONLINE"]).optional(),
   status: external_exports.enum(["UNPAID", "PARTIALLY_PAID", "PAID", "VOID"]).optional(),
@@ -61510,6 +61715,8 @@ var incomeExpenseLedgerQuerySchema = external_exports.object({
   fromDate: external_exports.string().optional(),
   toDate: external_exports.string().optional(),
   departmentId: uuid,
+  doctorStaffId: uuid,
+  shiftId: uuid,
   portal: external_exports.string().optional(),
   portalUserId: uuid,
   transactionType: external_exports.string().optional(),
@@ -61525,6 +61732,8 @@ var operatingProfitQuerySchema = external_exports.object({
   fromDate: external_exports.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   toDate: external_exports.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   departmentId: uuid,
+  doctorStaffId: uuid,
+  shiftId: uuid,
   comparison: external_exports.enum(["previous", "none"]).default("previous"),
   view: external_exports.enum(["statement", "ledger"]).default("statement"),
   category: external_exports.string().optional(),

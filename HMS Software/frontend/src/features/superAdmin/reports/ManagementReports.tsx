@@ -118,7 +118,7 @@ export const ManagementSummaryReport: React.FC = () => {
 
 export const BillingCollectionReport: React.FC = () => {
   const options = useOptions();
-  const { filters, bind, reset } = useReportFilters({ departmentId: '', collectedById: '', method: '', status: '', corporatePanelId: '' });
+  const { filters, bind, reset } = useReportFilters({ departmentId: '', doctorStaffId: '', shiftId: '', collectedById: '', method: '', status: '', corporatePanelId: '' });
   const [invoiceId, setInvoiceId] = useState<string | null>(null);
   return (
     <>
@@ -134,6 +134,8 @@ export const BillingCollectionReport: React.FC = () => {
         extraFilters={
           <>
             <FilterSelect label="Department" options={options.departments} {...bind('departmentId')} />
+            <FilterSelect label="Doctor" options={options.doctors} {...bind('doctorStaffId')} />
+            <FilterSelect label="Shift" options={options.shifts} {...bind('shiftId')} />
             <FilterSelect label="User / Cashier" options={options.cashiers} {...bind('collectedById')} />
             <FilterSelect label="Payment Method" options={PAYMENT_METHOD} {...bind('method')} />
             <FilterSelect label="Payment Status" options={PAYMENT_STATUS} {...bind('status')} />

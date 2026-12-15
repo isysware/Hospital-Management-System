@@ -22,6 +22,8 @@ export type ManagementSummaryQuery = z.infer<typeof managementSummaryQuerySchema
 /** #2 Billing & Collection — From/To, Department, User/Cashier, Payment Method, Payment Status, Panel. */
 export const billingCollectionQuerySchema = dateRangeSchema.extend({
   departmentId: uuid,
+  doctorStaffId: uuid,
+  shiftId: uuid,
   collectedById: uuid,
   method: z.enum(['CASH', 'CARD', 'BANK', 'ONLINE']).optional(),
   status: z.enum(['UNPAID', 'PARTIALLY_PAID', 'PAID', 'VOID']).optional(),
@@ -87,6 +89,8 @@ export const incomeExpenseLedgerQuerySchema = z.object({
   fromDate: z.string().optional(),
   toDate: z.string().optional(),
   departmentId: uuid,
+  doctorStaffId: uuid,
+  shiftId: uuid,
   portal: z.string().optional(),
   portalUserId: uuid,
   transactionType: z.string().optional(),
@@ -106,6 +110,8 @@ export const operatingProfitQuerySchema = z.object({
   fromDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   toDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   departmentId: uuid,
+  doctorStaffId: uuid,
+  shiftId: uuid,
   comparison: z.enum(['previous','none']).default('previous'),
   view: z.enum(['statement','ledger']).default('statement'),
   category: z.string().optional(),

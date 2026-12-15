@@ -69,7 +69,7 @@ export const queryKeys = {
   // 3. Role-Based Dashboards
   dashboard: {
     all: () => scopedKey(['dashboard'] as const),
-    superAdmin: (preset: string, fromDate?: string, toDate?: string) => scopedKey(['dashboard', 'super-admin', { preset, fromDate, toDate }] as const),
+    superAdmin: (preset: string, fromDate?: string, toDate?: string, shiftId?: string) => scopedKey(['dashboard', 'super-admin', { preset, fromDate, toDate, shiftId }] as const),
     admin: (preset: string) => scopedKey(['dashboard', 'admin', preset] as const),
     frontDesk: (date: string, userId: string) => scopedKey(['dashboard', 'front-desk', date, userId] as const),
     admission: () => scopedKey(['dashboard', 'admission'] as const),

@@ -13,14 +13,14 @@ type Invoice = Prisma.HospitalInvoiceGetPayload<{ include: {
   panelRemittanceAllocations: { include: { panelRemittance: { include: { receivedByUser: true } } } };
 } }>;
 // Only the selected fields are required; Prisma projections deliberately omit unrelated source fields.
-type Source = Pick<Invoice, 'id' | 'invoiceNumber' | 'createdAt' | 'createdById' | 'total' | 'subtotal' | 'discountTotal' | 'panelReceivable' | 'status' | 'encounterType' | 'sourceType' | 'departmentId'> & {
+type Source = Pick<Invoice, 'id' | 'invoiceNumber' | 'createdAt' | 'createdById' | 'total' | 'subtotal' | 'discountTotal' | 'panelReceivable' | 'status' | 'encounterType' | 'sourceType' | 'departmentId' | 'doctorStaffId' | 'queueShiftId'> & {
   department: { id: string; name: string; fulfillmentOwnership?: string } | null;
-  doctor: { fullName: string } | null;
-  appointment?: { department: { id: string; name: string; fulfillmentOwnership?: string } | null } | null;
+  doctor: { id: string; fullName: string } | null;
+  appointment?: { doctorStaffId: string | null; queueShiftId: string | null; department: { id: string; name: string; fulfillmentOwnership?: string } | null } | null;
   createdByUser: { displayName: string | null; username: string; role?: string } | null;
   selfPayEncounter: { fullName: string; mrNumber: string } | null;
   panelPatient: { fullName: string } | null;
-  admissionRecord: { admissionNumber: string; department: { id: string; name: string; fulfillmentOwnership?: string } | null; selfPayEncounter: { fullName: string } | null; panelPatient: { fullName: string } | null } | null;
+  admissionRecord: { admissionNumber: string; doctorStaffId: string | null; department: { id: string; name: string; fulfillmentOwnership?: string } | null; selfPayEncounter: { fullName: string } | null; panelPatient: { fullName: string } | null } | null;
   lines: Array<Pick<Invoice['lines'][number], 'id' | 'createdAt' | 'billingSource' | 'isCompleted' | 'descriptionSnapshot' | 'quantity' | 'rateSnapshot' | 'lineGross' | 'discountAmount' | 'lineNet' | 'patientShare' | 'panelReceivable'> & { serviceRate: { name: string; providerType?: string; department: { id: string; name: string; fulfillmentOwnership?: string } | null } | null }>;
   paymentReceipts: Array<Pick<Invoice['paymentReceipts'][number], 'id' | 'receiptNumber' | 'amount' | 'collectedAt' | 'method' | 'collectedById' | 'isReversed'> & { collectedBy: { displayName: string | null; username: string; role?: string } }>;
   panelRemittanceAllocations: Array<{ allocatedAmount: Decimal; panelRemittance: { id: string; remittanceNumber: string; receivedAt: Date; method: string; receivedById: string; receivedByUser: { displayName: string | null; username: string; role?: string } } }>;
@@ -30,7 +30,10 @@ const portalFor = (role?: string) => ({ FRONT_DESK_BILLING: 'Billing', ADMIN: 'A
 const normalizeMethod = (method: string) => method.toUpperCase().replace(/BANK[_ ]TRANSFER/, 'BANK');
 
 /** Read-only M01 projection. Patient receipts are invoice-linked; panel payments use allocation amounts. */
-export function projectM01Invoice(source: Source, start: Date, end: Date, filters: { departmentId?: string; method?: string; portalUserId?: string } = {}) {
+export function projectM01Invoice(source: Source, start: Date, end: Date, filters: { departmentId?: string; method?: string; portalUserId?: string; doctorStaffId?: string; shiftId?: string } = {}) {
+  const doctorMatches = !filters.doctorStaffId || source.doctorStaffId === filters.doctorStaffId || source.appointment?.doctorStaffId === filters.doctorStaffId || source.admissionRecord?.doctorStaffId === filters.doctorStaffId;
+  const shiftMatches = !filters.shiftId || source.queueShiftId === filters.shiftId || source.appointment?.queueShiftId === filters.shiftId;
+  if (!doctorMatches || !shiftMatches) return { outstanding: 0, row: null, collectionRows: [] };
   const inv = { ...source, department: source.department ?? source.appointment?.department ?? source.admissionRecord?.department ?? null,
     lines: source.lines.filter(l => l.createdAt <= end),
     paymentReceipts: source.paymentReceipts.filter(r => r.collectedAt <= end && (!r.isReversed || Number(r.amount) < 0)),
@@ -78,7 +81,7 @@ export function projectM01Invoice(source: Source, start: Date, end: Date, filter
     recognizedExpense: 0, expensePaid: 0,
     cashIn: periodPayments.filter(p => p.method === 'CASH').reduce((s, p) => s + p.amount, 0), cashOut: 0,
     outstandingPayable: outstanding, paymentMethod: [...new Set(periodPayments.map(p => p.method))].join(', ') || 'N/A',
-    details: { invoiceId: inv.id, invoiceDate: inv.createdAt.toISOString(), serviceType: inv.encounterType || inv.sourceType, doctor: inv.doctor?.fullName || 'Unassigned',
+    details: { invoiceId: inv.id, invoiceDate: inv.createdAt.toISOString(), serviceType: inv.encounterType || inv.sourceType, doctor: inv.doctor?.fullName || 'Unassigned', doctorStaffId: source.doctorStaffId || source.appointment?.doctorStaffId || source.admissionRecord?.doctorStaffId || undefined, shiftId: source.queueShiftId || source.appointment?.queueShiftId || undefined,
       hospitalGrossBilling: hospitalAmount('lineGross'), hospitalDiscounts: hospitalAmount('discountAmount'),
       cutoff: end.toISOString(), totalAppliedPayments: payments.reduce((s, p) => s + p.amount, 0), netInvoiceAmount: scoped(inv.total, 'lineNet'), payments,
       actorIds: periodPayments.map(p => p.actorId), actorPortals: periodPayments.map(p => p.portal), receiptReferences: payments.map(p => p.reference).join(' '),

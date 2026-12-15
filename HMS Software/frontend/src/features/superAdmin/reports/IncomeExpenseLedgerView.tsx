@@ -105,6 +105,8 @@ export const IncomeExpenseLedgerView: React.FC = () => {
   const [fromDate, setFromDate] = useState<string>(todayISO);
   const [toDate, setToDate] = useState<string>(todayISO);
   const [departmentId, setDepartmentId] = useState<string>('');
+  const [doctorStaffId, setDoctorStaffId] = useState<string>('');
+  const [shiftId, setShiftId] = useState<string>('');
   const [portal, setPortal] = useState<string>('ALL');
   const [portalUserId, setPortalUserId] = useState<string>('');
   const [transactionType, setTransactionType] = useState<string>('ALL');
@@ -118,6 +120,8 @@ export const IncomeExpenseLedgerView: React.FC = () => {
     fromDate: todayISO,
     toDate: todayISO,
     departmentId: '',
+    doctorStaffId: '',
+    shiftId: '',
     portal: 'ALL',
     portalUserId: '',
     transactionType: 'ALL',
@@ -152,6 +156,8 @@ export const IncomeExpenseLedgerView: React.FC = () => {
           range as any,
           {
             departmentId: appliedFilters.departmentId || undefined,
+            doctorStaffId: appliedFilters.doctorStaffId || undefined,
+            shiftId: appliedFilters.shiftId || undefined,
             portal: appliedFilters.portal !== 'ALL' ? appliedFilters.portal : undefined,
             portalUserId: appliedFilters.portalUserId || undefined,
             transactionType: appliedFilters.transactionType !== 'ALL' ? appliedFilters.transactionType : undefined,
@@ -183,6 +189,8 @@ export const IncomeExpenseLedgerView: React.FC = () => {
       fromDate,
       toDate,
       departmentId,
+      doctorStaffId,
+      shiftId,
       portal,
       portalUserId,
       transactionType,
@@ -197,6 +205,8 @@ export const IncomeExpenseLedgerView: React.FC = () => {
     setFromDate(todayISO);
     setToDate(todayISO);
     setDepartmentId('');
+    setDoctorStaffId('');
+    setShiftId('');
     setPortal('ALL');
     setPortalUserId('');
     setTransactionType('ALL');
@@ -209,6 +219,8 @@ export const IncomeExpenseLedgerView: React.FC = () => {
       fromDate: todayISO,
       toDate: todayISO,
       departmentId: '',
+      doctorStaffId: '',
+      shiftId: '',
       portal: 'ALL',
       portalUserId: '',
       transactionType: 'ALL',
@@ -279,6 +291,8 @@ export const IncomeExpenseLedgerView: React.FC = () => {
       filters: [
         `Period: ${appliedFilters.preset}`,
         appliedFilters.departmentId ? `Department: ${options.departments.find((d) => d.value === appliedFilters.departmentId)?.label || 'Selected'}` : 'Department: All',
+        appliedFilters.doctorStaffId ? `Doctor: ${options.doctors.find((d) => d.value === appliedFilters.doctorStaffId)?.label || 'Selected'}` : 'Doctor: All',
+        appliedFilters.shiftId ? `Shift: ${options.shifts.find((s) => s.value === appliedFilters.shiftId)?.label || 'Selected'}` : 'Shift: All',
         appliedFilters.transactionType !== 'ALL' ? `Type: ${appliedFilters.transactionType}` : 'Type: All',
         appliedFilters.method !== 'ALL' ? `Method: ${appliedFilters.method}` : 'Method: All',
       ],
@@ -478,6 +492,22 @@ export const IncomeExpenseLedgerView: React.FC = () => {
                     {d.label}
                   </option>
                 ))}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Doctor</label>
+              <select value={doctorStaffId} onChange={(e) => setDoctorStaffId(e.target.value)} className="w-full h-8.5 px-2.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#08775A]">
+                <option value="">All Doctors</option>
+                {options.doctors.map((d) => <option key={d.value} value={d.value}>{d.label}</option>)}
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">Shift</label>
+              <select value={shiftId} onChange={(e) => setShiftId(e.target.value)} className="w-full h-8.5 px-2.5 rounded-lg border border-slate-200 text-xs font-semibold text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-1 focus:ring-[#08775A]">
+                <option value="">All Shifts</option>
+                {options.shifts.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
               </select>
             </div>
 

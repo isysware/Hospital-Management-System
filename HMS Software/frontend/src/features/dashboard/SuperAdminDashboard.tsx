@@ -40,6 +40,7 @@ import {
 } from 'recharts';
 import { DateFilterPreset } from './superAdminDashboardData';
 import { dashboardService, ResolvedDashboardState } from '../../services/dashboardService';
+import { fetchShiftsOptions } from '../../services/shiftService';
 import { formatPKR, formatNumber } from '../../utils/formatters';
 import {
   formatDateISO,
@@ -151,9 +152,11 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
   const [toDate, setToDate] = useState<string>(() => formatDateISO(getHospitalCurrentDate()));
   const [isApplying, setIsApplying] = useState<boolean>(false);
   const [dateValidationError, setDateValidationError] = useState<string | null>(null);
+  const [shiftId, setShiftId] = useState<string>('');
 
   const [appliedRange, setAppliedRange] = useState({ from: fromDate, to: toDate });
-  const dashboardQuery = useQuery(dashboardOptions(selectedPreset, appliedRange.from, appliedRange.to));
+  const shiftsQuery = useQuery(fetchShiftsOptions());
+  const dashboardQuery = useQuery(dashboardOptions(selectedPreset, appliedRange.from, appliedRange.to, shiftId || undefined));
   const dashboardData = dashboardQuery.data;
   const isLoading = dashboardQuery.isPending;
   const loadError = dashboardQuery.error?.message || null;
@@ -218,6 +221,7 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
     const curD = formatDateISO(getHospitalCurrentDate());
     setFromDate(startM);
     setToDate(curD);
+    setShiftId('');
     setDateValidationError(null);
     loadDashboardData('today', startM, curD);
   };
@@ -394,19 +398,10 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
         fullDate: `${p.label} Interval`,
         billed: p.billing,
         collections: p.collections,
-        cash: Math.round(p.collections * 0.7),
-        encounters: Math.max(1, Math.round(p.billing / 2500)),
       }));
     }
-    const billing = billingSummary.netBilling;
-    const collections = billingSummary.paidAmount;
-    return [
-      { label: 'Morning (08-12)', fullDate: 'Morning Shift', billed: Math.round(billing * 0.45), collections: Math.round(collections * 0.48), cash: Math.round(collections * 0.35), encounters: 18 },
-      { label: 'Afternoon (12-16)', fullDate: 'Afternoon Shift', billed: Math.round(billing * 0.32), collections: Math.round(collections * 0.30), cash: Math.round(collections * 0.22), encounters: 14 },
-      { label: 'Evening (16-20)', fullDate: 'Evening Shift', billed: Math.round(billing * 0.16), collections: Math.round(collections * 0.16), cash: Math.round(collections * 0.12), encounters: 8 },
-      { label: 'Night (20-00)', fullDate: 'Night / ER Shift', billed: Math.round(billing * 0.07), collections: Math.round(collections * 0.06), cash: Math.round(collections * 0.04), encounters: 4 },
-    ];
-  }, [currentDataset.revenueChart, billingSummary]);
+    return [];
+  }, [currentDataset.revenueChart]);
 
   // Dynamic Patient Traffic Flow Points matching FrontDesk Area Chart
   const patientTrafficData = useMemo(() => {
@@ -610,6 +605,21 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
               </span>
             </div>
           )}
+
+          <div className="flex items-center gap-1.5 text-xs text-[#52665e] shrink-0">
+            <span className="font-semibold">Shift:</span>
+            <select
+              value={shiftId}
+              onChange={(e) => setShiftId(e.target.value)}
+              className="h-8 rounded-md border border-[#c2e7db] bg-white px-2 text-xs font-semibold text-slate-800 focus:outline-hidden focus:ring-1 focus:ring-[#08775A]"
+              aria-label="Filter dashboard by shift"
+            >
+              <option value="">All Shifts</option>
+              {(shiftsQuery.data || []).filter((shift) => shift.status === 'ACTIVE').map((shift) => (
+                <option key={shift.id} value={shift.id}>{shift.name} ({shift.code})</option>
+              ))}
+            </select>
+          </div>
         </div>
 
         {dateValidationError && (
@@ -714,9 +724,11 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
                                 <Calendar className="h-3.5 w-3.5 text-[#08775A]" />
                                 <span>{item.fullDate || item.label}</span>
                               </div>
-                              <span className="text-[10px] font-semibold py-0.5 px-2 rounded-full bg-[#effaf5] text-[#08775A] border border-[#c2e7db]">
-                                {item.encounters ?? 0} invoices
-                              </span>
+                              {item.encounters !== undefined && (
+                                <span className="text-[10px] font-semibold py-0.5 px-2 rounded-full bg-[#effaf5] text-[#08775A] border border-[#c2e7db]">
+                                  {item.encounters} invoices
+                                </span>
+                              )}
                             </div>
                             <div className="space-y-1.5 text-[11px]">
                               <div className="flex items-center justify-between">
@@ -731,12 +743,6 @@ export const SuperAdminDashboard: React.FC<SuperAdminDashboardProps> = ({
                                 </span>
                                 <span className="font-bold text-[#08775A] font-mono text-xs">{formatPKR(item.collections)}</span>
                               </div>
-                              {item.cash !== undefined && (
-                                <div className="flex items-center justify-between pt-1 border-t border-slate-100 text-[10px] text-slate-500">
-                                  <span>Cash Settlements:</span>
-                                  <span className="font-medium text-slate-700 font-mono">{formatPKR(item.cash)}</span>
-                                </div>
-                              )}
                             </div>
                           </div>
                         );

@@ -605,17 +605,17 @@ export const HospitalInvoicesView: React.FC<HospitalInvoicesViewProps> = ({
       />
 
       {/* Filter Toolbar: Direct Custom Date, Search, Status & Payer */}
-      <div className="bg-white rounded-xl border border-[#e2eae5] p-3 shadow-2xs">
-        <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-2.5">
+      <div className="bg-white rounded-xl border border-[#e2eae5] p-2.5 shadow-2xs">
+        <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-1.5">
           {/* Search Box */}
-          <div className="relative flex-1 min-w-[220px]">
+          <div className="relative flex-1 min-w-[130px]">
             <Search className="absolute left-3 top-2.5 h-4 w-4 text-[#8b9e95]" />
             <input
               type="text"
               placeholder="Search by Patient Name, MR#, Phone, CNIC, or Invoice #…"
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full text-xs pl-9 pr-7 py-2 border border-[#c2e7db] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#08775A] focus:border-[#08775A] bg-white placeholder:text-[#8b9e95]"
+              className="w-full text-xs pl-8 pr-6 py-1.5 border border-[#c2e7db] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#08775A] focus:border-[#08775A] bg-white placeholder:text-[#8b9e95]"
             />
             {searchTerm && (
               <button
@@ -634,7 +634,7 @@ export const HospitalInvoicesView: React.FC<HospitalInvoicesViewProps> = ({
               <select
                 value={doctorFilter}
                 onChange={(e) => setDoctorFilter(e.target.value)}
-                className="text-xs px-2.5 py-2 border border-[#c2e7db] rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#08775A] text-[#111827] font-medium cursor-pointer max-w-[190px]"
+                className="text-xs px-2 py-1.5 border border-[#c2e7db] rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#08775A] text-[#111827] font-medium cursor-pointer max-w-[130px]"
                 aria-label="Filter billing records by doctor"
               >
                 <option value="ALL">All Doctors</option>
@@ -646,7 +646,7 @@ export const HospitalInvoicesView: React.FC<HospitalInvoicesViewProps> = ({
               <select
                 value={shiftFilter}
                 onChange={(e) => setShiftFilter(e.target.value)}
-                className="text-xs px-2.5 py-2 border border-[#c2e7db] rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#08775A] text-[#111827] font-medium cursor-pointer max-w-[190px]"
+                className="text-xs px-2 py-1.5 border border-[#c2e7db] rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#08775A] text-[#111827] font-medium cursor-pointer max-w-[130px]"
                 aria-label="Filter billing records by shift"
               >
                 <option value="ALL">All Shifts</option>
@@ -655,22 +655,23 @@ export const HospitalInvoicesView: React.FC<HospitalInvoicesViewProps> = ({
             </div>
           </>
 
+
           {/* Custom Date Range Picker (Direct, No Presets Dropdown) */}
-          <div className="flex items-center gap-1.5 bg-[#f8faf9] px-2.5 py-1.5 rounded-lg border border-[#c2e7db] shrink-0">
+          <div className="flex items-center gap-1 bg-[#f8faf9] px-2 py-1 rounded-lg border border-[#c2e7db] shrink-0">
             <Calendar className="h-3.5 w-3.5 text-[#08775A] shrink-0" />
             <span className="text-[11px] font-semibold text-[#52665e]">From:</span>
             <input
               lang="en-GB" type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="text-xs px-1.5 py-1 bg-white border border-[#c2e7db] rounded-md text-[#111827] focus:outline-none focus:ring-1 focus:ring-[#08775A]"
+              className="text-xs px-1 py-0.5 bg-white border border-[#c2e7db] rounded-md text-[#111827] focus:outline-none focus:ring-1 focus:ring-[#08775A] w-[110px]"
             />
             <span className="text-[11px] font-semibold text-[#52665e]">To:</span>
             <input
               lang="en-GB" type="date"
               value={endDate}
               onChange={(e) => setEndDate(e.target.value)}
-              className="text-xs px-1.5 py-1 bg-white border border-[#c2e7db] rounded-md text-[#111827] focus:outline-none focus:ring-1 focus:ring-[#08775A]"
+              className="text-xs px-1 py-0.5 bg-white border border-[#c2e7db] rounded-md text-[#111827] focus:outline-none focus:ring-1 focus:ring-[#08775A] w-[110px]"
             />
             <button
               type="button"
@@ -701,7 +702,7 @@ export const HospitalInvoicesView: React.FC<HospitalInvoicesViewProps> = ({
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as any)}
-              className="text-xs px-2.5 py-2 border border-[#c2e7db] rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#08775A] text-[#111827] font-medium cursor-pointer"
+              className="text-xs px-2 py-1.5 border border-[#c2e7db] rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#08775A] text-[#111827] font-medium cursor-pointer"
             >
               <option value="ALL">All Statuses</option>
               <option value="UNPAID">Unpaid</option>
@@ -718,7 +719,7 @@ export const HospitalInvoicesView: React.FC<HospitalInvoicesViewProps> = ({
             <select
               value={payerFilter}
               onChange={(e) => setPayerFilter(e.target.value as any)}
-              className="text-xs px-2.5 py-2 border border-[#c2e7db] rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#08775A] text-[#111827] font-medium cursor-pointer"
+              className="text-xs px-2 py-1.5 border border-[#c2e7db] rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-[#08775A] text-[#111827] font-medium cursor-pointer"
             >
               <option value="ALL">All Payers</option>
               <option value="SELF_PAY">Self Pay</option>
@@ -755,7 +756,7 @@ export const HospitalInvoicesView: React.FC<HospitalInvoicesViewProps> = ({
             <button
               type="button"
               onClick={resetAllFilters}
-              className="inline-flex items-center gap-1 px-2.5 py-2 text-xs font-semibold text-rose-600 hover:text-rose-800 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer shrink-0"
+              className="inline-flex items-center gap-1 px-2 py-1.5 text-xs font-semibold text-rose-600 hover:text-rose-800 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer shrink-0"
               title="Reset all filters"
             >
               <X className="h-3.5 w-3.5" />

@@ -54,6 +54,7 @@ function toNumbers<T>(row: any, keys: string[]): T {
 export interface ManagementFilterOptions {
   departments: FilterOption[];
   doctors: FilterOption[];
+  shifts: FilterOption[];
   wards: FilterOption[];
   users: FilterOption[];
   cashiers: FilterOption[];
@@ -64,7 +65,7 @@ export interface ManagementFilterOptions {
 }
 
 export const EMPTY_MANAGEMENT_OPTIONS: ManagementFilterOptions = {
-  departments: [], doctors: [], wards: [], users: [], cashiers: [], cashUsers: [], panels: [], staff: [], stockCategories: [],
+  departments: [], doctors: [], shifts: [], wards: [], users: [], cashiers: [], cashUsers: [], panels: [], staff: [], stockCategories: [],
 };
 
 export const fetchManagementFilterOptions = () => get<ManagementFilterOptions>('filter-options', {});
@@ -198,6 +199,8 @@ export interface IncomeExpenseLedgerResponse {
 
 export interface IncomeExpenseLedgerFilters {
   departmentId?: string;
+  doctorStaffId?: string;
+  shiftId?: string;
   portal?: string;
   portalUserId?: string;
   transactionType?: string;
@@ -282,6 +285,8 @@ export interface BillingCollectionRow {
   methods: string;
   collectedBy: string;
   status: string;
+  doctorStaffId?: string | null;
+  shiftId?: string | null;
 }
 
 export async function fetchBillingCollection(range: RangeParams, filters?: ReportFilters): Promise<ReportResult<BillingCollectionRow>> {
@@ -289,7 +294,7 @@ export async function fetchBillingCollection(range: RangeParams, filters?: Repor
   return {
     periodLabel: d.period.label,
     rows: d.rows.map((r: any) => ({
-      ...toNumbers<BillingCollectionRow>(r, ['gross', 'discount', 'net', 'periodBilled', 'collected', 'outstanding']),
+       ...toNumbers<BillingCollectionRow>(r, ['gross', 'discount', 'net', 'periodBilled', 'collected', 'outstanding']),
       createdAt: formatDateTimeDDMMYYYY(r.createdAt),
     })),
   };
@@ -512,6 +517,8 @@ export interface OperatingProfitFilters {
   fromDate?: string;
   toDate?: string;
   departmentId?: string;
+  doctorStaffId?: string;
+  shiftId?: string;
   comparison?: 'previous' | 'none';
   view?: 'statement' | 'ledger';
   category?: string;
@@ -533,6 +540,8 @@ export async function fetchOperatingProfitStatement(
   if (filters.fromDate) q.fromDate = filters.fromDate;
   if (filters.toDate) q.toDate = filters.toDate;
   if (filters.departmentId) q.departmentId = filters.departmentId;
+  if (filters.doctorStaffId) q.doctorStaffId = filters.doctorStaffId;
+  if (filters.shiftId) q.shiftId = filters.shiftId;
   if (filters.category) q.category = filters.category;
   if (filters.exportAll) q.exportAll = 'true';
 

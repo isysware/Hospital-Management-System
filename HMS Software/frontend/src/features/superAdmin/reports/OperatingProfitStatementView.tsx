@@ -55,6 +55,8 @@ export const OperatingProfitStatementView: React.FC = () => {
   const [fromDate, setFromDate] = useState<string>(todayISO);
   const [toDate, setToDate] = useState<string>(todayISO);
   const [departmentId, setDepartmentId] = useState<string>('');
+  const [doctorStaffId, setDoctorStaffId] = useState<string>('');
+  const [shiftId, setShiftId] = useState<string>('');
   const [comparison, setComparison] = useState<'previous' | 'none'>('previous');
 
   // Applied Filters State (used for backend queries)
@@ -63,6 +65,8 @@ export const OperatingProfitStatementView: React.FC = () => {
     fromDate: todayISO,
     toDate: todayISO,
     departmentId: '',
+    doctorStaffId: '',
+    shiftId: '',
     comparison: 'previous' as 'previous' | 'none',
   });
 
@@ -134,6 +138,8 @@ export const OperatingProfitStatementView: React.FC = () => {
           fromDate: appliedFilters.preset === 'custom' ? appliedFilters.fromDate : undefined,
           toDate: appliedFilters.preset === 'custom' ? appliedFilters.toDate : undefined,
           departmentId: appliedFilters.departmentId || undefined,
+          doctorStaffId: appliedFilters.doctorStaffId || undefined,
+          shiftId: appliedFilters.shiftId || undefined,
           comparison: appliedFilters.comparison,
           view: activeView,
           category: ledgerCategory || undefined,
@@ -161,6 +167,8 @@ export const OperatingProfitStatementView: React.FC = () => {
       fromDate,
       toDate,
       departmentId,
+      doctorStaffId,
+      shiftId,
       comparison,
     });
   };
@@ -171,6 +179,8 @@ export const OperatingProfitStatementView: React.FC = () => {
     setFromDate(todayStr);
     setToDate(todayStr);
     setDepartmentId('');
+    setDoctorStaffId('');
+    setShiftId('');
     setComparison('previous');
     setLedgerCategory('');
     setLedgerSearch('');
@@ -180,6 +190,8 @@ export const OperatingProfitStatementView: React.FC = () => {
       fromDate: todayStr,
       toDate: todayStr,
       departmentId: '',
+      doctorStaffId: '',
+      shiftId: '',
       comparison: 'previous',
     });
   };
@@ -251,7 +263,7 @@ export const OperatingProfitStatementView: React.FC = () => {
     const documentTitle = 'Operating Profit & P&L Statement (Accrual)';
     const documentSubtitle = `Period: ${data?.period?.label || 'Today'} | Comparison: ${
       comparison === 'previous' ? 'Previous Equivalent Period' : 'None'
-    }`;
+    } | Department: ${options.departments.find((d) => d.value === departmentId)?.label || 'All'} | Doctor: ${options.doctors.find((d) => d.value === doctorStaffId)?.label || 'All'} | Shift: ${options.shifts.find((s) => s.value === shiftId)?.label || 'All'}`;
 
     if (activeView === 'statement') {
       const columns: ExportColumn<OperatingProfitStatementRow>[] = [
@@ -501,6 +513,14 @@ export const OperatingProfitStatementView: React.FC = () => {
             value={departmentId}
             onChange={(e) => setDepartmentId(e.target.value)}
           />
+        </div>
+
+        <div className="w-52">
+          <Select label="Doctor" placeholder="All Doctors" options={options.doctors || []} value={doctorStaffId} onChange={(e) => setDoctorStaffId(e.target.value)} />
+        </div>
+
+        <div className="w-52">
+          <Select label="Shift" placeholder="All Shifts" options={options.shifts || []} value={shiftId} onChange={(e) => setShiftId(e.target.value)} />
         </div>
 
         {/* 4. Comparison */}

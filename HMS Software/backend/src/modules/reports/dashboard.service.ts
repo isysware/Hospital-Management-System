@@ -46,6 +46,7 @@ export interface SuperAdminDashboardData {
     outstandingAmount: number;
     refundsAmount: number;
   };
+  revenueChart: Array<{ label: string; billing: number; collections: number }>;
   revenueChannels: {
     cash: number;
     onlineBank: number;
@@ -334,6 +335,7 @@ export const dashboardService = {
         where: {
           createdAt: { lte: periodEnd },
           status: { not: 'VOID' },
+          ...(query.shiftId ? { OR: [{ queueShiftId: query.shiftId }, { appointment: { queueShiftId: query.shiftId } }] } : {}),
         },
         select: {
           id: true,
@@ -348,11 +350,15 @@ export const dashboardService = {
           panelPatientId: true,
           encounterType: true,
           createdAt: true,
+          queueShiftId: true,
+          queueShiftName: true,
+          appointment: { select: { queueShiftId: true, queueShiftName: true } },
         },
       }),
       prisma.paymentReceipt.findMany({
         where: {
           collectedAt: { gte: periodStart, lte: periodEnd },
+          ...(query.shiftId ? { OR: [{ hospitalInvoice: { queueShiftId: query.shiftId } }, { appointment: { queueShiftId: query.shiftId } }] } : {}),
         },
         select: {
           method: true,
@@ -370,6 +376,7 @@ export const dashboardService = {
     let partiallyPaidAmount = 0;
     let partiallyPaidInvoicesCount = 0;
     let panelBillingAmount = 0;
+    const shiftRevenueMap = new Map<string, { label: string; billing: number; collections: number }>();
 
     let emergencyInvoicesCount = 0;
     let observationInvoicesCount = 0;
@@ -383,6 +390,14 @@ export const dashboardService = {
       const bal = inv.balance.due.toNumber();
       outstandingAmount += bal;
       if (inv.createdAt < periodStart) continue;
+
+      const shiftLabel = inv.queueShiftName || inv.appointment?.queueShiftName || 'Unassigned Shift';
+      const shiftRow = shiftRevenueMap.get(shiftLabel) || { label: shiftLabel, billing: 0, collections: 0 };
+      shiftRow.billing += tot;
+      shiftRow.collections += inv.paymentReceipts
+        .filter((receipt) => receipt.collectedAt >= periodStart)
+        .reduce((sum, receipt) => sum + Number(receipt.amount), 0);
+      shiftRevenueMap.set(shiftLabel, shiftRow);
 
       grossBilling += sub;
       discounts += disc;
@@ -464,7 +479,7 @@ export const dashboardService = {
     // 4. Patient Flow
     const [appointments, admissionsInPeriod] = await Promise.all([
       prisma.appointment.findMany({
-        where: { slotAt: { gte: periodStart, lte: periodEnd } },
+        where: { slotAt: { gte: periodStart, lte: periodEnd }, ...(query.shiftId ? { queueShiftId: query.shiftId } : {}) },
         select: { status: true },
       }),
       prisma.admissionRecord.findMany({
@@ -1006,6 +1021,7 @@ export const dashboardService = {
         outstandingAmount,
         refundsAmount,
       },
+      revenueChart: Array.from(shiftRevenueMap.values()).sort((a, b) => b.billing - a.billing),
       revenueChannels,
       paymentMethods,
       patientFlow,

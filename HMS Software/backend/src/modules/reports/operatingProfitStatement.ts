@@ -97,16 +97,20 @@ export function summarizeStatement(entries: StatementEntry[], incomplete: boolea
   return amounts;
 }
 
-async function readPeriod(range: Range, departmentId: string | undefined, readLedger: (q: IncomeExpenseLedgerQuery) => Promise<Ledger>) {
+async function readPeriod(range: Range, departmentId: string | undefined, doctorStaffId: string | undefined, shiftId: string | undefined, readLedger: (q: IncomeExpenseLedgerQuery) => Promise<Ledger>) {
   const [ledger, staff, lines, payables, pharmacyCharges] = await Promise.all([
-    readLedger({ preset: 'custom', fromDate: hospitalClock(range.start).date, toDate: hospitalClock(range.end).date, departmentId, page: 1, limit: 500, exportAll: true }),
+    readLedger({ preset: 'custom', fromDate: hospitalClock(range.start).date, toDate: hospitalClock(range.end).date, departmentId, doctorStaffId, shiftId, page: 1, limit: 500, exportAll: true }),
     staffFinanceSummary(range.start, range.end, departmentId),
     prisma.invoiceLineItem.findMany({
       where: {
         createdAt: { gte: range.start, lte: range.end },
         isCompleted: true,
         billingSource: { not: 'PHARMACY' },
-        hospitalInvoice: { status: { not: 'VOID' } },
+          hospitalInvoice: {
+            status: { not: 'VOID' },
+            ...(doctorStaffId ? { OR: [{ doctorStaffId }, { appointment: { doctorStaffId } }, { admissionRecord: { doctorStaffId } }] } : {}),
+            ...(shiftId ? { OR: [{ queueShiftId: shiftId }, { appointment: { queueShiftId: shiftId } }] } : {}),
+          },
       },
       include: {
         serviceRate: { include: { department: { include: { outsourcedProvider: true } } } },
@@ -314,8 +318,8 @@ async function readPeriod(range: Range, departmentId: string | undefined, readLe
 export async function buildOperatingStatement(query: OperatingProfitQuery, range: Range, readLedger: (q: IncomeExpenseLedgerQuery) => Promise<Ledger>) {
   const priorRange = query.comparison === 'previous' && query.preset !== 'all_time' ? previousEquivalent(range) : null;
   const [current, prior] = await Promise.all([
-    readPeriod(range, query.departmentId, readLedger),
-    priorRange ? readPeriod(priorRange, query.departmentId, readLedger) : Promise.resolve(null),
+    readPeriod(range, query.departmentId, query.doctorStaffId, query.shiftId, readLedger),
+    priorRange ? readPeriod(priorRange, query.departmentId, query.doctorStaffId, query.shiftId, readLedger) : Promise.resolve(null),
   ]);
 
   // 1. Core 5-Section Hospital Statement Rows (Preserved strictly as 5 approved sections)

@@ -405,11 +405,18 @@ export const managementReportsService = {
     const invoices = await prisma.hospitalInvoice.findMany({
       where: {
         createdAt: { lte: end }, status: query.status === 'VOID' ? 'VOID' : { not: 'VOID' },
-        ...(query.departmentId ? { OR: [{ departmentId: query.departmentId }, { lines: { some: { serviceRate: { departmentId: query.departmentId } } } }] } : {}),
-        ...(query.corporatePanelId ? { corporatePanelId: query.corporatePanelId } : {})
+        AND: [
+          ...(query.departmentId ? [{ OR: [{ departmentId: query.departmentId }, { lines: { some: { serviceRate: { departmentId: query.departmentId } } } }] }] : []),
+          ...(query.doctorStaffId ? [{ OR: [{ doctorStaffId: query.doctorStaffId }, { appointment: { doctorStaffId: query.doctorStaffId } }, { admissionRecord: { doctorStaffId: query.doctorStaffId } }] }] : []),
+          ...(query.shiftId ? [{ OR: [{ queueShiftId: query.shiftId }, { appointment: { queueShiftId: query.shiftId } }] }] : []),
+        ],
+        ...(query.corporatePanelId ? { corporatePanelId: query.corporatePanelId } : {}),
       },
       include: {
         ...patientSelect, department: { select: { id: true, name: true } }, lines: collectionInvoiceSelect.lines,
+        doctor: { select: { id: true, fullName: true } },
+        appointment: { select: { doctorStaffId: true, queueShiftId: true, department: { select: { id: true, name: true } } } },
+        admissionRecord: { select: { doctorStaffId: true, department: { select: { id: true, name: true } } } },
         corporatePanel: { select: { organizationName: true } },
         paymentReceipts: { where: { ...signedReceiptWhere, collectedAt: { lte: end } }, include: { collectedBy: userSelect } },
         panelRemittanceAllocations: { where: { panelRemittance: { receivedAt: { lte: end } } }, include: { panelRemittance: { include: { receivedByUser: userSelect } } } }
@@ -430,7 +437,7 @@ export const managementReportsService = {
         collected: scoped(sumOf(receipts, p => p.amount), 'patientShare').plus(scoped(sumOf(panels, a => a.allocatedAmount), 'panelReceivable')),
         outstanding: scoped(i.balance.patientDue, 'patientShare').plus(scoped(i.balance.panelDue, 'panelReceivable')),
         methods: unique([...receipts.map(p => p.method), ...panels.map(a => a.panelRemittance.method)]).join(', '),
-        collectedBy: unique([...receipts.map(p => userName(p.collectedBy)), ...panels.map(a => userName(a.panelRemittance.receivedByUser))]).join(', '), status: i.status
+         collectedBy: unique([...receipts.map(p => userName(p.collectedBy)), ...panels.map(a => userName(a.panelRemittance.receivedByUser))]).join(', '), status: i.status
       }];
     });
     return { period: periodOf(start, end, label), rows };
@@ -962,7 +969,7 @@ export const managementReportsService = {
 
   /** One source for every dropdown on the 8 management reports. */
   async getFilterOptions() {
-    const [departments, doctors, wards, users, panels, staff, categories] = await Promise.all([
+    const [departments, doctors, shifts, wards, users, panels, staff, categories] = await Promise.all([
       prisma.department.findMany({
         where: { isActive: true },
         select: { id: true, name: true },
@@ -972,6 +979,11 @@ export const managementReportsService = {
         where: { isActive: true, category: { equals: 'Doctor', mode: 'insensitive' } },
         select: { id: true, fullName: true },
         orderBy: { fullName: 'asc' },
+      }),
+      prisma.shift.findMany({
+        where: { isActive: true },
+        select: { id: true, code: true, name: true },
+        orderBy: { name: 'asc' },
       }),
       prisma.ward.findMany({
         where: { isActive: true },
@@ -1007,6 +1019,7 @@ export const managementReportsService = {
     return {
       departments: departments.map((d) => ({ value: d.id, label: d.name })),
       doctors: doctors.map((d) => ({ value: d.id, label: d.fullName })),
+      shifts: shifts.map((s) => ({ value: s.id, label: `${s.name} (${s.code})` })),
       wards: wards.map((w) => ({ value: w.id, label: w.name })),
       users: users.map((u) => ({
         value: u.id,
@@ -1420,10 +1433,14 @@ export const managementReportsService = {
         where: {
           createdAt: { lte: end },
           status: { not: 'VOID' },
+          AND: [
+            ...(query.doctorStaffId ? [{ OR: [{ doctorStaffId: query.doctorStaffId }, { appointment: { doctorStaffId: query.doctorStaffId } }, { admissionRecord: { doctorStaffId: query.doctorStaffId } }] }] : []),
+            ...(query.shiftId ? [{ OR: [{ queueShiftId: query.shiftId }, { appointment: { queueShiftId: query.shiftId } }] }] : []),
+          ],
         },
         include: {
-          doctor: { select: { fullName: true } },
-          appointment: { select: { department: { select: financialDepartmentSelect } } },
+          doctor: { select: { id: true, fullName: true } },
+          appointment: { select: { doctorStaffId: true, queueShiftId: true, department: { select: financialDepartmentSelect } } },
           paymentReceipts: { where: { ...signedReceiptWhere, collectedAt: { lte: end } }, include: { collectedBy: userSelect } },
           panelRemittanceAllocations: { where: { panelRemittance: { receivedAt: { lte: end } } }, include: { panelRemittance: { include: { receivedByUser: userSelect } } } },
           department: { select: financialDepartmentSelect },
@@ -1431,10 +1448,11 @@ export const managementReportsService = {
           selfPayEncounter: { select: { id: true, mrNumber: true, fullName: true } },
           panelPatient: { select: { id: true, fullName: true, corporatePanel: { select: { organizationName: true } } } },
           admissionRecord: {
-            select: {
-              id: true,
-              admissionNumber: true,
-              selfPayEncounter: { select: { fullName: true } },
+             select: {
+               id: true,
+               admissionNumber: true,
+               doctorStaffId: true,
+               selfPayEncounter: { select: { fullName: true } },
               panelPatient: { select: { fullName: true } },
               department: { select: financialDepartmentSelect },
             },
@@ -1452,7 +1470,11 @@ export const managementReportsService = {
       prisma.paymentReceipt.findMany({
         where: {
           hospitalInvoiceId: null,
-          AND: [signedReceiptWhere],
+           AND: [
+             signedReceiptWhere,
+             ...(query.doctorStaffId ? [{ OR: [{ hospitalInvoice: { doctorStaffId: query.doctorStaffId } }, { appointment: { doctorStaffId: query.doctorStaffId } }, { admissionRecord: { doctorStaffId: query.doctorStaffId } }] }] : []),
+             ...(query.shiftId ? [{ OR: [{ hospitalInvoice: { queueShiftId: query.shiftId } }, { appointment: { queueShiftId: query.shiftId } }] }] : []),
+           ],
           collectedAt: { gte: start, lte: end },
           ...(dept
             ? {
@@ -1466,18 +1488,21 @@ export const managementReportsService = {
             : {}),
         },
         include: {
-          appointment: { select: { department: { select: { id: true, name: true } } } },
+          appointment: { select: { doctorStaffId: true, queueShiftId: true, department: { select: { id: true, name: true } } } },
           collectedBy: { select: { id: true, displayName: true, username: true, role: true } },
           hospitalInvoice: {
             select: {
               id: true,
               invoiceNumber: true,
+              doctorStaffId: true,
+              queueShiftId: true,
               department: { select: { id: true, name: true } },
               selfPayEncounter: { select: { fullName: true } },
               panelPatient: { select: { fullName: true } },
               admissionRecord: {
                 select: {
-                  admissionNumber: true,
+               admissionNumber: true,
+               doctorStaffId: true,
                   selfPayEncounter: { select: { fullName: true } },
                   panelPatient: { select: { fullName: true } },
                 },
@@ -1488,6 +1513,7 @@ export const managementReportsService = {
             select: {
               id: true,
               admissionNumber: true,
+              doctorStaffId: true,
               department: { select: { id: true, name: true } },
               selfPayEncounter: { select: { fullName: true } },
               panelPatient: { select: { fullName: true } },
@@ -1672,7 +1698,7 @@ export const managementReportsService = {
     }> = [];
 
     // Stable invoice projection before filtering, counting and pagination.
-    const financialInvoices = invoices.map(inv => projectM01Invoice(inv, start, end, { departmentId: dept }));
+    const financialInvoices = invoices.map(inv => projectM01Invoice(inv, start, end, query));
     const invoiceProjections = invoices.map(inv => projectM01Invoice(inv, start, end, query));
     for (const projection of invoiceProjections) {
       if (projection.row && (projection.row.transactionType === 'REVENUE' || !projection.collectionRows.length)) allItems.push(projection.row);
@@ -1722,6 +1748,7 @@ export const managementReportsService = {
           cashOut: isCash ? absAmount : 0,
           outstandingPayable: 0,
           paymentMethod: rec.method,
+          details: { doctorStaffId: rec.hospitalInvoice?.doctorStaffId || rec.appointment?.doctorStaffId || rec.admissionRecord?.doctorStaffId || undefined, shiftId: rec.hospitalInvoice?.queueShiftId || rec.appointment?.queueShiftId || undefined },
         });
       } else {
         allItems.push({
@@ -1750,6 +1777,7 @@ export const managementReportsService = {
           cashOut: 0,
           outstandingPayable: 0,
           paymentMethod: rec.method,
+          details: { doctorStaffId: rec.hospitalInvoice?.doctorStaffId || rec.appointment?.doctorStaffId || rec.admissionRecord?.doctorStaffId || undefined, shiftId: rec.hospitalInvoice?.queueShiftId || rec.appointment?.queueShiftId || undefined },
         });
       }
     }
@@ -2034,6 +2062,8 @@ export const managementReportsService = {
 
     // Apply Filters
     const filteredItems = allItems.filter((it) => {
+      if (query.doctorStaffId && it.details?.doctorStaffId !== query.doctorStaffId) return false;
+      if (query.shiftId && it.details?.shiftId !== query.shiftId) return false;
       if (transactionType && transactionType !== 'ALL' && it.transactionType !== transactionType && !(transactionType === 'COLLECTION' && it.transactionType === 'REVENUE' && it.collectionsReceived !== 0)) {
         return false;
       }

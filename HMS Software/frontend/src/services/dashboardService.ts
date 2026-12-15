@@ -44,6 +44,7 @@ export interface SuperAdminDashboardResponse {
     wards: WardOccupancySummary[];
   };
   billingSummary: BillingSummaryData;
+  revenueChart?: RevenueChartPoint[];
   revenueChannels: {
     cash: number;
     onlineBank: number;
@@ -157,21 +158,8 @@ function generateHourlyTrend(totalPatients: number) {
   });
 }
 
-function generateRevenueChart(billing: number, collections: number) {
-  const points = ['Morning Shift', 'Afternoon Shift', 'Evening Shift', 'Night / Overtime'];
-  if (billing === 0 && collections === 0) {
-    return points.map((label) => ({ label, billing: 0, collections: 0 }));
-  }
-  return [
-    { label: 'Morning Shift', billing: Math.round(billing * 0.45), collections: Math.round(collections * 0.5) },
-    { label: 'Afternoon Shift', billing: Math.round(billing * 0.35), collections: Math.round(collections * 0.3) },
-    { label: 'Evening Shift', billing: Math.round(billing * 0.15), collections: Math.round(collections * 0.15) },
-    { label: 'Night / Overtime', billing: Math.round(billing * 0.05), collections: Math.round(collections * 0.05) },
-  ];
-}
-
-export const dashboardOptions = (preset: DateFilterPreset = 'today', fromDate?: string, toDate?: string) => ({
-      queryKey: queryKeys.dashboard.superAdmin(preset, fromDate, toDate), staleTime: 15_000,
+export const dashboardOptions = (preset: DateFilterPreset = 'today', fromDate?: string, toDate?: string, shiftId?: string) => ({
+      queryKey: queryKeys.dashboard.superAdmin(preset, fromDate, toDate, shiftId), staleTime: 15_000,
       queryFn: async ({ signal }: { signal: AbortSignal }) => {
 
     const params: Record<string, string> = { preset };
@@ -179,6 +167,7 @@ export const dashboardOptions = (preset: DateFilterPreset = 'today', fromDate?: 
       params.fromDate = fromDate;
       params.toDate = toDate;
     }
+    if (shiftId) params.shiftId = shiftId;
 
     const res = await apiClient.get<{ data: SuperAdminDashboardResponse }>('/reports/dashboard/super-admin', {
       signal,
@@ -214,7 +203,7 @@ export const dashboardOptions = (preset: DateFilterPreset = 'today', fromDate?: 
         outstandingAmount: 0,
         refundsAmount: 0,
       },
-      revenueChart: generateRevenueChart(d.billingSummary?.netBilling || 0, d.billingSummary?.paidAmount || 0),
+      revenueChart: d.revenueChart || [],
       revenueChannels: d.revenueChannels || { cash: 0, onlineBank: 0, panelCorporate: 0, outstanding: 0 },
       paymentMethods: d.paymentMethods || [],
       departmentActivity: d.departmentActivity || [],
@@ -281,8 +270,8 @@ export const dashboardOptions = (preset: DateFilterPreset = 'today', fromDate?: 
     });
 
 export const dashboardService = {
-  async fetchSuperAdminDashboard(preset: DateFilterPreset = 'today', fromDate?: string, toDate?: string): Promise<ResolvedDashboardState> {
-    return queryClient.fetchQuery(dashboardOptions(preset, fromDate, toDate));
+  async fetchSuperAdminDashboard(preset: DateFilterPreset = 'today', fromDate?: string, toDate?: string, shiftId?: string): Promise<ResolvedDashboardState> {
+    return queryClient.fetchQuery(dashboardOptions(preset, fromDate, toDate, shiftId));
   },
 
   getCachedDashboard(): ResolvedDashboardState | null {

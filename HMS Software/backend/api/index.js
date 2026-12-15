@@ -35581,8 +35581,6 @@ function createPrismaClient() {
 }
 var prisma = globalThis.__prisma ?? createPrismaClient();
 globalThis.__prisma = prisma;
-if (env.NODE_ENV === "development") {
-}
 prisma.$use(async (params, next) => {
   if (params.model === "HospitalInvoice" && params.action === "create") {
     const data = params.args?.data;
@@ -40209,7 +40207,19 @@ var admissionService = {
     const actorId17 = process.env.IPD_BILLING_SYSTEM_ACTOR_ID;
     if (!actorId17) throw new ValidationError("IPD_BILLING_SYSTEM_ACTOR_ID must identify a dedicated system portal user");
     const candidates = await prisma.admissionRecord.findMany({
-      where: { status: { in: ["ACTIVE", "DISCHARGE_PENDING"] }, bedId: { not: null } },
+      // Do not exclude an admission because one charge type already exists.
+      // Ward and Room/Bed are independently idempotent and may need to repair
+      // an incomplete previous cycle under the same admission/date.
+      where: {
+        status: { in: ["ACTIVE", "DISCHARGE_PENDING"] },
+        bedId: { not: null },
+        bed: {
+          OR: [
+            { room: { dailyRoomRate: { gt: 0 } } },
+            { ward: { fixedPrice: { gt: 0 } } }
+          ]
+        }
+      },
       select: {
         id: true,
         bedId: true,
@@ -40254,9 +40264,9 @@ var admissionService = {
             select: { id: true, bedId: true, status: true, dischargedAt: true }
           });
           if (!current || !["ACTIVE", "DISCHARGE_PENDING"].includes(current.status) || !current.bedId || current.dischargedAt) return;
-          await postWardDailyChargeIfApplicable(tx, current.id, current.bedId, actorId17, void 0, dueAt);
-          await postInitialRoomChargeIfApplicable(tx, current.id, current.bedId, actorId17, dueAt);
-          processed++;
+          const wardLine = await postWardDailyChargeIfApplicable(tx, current.id, current.bedId, actorId17, void 0, dueAt);
+          const roomLine = await postInitialRoomChargeIfApplicable(tx, current.id, current.bedId, actorId17, dueAt);
+          if (wardLine || roomLine) processed++;
         }, { maxWait: 5e3, timeout: 15e3 });
       } catch (error) {
         failures.push(candidate.id);

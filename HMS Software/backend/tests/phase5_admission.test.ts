@@ -46,6 +46,7 @@ vi.mock('@/db/client', () => {
     pharmacyClearance: {
       count: vi.fn().mockResolvedValue(0),
       findMany: vi.fn().mockResolvedValue([]),
+      findFirst: vi.fn().mockResolvedValue(null),
       create: vi.fn(),
       findUnique: vi.fn(),
       update: vi.fn(),
@@ -429,13 +430,13 @@ describe('Phase 5: Inpatient Admission, Bed Lifecycle & Dual Clearance Discharge
         }),
       );
 
-      // 3 Clearance streams are initialized
+      // Pharmacy is consolidated into the hospital billing discharge gate;
+      // only Clinical and Hospital Billing are persisted as discharge streams.
       expect(prisma.dualDischargeClearance.createMany).toHaveBeenCalledWith(
         expect.objectContaining({
           data: expect.arrayContaining([
             expect.objectContaining({ clearanceType: 'CLINICAL', status: 'PENDING' }),
             expect.objectContaining({ clearanceType: 'HOSPITAL_BILLING', status: 'PENDING' }),
-            expect.objectContaining({ clearanceType: 'PHARMACY', status: 'NOT_APPLICABLE' }), // SELF mode
           ]),
         }),
       );

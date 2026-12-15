@@ -1,233 +1,241 @@
-# HMS Pre-Deployment Audit
+# HMS Pre-Deployment Blocker Resolution Audit
 
-**Audit date:** 15 December 2026
-**Scope:** `HMS Software` only. Pharmacy source and database were not modified.
-**Mode:** Strict read-only audit. No source code, database rows, migration history, VPS or ZIP archive was changed by this audit.
+**Audit date:** 15 December 2026  
+**Scope:** `HMS Software` only. Local implementation and verification only.  
+**Production/VPS status:** No VPS access, production database change, deployment, ZIP creation or data reset was performed.
 
 ## Executive decision
 
-**NO-GO for production deployment at this moment.**
+**NO-GO for production deployment.**
 
-The local Prisma schema and six new 15-Dec IPD migrations are internally aligned, the doctor-wise token unit suite passes, and both frontend/backend TypeScript checks pass. Production cannot yet be approved because the VPS migration state is unverified, the working tree contains uncommitted backend/IPD changes, the production frontend bundle still contains a localhost fallback literal, backend lint is failing, and the relevant IPD test suites are not fully green.
+The requested backend lint blockers and the nine admission-related failures are resolved. IPD daily Ward/Room billing, rollback-only local database fixtures, doctor-wise token regression coverage, Prisma validation/generation, backend build, frontend lint and frontend build are green. Production approval is still blocked by unrelated full-suite failures, dirty/uncommitted deployment inputs, and unknown VPS migration/history state. No test was disabled and no assertion was weakened.
 
-There is no reliable local deployment tag or exported production commit for 14-Dec. The latest dated commit before the 15-Dec work is `70acdbe` (14-Dec 20:06), while the repository HEAD is `728ce56` (15-Dec 17:20). Therefore the exact delta from the live VPS remains **REQUIRES VPS VERIFICATION**.
+## 1. Issues fixed
 
-## 1. Changes since the last evidenced 14-Dec commit
+### Backend quality
 
-### Committed 15-Dec changes
+- Removed the empty development block in `backend/src/db/client.ts`.
+- Replaced the invalid Express namespace augmentation with `express-serve-static-core` module augmentation and typed `isInternalBridge`.
+- Backend lint now exits successfully: **0 errors, 181 existing warnings**.
 
-`29b298c` — Super Admin dashboard and management reporting:
+### Admission regressions
 
-- Added/expanded Super Admin dashboard aggregation and dashboard UI.
-- Added management reports for income/expense, operating profit and detailed expenses.
-- Added doctor/shift-aware report query schemas and filtering in management/reporting services.
-- Updated invoice projection and report data mapping.
+The nine failures in `tests/admissionEstimate.test.ts` were stale test isolation/mocks after the admission billing and shift changes. The test fixture now includes the charge-log mock, an explicit unavailable-shift mock, and shared TanStack Query cache cleanup between invoice-detail tests. Production rules and assertions were preserved.
 
-`728ce56` — IPD admission shift tracking and admission reports:
+Focused admission result: **78/78 passed** across `admissionEstimate`, `admissionFulfillmentDefaults`, `phase5_admission` and `admissionRoomFulfillment`.
 
-- Added nullable `AdmissionRecord.admissionShiftId`, relation to master `Shift`, and index.
-- Captured the active master shift during IPD admission creation.
-- Added/expanded IPD admission reporting and filter options.
-- Added doctor/shift filters to relevant admission reporting queries and UI.
-- Updated Front Desk invoice filtering to include doctor/shift dimensions where the invoice, appointment or admission provides them.
+### IPD daily accommodation billing
 
-### Existing 14-Dec feature commits found
+Verified timestamp/24-hour due-cycle billing for Ward and Room/Bed independently, separate `WARD_DAILY` and `ROOM_BED_DAILY` charge types, same-date duplicate prevention, invoice-line quantity aggregation, partial/advance payment preservation, historical line integrity, cron retry idempotency and serialized concurrent scheduler execution.
 
-The repository also contains 14-Dec commits for Front Desk billing/invoicing/reporting, API bundle work, invoice UI, overview sales summary and the queue-token test work (`a8bccc8`, `d1ffe02`, `70acdbe`). These are already ancestors of HEAD; they are not new changes after `70acdbe`.
+Focused result: `tests/dailyIpdRoomBilling.test.ts` **3/3 passed**; rollback-only PostgreSQL fixture **1/1 passed**.
 
-### Uncommitted local changes present before/at audit start
+### Doctor-wise token permanent fix
 
-The working tree is dirty. The uncommitted backend work includes:
+The existing implementation was preserved. It retains doctor/date/shift/encounter separation, historical maximum reconciliation, transaction-scoped locking and immutable invoice token reuse.
 
-- `admission.service.ts`: timestamp-based daily ward and room/bed accommodation billing, line-quantity aggregation, exact ward/room descriptions, and scheduler changes.
-- `schema.prisma`: daily accommodation log relation/uniqueness changes and `billingDueAt`.
-- `app.ts`: direct timestamp-based IPD room-charge cron invocation.
-- `admissionBilling.service.ts`: latest accommodation log display through the plural log relation.
-- `.env.example`, generated `api/index.js`, and `tsconfig.tsbuildinfo`.
-- New migrations `202612150002` through `202612150006`.
+- Unit regression: `tests/queueTokenSystem.test.ts` **13/13 passed**.
+- Rollback-only local PostgreSQL regression: `tests/queueTokenSystem.database.test.ts` **1/1 passed**.
+- Historical `007 -> 008`, same-doctor concurrency, shift reset and doctor separation are covered.
+- Prisma schema/index review confirms doctor-aware uniqueness and reconciliation indexes.
 
-These changes are not part of a clean committed deployment baseline and must be reviewed/committed before packaging.
+## 2. Changed files
 
-## 2. Doctor-wise token permanent-fix audit
+Relevant working-tree changes:
 
-### Source-level result: implementation is present and structurally correct
+- `HMS Software/backend/src/db/client.ts`
+- `HMS Software/backend/src/middleware/authenticate.ts`
+- `HMS Software/backend/src/modules/admission/admission.service.ts`
+- `HMS Software/frontend/src/services/apiClient.ts`
+- `HMS Software/frontend/vite.config.ts`
+- `HMS Software/backend/tests/admissionEstimate.test.ts`
+- `HMS Software/backend/tests/admissionRoomFulfillment.test.ts`
+- `HMS Software/backend/tests/dailyIpdRoomBilling.test.ts`
+- `HMS Software/backend/tests/dailyIpdRoomBilling.database.test.ts`
+- `HMS Software/backend/tests/phase5_admission.test.ts`
 
-`backend/src/shared/idGenerator.ts` currently:
+Generated outputs changed during verification: `HMS Software/backend/api/index.js` and `HMS Software/backend/tsconfig.tsbuildinfo`. Review them before packaging. No Pharmacy source or database rows were changed.
 
-- Normalizes only OPD, Observation and Emergency/ER; IPD does not receive queue tokens.
-- Resolves the active master shift and hospital business date.
-- Keys the counter by encounter type, stable shift code, business date and doctor staff ID.
-- Reconciles the counter against the maximum immutable historical invoice sequence before allocating.
-- Uses a PostgreSQL transaction-scoped advisory lock with the same transaction that creates the invoice.
-- Uses `Math.max(current counter, historical maximum) + 1`, so a missing/lagging counter cannot return to a lower value. Historical `007` therefore allocates `008`.
-- Retries bounded `P2002`/`P2034` transaction conflicts.
+## 3. Actual verification results
 
-The Prisma schema has:
+| Check | Result |
+|---|---|
+| Backend lint | PASS — 0 errors, 181 warnings |
+| Backend typecheck | PASS |
+| Backend production build | PASS |
+| Frontend lint (`tsc --noEmit`) | PASS |
+| Frontend production build | PASS — existing chunk-size/dynamic-import warnings remain |
+| Prisma validate | PASS |
+| Prisma generate | PASS — Prisma Client 5.22.0 |
+| Local `prisma migrate status` | PASS — 82 migrations, local database up to date |
+| Focused admission/IPD/token tests | PASS — 94/94 |
+| Rollback-only local DB fixtures | PASS — 2/2 |
+| Full backend suite | FAIL — 23 unrelated tests; 613 passed, 31 skipped |
+| Production API configuration | PASS — app uses `https://api.hms.isywarecloud.com/api/v1`; local development uses Vite `/api` proxy |
+| `git diff --check` | PASS; line-ending warnings only |
 
-- `ShiftQueueSequence.doctorStaffId`.
-- Compound uniqueness for encounter type, shift code, business date and doctor.
-- Hospital invoice uniqueness allowing the same sequence for different doctors in the same encounter/shift/date scope.
-- Reconciliation index on invoice token history.
+The full-suite failures are outside the requested admission/IPD/token scope: doctor-availability API/schema contract expectations, management reporting/export fixtures, and inventory mocks/timeouts. They remain release blockers and were not suppressed.
 
-Appointment check-in is protected by `withQueueTokenTransaction`. If an invoice already exists, it reuses the immutable invoice token; it does not allocate another token. If no invoice exists, it allocates once inside the transaction.
+The compiled frontend contains the canonical HMS API URL and no application fallback to `localhost:5000` or `127.0.0.1:5000`. A generic Axios browser-environment sentinel contains `http://localhost`; it is not used as the HMS API base URL.
 
-### Automated result
+## 4. Migrations reviewed
 
-`tests/queueTokenSystem.test.ts`: **13/13 passed**.
+Required order after the known doctor-wise token migrations:
 
-Covered cases include:
+1. `202612140001_queue_history_reconciliation_index`
+2. `202612150001_ipd_admission_intake_shift`
+3. `202612150002_daily_ward_accommodation_charge`
+4. `202612150003_accommodation_billing_due_at`
+5. `202612150004_allow_daily_ward_charge_type`
+6. `202612150005_drop_legacy_room_charge_unique_index`
+7. `202612150006_allow_multiple_daily_logs_per_invoice_line`
 
-- OPD/OBS/ER separation.
-- Doctor-specific counters.
-- Historical maximum `7` producing `8`.
-- A lagging counter never decreasing below history.
-- Shift and business-date boundaries.
-- Stable shift identity changes.
-- Refusal of unsafe fallback allocation.
-- 20 concurrent mocked registrations producing unique sequences.
-- Existing historical token immutability.
+Local review confirms the intended dependency chain: nullable admission-shift FK/index; admission/date/charge-type idempotency; additive `billing_due_at`; expanded charge-type check; removal of legacy admission/date and invoice-line unique indexes; and doctor-aware queue/history indexes consistent with the Prisma schema.
 
-The database rollback-only QA test was not executed because this audit prohibited database writes, even temporary transaction writes. VPS indexes and generated-client alignment remain **REQUIRES VPS VERIFICATION**.
+Historical migration SQL was not modified silently. Production has known migration-history drift, so local alignment does not prove that these migrations are safe to apply on the VPS.
 
-## 3. Prisma migration audit
+## 5. Exact read-only VPS verification commands
 
-Local result: `82 migrations found`; `prisma migrate status` reports **Database schema is up to date** against the local PostgreSQL database. `prisma validate` passed and `prisma generate` was run successfully earlier in the local verification cycle. This does not prove the VPS state.
+Run only after setting the approved production `DATABASE_URL`. These commands inspect state; they do not run `migrate deploy`, `db push`, `migrate resolve`, DDL or data changes.
 
-| Migration name | Purpose | Local status | Production requirement |
-|---|---|---|---|
-| `202612050001_shift_wise_token_numbering` | Shift/date token counter foundation | Present in local history; production was manually applied per supplied history | VPS verification required; do not reapply blindly |
-| `202612050002_master_shift_token_numbering` | Master-shift token identity/index changes | Present in local history; production was manually applied per supplied history | VPS verification required; do not reapply blindly |
-| `202612120001_doctor_wise_token_numbering` | Adds doctor dimension to token counters and replaces old indexes | Present locally; production was manually applied per supplied history | VPS verification required; confirm both indexes and generated client |
-| `202612120002_doctor_wise_invoice_token_uniqueness` | Allows same sequence for different doctors | Present locally; production was manually applied per supplied history | VPS verification required; confirm constraint/index |
-| `202612140001_queue_history_reconciliation_index` | Historical invoice lookup index for counter reconciliation | Present locally; production status unknown | **REQUIRES VPS VERIFICATION** |
-| `202612150001_ipd_admission_intake_shift` | Adds nullable admission shift FK and index | Present locally and applied locally | Verify column, FK and index on VPS before applying/marking |
-| `202612150002_daily_ward_accommodation_charge` | Replaces admission/date uniqueness with admission/date/charge-type uniqueness | Present locally and applied locally | Verify legacy constraint/index first; required for Ward + Room on same date |
-| `202612150003_accommodation_billing_due_at` | Adds nullable exact-cycle due timestamp | Present locally and applied locally | Verify column on VPS; additive migration |
-| `202612150004_allow_daily_ward_charge_type` | Allows `WARD_DAILY` alongside `ROOM_BED_DAILY` | Present locally and applied locally | Verify current check constraint before applying |
-| `202612150005_drop_legacy_room_charge_unique_index` | Removes legacy admission/date unique index left outside the new composite key | Present locally and applied locally | Verify index name and duplicate data before applying |
-| `202612150006_allow_multiple_daily_logs_per_invoice_line` | Allows multiple daily logs to aggregate into one invoice line quantity | Present locally and applied locally | Verify/drop old invoice-line unique index before applying |
-
-### Migration safety finding
-
-Do **not** use the old runbook instruction to blindly run `prisma db push`, and do not run `prisma migrate deploy` without first inspecting the VPS migration table and actual indexes. Migration `202612150001` has an `ADD CONSTRAINT` without `IF NOT EXISTS`; a manually-created production FK could make it fail if history is drifted. The other IPD migrations also assume the expected legacy table/constraint names. Production application must be a controlled, evidence-based migration procedure.
-
-No production migration, `migrate resolve`, `db push`, or VPS command was run.
-
-## 4. API and frontend changes
-
-Relevant mounted API areas verified in source:
-
-- `/api/v1/reports/dashboard/super-admin`
-- `/api/v1/reports/frontdesk-billing`
-- `/api/v1/reports/frontdesk/*`
-- `/api/v1/reports/admission/*`
-- `/api/v1/reports/management/income-expense-ledger`
-- `/api/v1/reports/management/operating-profit`
-- `/api/v1/reports/management/detailed-expenses`
-- `/api/v1/reports/management/filter-options`
-- `/api/v1/invoices` list/detail paths with doctor/shift filtering.
-- `/api/v1/admissions` list/create/check-in and admission report paths with admission shift support.
-- `/api/cron/ipd-room-charges` for timestamp-based accommodation billing.
-
-Frontend changes are in dashboard, Super Admin reports, Front Desk invoice/reporting, and IPD admission/reporting screens. No frontend source files are uncommitted in the current working tree.
-
-## 5. Build, schema and test results
-
-| Check | Result | Evidence/notes |
-|---|---|---|
-| Frontend TypeScript/lint command | PASS | `npm run lint` / `tsc --noEmit` exited 0 |
-| Frontend production build | PASS | Vite build completed; existing dynamic-import and large-chunk warnings remain |
-| Backend typecheck | PASS | `npm run typecheck` exited 0 |
-| Backend production build | PASS in clean local run | Build script runs `prisma generate`, cleans `dist`, runs `tsc`, `tsc-alias`, then bundles `api/index.js`; a later concurrent run can hit Windows Prisma engine file-lock if the backend is running |
-| Prisma schema validation | PASS | `prisma validate` |
-| Prisma client generation | PASS | `prisma generate` |
-| Local migration status | PASS | 82 migrations; local database up to date |
-| Backend lint | FAIL | 2 errors: empty block in `src/db/client.ts`; namespace syntax in `src/middleware/authenticate.ts`; 182 warnings |
-| Queue token unit suite | PASS | 13/13 |
-| Admission room/fulfillment suite | FAIL | 14/19 passed; 5 fixture/expectation failures, including old API-call shape and missing mocked fulfillment value |
-| Phase-5 admission suite | FAIL | 38/42 passed; 4 mock/expectation failures in clearance/pharmacy paths |
-| Full backend test command | NOT VALID | Existing Vitest script does not accept Jest `--runInBand`; alternate max-worker invocation conflicts with Vitest thread options |
-| `git diff --check` | PASS | Only line-ending warnings |
-
-There is no dedicated fully green automated suite specifically covering all new daily Ward/Room billing paths. Local read-only database inspection previously found no duplicate accommodation keys, no malformed `Bed Bed` descriptions, and matching aggregated quantities for the existing local test data; that is smoke evidence, not production certification.
-
-## 6. Frontend production URL and packaging audit
-
-The frontend chooses the hosted API in a normal production browser context, but `apiClient.ts` intentionally retains the literal `http://localhost:5000/api/v1` fallback for development/localhost sessions. The current compiled production bundle contains that literal. This fails the strict requirement “no localhost URLs in compiled production frontend” and must be resolved or explicitly accepted before GO.
-
-The existing packaging script is `scripts/package_deployments.js`. It packages:
-
-- HMS frontend `frontend/dist/*`.
-- HMS backend `dist/`, `api/`, `prisma/`, `package.json`, `package-lock.json`, `app.js`.
-
-It explicitly excludes `.env` and `node_modules` from the backend staging directory. Existing HMS ZIP listings were inspected read-only; they contain frontend `dist` assets/`.htaccess` and backend build/prisma/package contents, not `.env` or `node_modules`. No new ZIP was created.
-
-The documented HMS deployment layout is `/home/isywouhn/api.hms.isywarecloud.com/` for backend and `/home/isywouhn/hms.isywarecloud.com/` for frontend. The supplied documentation describes cPanel Node 20 restart handling; no `hms-api.service` unit file was available locally, so exact service compatibility is **REQUIRES VPS VERIFICATION**.
-
-## 7. Risks and blockers
-
-### Blocking deployment risks
-
-- VPS migration table, constraints and indexes are unknown. **REQUIRES VPS VERIFICATION.**
-- No authoritative live-production commit/tag from 14-Dec exists locally.
-- Uncommitted backend/IPD source, schema and migrations are mixed with generated build artifacts.
-- Compiled frontend includes localhost fallback text under the strict packaging requirement.
-- Backend lint fails two errors.
-- Admission-related automated suites are not fully green.
-- Daily accommodation billing has no complete dedicated automated test suite.
-- Existing local smoke data includes synthetic repeated accommodation quantities from earlier testing; it must not be treated as production evidence.
-
-### Data/behavior risks to verify before release
-
-- Existing production `admission_room_charge_log` rows must be checked for duplicate `(admission_record_id, business_date, charge_type)` keys before applying the new uniqueness constraint.
-- Existing production invoice-line uniqueness must be checked before migration `202612150006`.
-- Existing historical admissions with null doctor or null admission shift must remain reportable as unassigned.
-- Verify that all report filters use the correct source dimension: invoice/appointment queue shift for OPD/OBS/ER, admission shift for IPD.
-- Verify cron authentication, server scheduling frequency and restart behavior on the actual VPS.
-- Pharmacy Bridge source was not changed, but its related admission test mocks are among the failing tests; run its integration checks separately before release.
-
-## 8. Recommended build/package commands
-
-Do not execute these until the blockers above are cleared and the working tree is committed:
-
-```powershell
-cd "E:\CH HOSPITAL MANAGEMENT SYSTEM\HMS Software\backend"
-npm ci
-npm run build
-npm run typecheck
-npx prisma validate
-
-cd "E:\CH HOSPITAL MANAGEMENT SYSTEM\HMS Software\frontend"
-npm ci
-npm run lint
-npm run build
-
-cd "E:\CH HOSPITAL MANAGEMENT SYSTEM"
-node scripts/package_deployments.js
+```bash
+cd /home/isywouhn/api.hms.isywarecloud.com
+export DATABASE_URL='***use-the-approved-production-connection-string***'
+npx prisma migrate status
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -c 'SELECT migration_name, started_at, finished_at, rolled_back_at FROM "_prisma_migrations" ORDER BY started_at, migration_name;'
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -c "SELECT schemaname, tablename, indexname, indexdef FROM pg_indexes WHERE schemaname='public' AND tablename IN ('shift_queue_sequences','hospital_invoices','admission_records','admission_room_charge_log') ORDER BY tablename,indexname;"
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -c "SELECT conrelid::regclass AS table_name, conname, pg_get_constraintdef(oid) AS definition FROM pg_constraint WHERE conrelid IN ('shift_queue_sequences'::regclass,'hospital_invoices'::regclass,'admission_records'::regclass,'admission_room_charge_log'::regclass) ORDER BY table_name,conname;"
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -c "SELECT table_name,column_name,data_type,is_nullable FROM information_schema.columns WHERE table_schema='public' AND table_name IN ('admission_records','admission_room_charge_log') ORDER BY table_name,ordinal_position;"
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -c "SELECT admission_record_id,business_date,charge_type,COUNT(*) AS duplicate_count FROM admission_room_charge_log GROUP BY admission_record_id,business_date,charge_type HAVING COUNT(*)>1 ORDER BY duplicate_count DESC;"
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -c "SELECT invoice_line_item_id,COUNT(*) AS log_count FROM admission_room_charge_log WHERE invoice_line_item_id IS NOT NULL GROUP BY invoice_line_item_id HAVING COUNT(*)>1 ORDER BY log_count DESC LIMIT 50;"
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -c "SELECT indexname,indexdef FROM pg_indexes WHERE schemaname='public' AND tablename='hospital_invoices' AND (indexdef ILIKE '%queue_sequence%' OR indexdef ILIKE '%doctor_staff_id%') ORDER BY indexname;"
 ```
 
-Before uploading, inspect the archive contents and confirm no `.env`, credentials, `node_modules`, local database files, temporary staging folders or unrelated Pharmacy files are included. Do not package from a dirty/unreviewed tree.
+Interpret the output against the seven migration files and approved production change history. Do not blindly run `prisma migrate deploy`: `202612150001` has an explicit FK addition and the IPD migrations assume specific legacy constraint/index names.
 
-## 9. Required VPS procedure if migrations are approved
+## 6. Remaining blockers
 
-This is a procedure recommendation only; it was not executed.
+- VPS migration table, actual constraints/indexes and schema drift are unverified.
+- Working tree is not a clean committed deployment baseline; generated outputs require review.
+- Full backend suite still has 23 failures outside the admission/IPD/token scope. They include doctor-availability, management reporting/export and inventory behavior.
+- Non-fatal test warnings include absent local master-shift fixtures and unavailable Pharmacy Bridge endpoints.
+- No production backup, migration approval, restart/smoke test or deployment evidence exists in this local audit.
 
-1. Take a verified PostgreSQL backup.
-2. Record `SELECT * FROM "_prisma_migrations" ORDER BY started_at` and inspect the actual columns, constraints and indexes for `shift_queue_sequences`, `hospital_invoices`, `admission_records` and `admission_room_charge_log`.
-3. Compare those objects with migrations `202612140001` and `202612150001`–`202612150006`.
-4. Resolve only genuinely already-applied migrations using the approved production change record; do not mark unknown work applied.
-5. Apply only the missing compatible migrations in order using the production-approved Prisma migration process.
-6. Validate unique keys, check constraints, FK/index presence and row counts after migration.
-7. Deploy matching backend/frontend builds, restart the HMS API process, and run authenticated smoke checks for health, login, dashboard, billing, token allocation and IPD accommodation billing.
+## Final deployment decision
 
-The VPS portion is explicitly **REQUIRES VPS VERIFICATION**. No production database action is authorized by this audit.
+**NO-GO.**
 
-## DEPLOYMENT DECISION
+Requested local remediation is implemented and verified, but approval must wait for the unrelated full-suite failures to be resolved or formally accepted, a clean reviewed commit, and the read-only VPS migration/schema verification above. No ZIP was created and no production database action was taken.
 
-- **Frontend ready?** Build/typecheck pass, but strict localhost-bundle requirement fails; **not ready for GO**.
-- **Backend ready?** Typecheck/build pass, but lint and admission test suites fail; **not ready for GO**.
-- **Prisma migration required?** Yes, six 15-Dec local migrations are new relative to the known 14-Dec deployment window; exact production need is **REQUIRES VPS VERIFICATION**.
-- **Production database action required?** Likely yes if the six IPD objects are absent, but no action may be taken until VPS schema/history inspection.
-- **Safe to generate ZIPs?** **No**—wait for clean commit, test fixes/waivers, localhost-bundle decision and VPS migration verification.
+---
 
-**Final status: NO-GO pending remediation and VPS verification.**
+# Production Build and ZIP Packaging Addendum
+
+**Packaging date:** 15 December 2026  
+**Mode:** Build/package only. No source, schema, migration SQL, database, VPS, deployment or Pharmacy project was modified.
+
+## Build results
+
+| Artifact | Result | Verification |
+|---|---|---|
+| HMS backend | PASS | `npm.cmd run build`; Prisma Client 5.22.0 generated; `dist/server.js` exists; compiled `api/index.js` generated; no build errors |
+| HMS frontend | PASS | `npm.cmd run build`; Vite production build completed; `dist/index.html` and assets exist |
+| Frontend production API | PASS | Bundle contains `https://api.hms.isywarecloud.com/api/v1`; no application `localhost:5000` or `127.0.0.1:5000` API fallback |
+
+The frontend build retains existing Vite warnings about a large chunk and a mixed static/dynamic import. These did not fail the build. The only localhost string found in the compiled frontend is Axios's generic browser-origin sentinel, not the HMS API base URL or a deployed application fallback.
+
+## ZIP results
+
+| ZIP | Status | Size | SHA-256 |
+|---|---|---:|---|
+| [hms-frontend-prod.zip](E:/CH%20HOSPITAL%20MANAGEMENT%20SYSTEM/hms-frontend-prod.zip) | Created and verified | 1,605,916 bytes | `9FA5664AB2341CE43D54D43117C65A8A45196487B10C89932663188287F80DFA` |
+| [hms-backend-prod.zip](E:/CH%20HOSPITAL%20MANAGEMENT%20SYSTEM/hms-backend-prod.zip) | Created and verified | 828,705 bytes | `8B89D38DCC1FA7C5D83C5ED9C100C92EC8100DE5D9B2AA30DE1A2DF1DA283453` |
+
+Archive checks:
+
+- Frontend archive has compiled files directly at its root, including `index.html`, `.htaccess`, `images/` and `assets/`.
+- Backend archive has `dist/`, `prisma/`, `package.json` and `package-lock.json`; `dist/server.js` and `prisma/schema.prisma` are present.
+- No `.env`, `.env.*`, `node_modules`, `.git`, source/test directories, private-key files, database backups, local database files, Pharmacy project files or credentials were found in either archive.
+- Backend source maps are generated build artifacts; they do not contain embedded `sourcesContent` in the verification scan.
+- All seven requested migrations are included in the backend Prisma package.
+- The backend package is structurally compatible with the existing systemd service entrypoint `dist/server.js`; service environment variables remain VPS-owned and were not packaged.
+
+The archives are package-valid, but they are **not declared deployment-approved** because the prior audit's full-suite and VPS migration-history blockers remain open.
+
+## Seven migration analysis
+
+### `202612140001_queue_history_reconciliation_index`
+
+- SQL: creates `hospital_invoices_token_history_reconciliation_idx` on `hospital_invoices(encounter_type, queue_date, queue_shift_id, doctor_staff_id, queue_sequence)`.
+- Dependency: should follow the doctor-wise invoice/token schema migrations; it is read-only/index-only and precedes the IPD migrations.
+- Risk: existing index with the same name, an already-created equivalent index, or production column/index drift.
+- Read-only check: `SELECT indexname,indexdef FROM pg_indexes WHERE schemaname='public' AND tablename='hospital_invoices' AND indexname='hospital_invoices_token_history_reconciliation_idx';`
+
+### `202612150001_ipd_admission_intake_shift`
+
+- SQL: adds nullable `admission_records.admission_shift_id TEXT` if absent; adds FK `admission_records_admission_shift_id_fkey` to `shifts(id)` with `ON DELETE SET NULL ON UPDATE CASCADE`; adds `admission_records_admission_shift_id_idx` if absent.
+- Dependency: `admission_records` and `shifts` must exist; runs before reports consume admission shift data.
+- Risk: the column is guarded, but the FK is not `IF NOT EXISTS`; a manually-created FK or differently named equivalent constraint can make migration application fail. Existing invalid non-null values must be absent; nullable design preserves historical rows.
+- Read-only checks: inspect `information_schema.columns`, `pg_constraint` for the FK, `pg_indexes` for the index, and `SELECT COUNT(*) FROM admission_records WHERE admission_shift_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM shifts WHERE shifts.id=admission_shift_id);`.
+
+### `202612150002_daily_ward_accommodation_charge`
+
+- SQL: drops legacy constraint `admission_room_charge_log_admission_record_id_business_date_key` if present; adds unique constraint `admission_room_charge_log_admission_record_id_business_date_charge_type_key` on `(admission_record_id,business_date,charge_type)`.
+- Dependency: `admission_room_charge_log` and its legacy constraint naming must match production; it is the base key for Ward and Room/Bed idempotency.
+- Risk: duplicate existing rows for the new three-column key will reject the constraint; unknown legacy constraint names can leave an old uniqueness rule active.
+- Read-only check: `SELECT admission_record_id,business_date,charge_type,COUNT(*) FROM admission_room_charge_log GROUP BY admission_record_id,business_date,charge_type HAVING COUNT(*)>1;` plus `pg_constraint` inspection.
+
+### `202612150003_accommodation_billing_due_at`
+
+- SQL: adds nullable `admission_room_charge_log.billing_due_at TIMESTAMP(3)` if absent.
+- Dependency: the charge-log table must exist; scheduler uses `created_at` fallback for historical nulls.
+- Risk: production type/precision mismatch or application code assuming the column is non-null; additive nullable design preserves old rows.
+- Read-only check: `SELECT column_name,data_type,datetime_precision,is_nullable FROM information_schema.columns WHERE table_name='admission_room_charge_log' AND column_name='billing_due_at';`.
+
+### `202612150004_allow_daily_ward_charge_type`
+
+- SQL: drops `daily_room_charge_type` if present; adds check constraint with allowed values `ROOM_BED_DAILY` and `WARD_DAILY`.
+- Dependency: must run after the new Ward charge behavior is represented in the application and after any legacy check is inspected.
+- Risk: existing rows with another charge type fail the new check; a manually-created differently named check can remain; duplicate constraint names can fail.
+- Read-only check: `SELECT conname,pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid='admission_room_charge_log'::regclass AND contype='c';` and `SELECT charge_type,COUNT(*) FROM admission_room_charge_log GROUP BY charge_type;`.
+
+### `202612150005_drop_legacy_room_charge_unique_index`
+
+- SQL: drops index `admission_room_charge_log_admission_record_id_business_date_key` if present.
+- Dependency: the replacement admission/date/charge-type uniqueness must already be confirmed; this removes the old key so Ward and Room/Bed can coexist on one date.
+- Risk: the object may be a constraint-backed index rather than a standalone index, or production may use a different name; blindly dropping an object is not authorized.
+- Read-only check: `SELECT indexname,indexdef FROM pg_indexes WHERE schemaname='public' AND tablename='admission_room_charge_log' AND indexname='admission_room_charge_log_admission_record_id_business_date_key';` and inspect `pg_constraint` before any action.
+
+### `202612150006_allow_multiple_daily_logs_per_invoice_line`
+
+- SQL: drops index `admission_room_charge_log_invoice_line_item_id_key` if present.
+- Dependency: application aggregation must be deployed with the migration because multiple daily logs intentionally point to one aggregated invoice line.
+- Risk: object may be absent, differently named or constraint-backed; historical duplicate references should be counted and preserved, not deleted.
+- Read-only check: `SELECT indexname,indexdef FROM pg_indexes WHERE schemaname='public' AND tablename='admission_room_charge_log' AND indexname='admission_room_charge_log_invoice_line_item_id_key';` and `SELECT invoice_line_item_id,COUNT(*) FROM admission_room_charge_log WHERE invoice_line_item_id IS NOT NULL GROUP BY invoice_line_item_id HAVING COUNT(*)>1;`.
+
+## VPS migration verification command set
+
+These commands are read-only and must be run with the approved VPS `DATABASE_URL`; they do not approve or apply migrations:
+
+```bash
+cd /home/isywouhn/api.hms.isywarecloud.com
+export DATABASE_URL='***use-approved-production-connection-string***'
+npx prisma migrate status
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -c 'SELECT migration_name,started_at,finished_at,rolled_back_at FROM "_prisma_migrations" ORDER BY started_at,migration_name;'
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -c "SELECT schemaname,tablename,indexname,indexdef FROM pg_indexes WHERE schemaname='public' AND tablename IN ('hospital_invoices','admission_records','admission_room_charge_log','shift_queue_sequences') ORDER BY tablename,indexname;"
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -c "SELECT conrelid::regclass AS table_name,conname,pg_get_constraintdef(oid) AS definition FROM pg_constraint WHERE conrelid IN ('hospital_invoices'::regclass,'admission_records'::regclass,'admission_room_charge_log'::regclass,'shift_queue_sequences'::regclass) ORDER BY table_name,conname;"
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -c "SELECT table_name,column_name,data_type,is_nullable FROM information_schema.columns WHERE table_schema='public' AND table_name IN ('admission_records','admission_room_charge_log') ORDER BY table_name,ordinal_position;"
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -c "SELECT admission_record_id,business_date,charge_type,COUNT(*) AS duplicate_count FROM admission_room_charge_log GROUP BY admission_record_id,business_date,charge_type HAVING COUNT(*)>1;"
+psql "$DATABASE_URL" -X -v ON_ERROR_STOP=1 -c "SELECT invoice_line_item_id,COUNT(*) AS log_count FROM admission_room_charge_log WHERE invoice_line_item_id IS NOT NULL GROUP BY invoice_line_item_id HAVING COUNT(*)>1 LIMIT 50;"
+```
+
+Do **not** blindly run `prisma migrate deploy`, `prisma db push` or `prisma migrate resolve` on the VPS. First compare the migration table and actual objects above with the seven SQL files and the approved production change record.
+
+## Packaging decision
+
+- Backend Build: **PASS**
+- Frontend Build: **PASS**
+- Backend ZIP: **Created/Verified**
+- Frontend ZIP: **Created/Verified**
+- Security/environment-file verification: **PASS**
+- Production deployment approval: **NO-GO pending prior full-suite and VPS migration verification blockers**

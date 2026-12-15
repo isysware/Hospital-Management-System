@@ -24,9 +24,6 @@ declare global {
 export const prisma: AppPrismaClient = globalThis.__prisma ?? createPrismaClient();
 globalThis.__prisma = prisma;
 
-if (env.NODE_ENV === 'development') {
-}
-
 prisma.$use(async (params, next) => {
   if (params.model === 'HospitalInvoice' && params.action === 'create') {
     const data = params.args?.data as { panelPatientId?: string | null; corporatePanelId?: string | null } | undefined;

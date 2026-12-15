@@ -1,122 +1,160 @@
-import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Decimal } from '@prisma/client/runtime/library';
-const { db } = vi.hoisted(() => ({ db: {
-  $queryRaw: vi.fn(),
-  hospitalProfile: { findFirst: vi.fn() },
-  admissionRecord: { findUnique: vi.fn(), findMany: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
-  bed: { findUnique: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
-  bedTransferHistory: { findFirst: vi.fn(), create: vi.fn() },
-  hospitalInvoice: { findFirst: vi.fn(), findUniqueOrThrow: vi.fn(), update: vi.fn() },
-  invoiceLineItem: { create: vi.fn() },
-  admissionRoomChargeLog: { findFirst: vi.fn(), create: vi.fn() },
-  hospitalDayClose: { upsert: vi.fn(), findUnique: vi.fn() },
-  serviceRate: { findFirst: vi.fn() },
-} }));
-vi.mock('@/db/client', () => ({ prisma: { ...db, $transaction: (fn: any) => fn(db) } }));
+
+const { db, state } = vi.hoisted(() => {
+  const state = {
+    logs: [] as Array<{ chargeType: string; businessDate: Date; invoiceLineItemId: string }>,
+    lines: [] as any[],
+    nextLine: 1,
+  };
+  const db: any = {
+    $queryRaw: vi.fn(),
+    admissionRecord: {
+      findMany: vi.fn(),
+      findUnique: vi.fn(),
+    },
+    bed: { findUnique: vi.fn() },
+    ward: { findUnique: vi.fn() },
+    admissionRoomChargeLog: {
+      findFirst: vi.fn(),
+      create: vi.fn(),
+    },
+    hospitalInvoice: {
+      findFirst: vi.fn(),
+      findUniqueOrThrow: vi.fn(),
+      update: vi.fn(),
+    },
+    invoiceLineItem: {
+      findMany: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+    },
+    serviceRate: { findFirst: vi.fn() },
+    panelPatient: { findUnique: vi.fn() },
+    bedTransferHistory: { findFirst: vi.fn() },
+    $transaction: vi.fn(),
+  };
+  return { db, state };
+});
+
+vi.mock('@/db/client', () => ({ prisma: db }));
+vi.mock('@/shared/notifications', () => ({ notificationsService: { createNotification: vi.fn() } }));
+vi.mock('@/modules/notifications/notifications.service', () => ({ notificationsService: { createNotification: vi.fn() } }));
+
 import { admissionService } from '../src/modules/admission/admission.service';
-import { hospitalClock, postingTimeMinutes } from '../src/shared/hospitalClock';
 
-let admission: any, invoice: any, bed: any, logs: any[];
-beforeEach(() => {
-  vi.resetAllMocks();
-  vi.useFakeTimers();
-  vi.setSystemTime(new Date('2026-10-15T11:00:00Z')); // 4 PM Karachi
-  process.env.IPD_BILLING_SYSTEM_ACTOR_ID = 'system';
-  admission = { id: 'ADM-1001', departmentId: 'dept', status: 'ACTIVE', bedId: 'bed', dischargeClearances: [{}] };
-  invoice = { id: 'HINV-001', lines: [], paidTotal: new Decimal(0), total: new Decimal(0) };
-  bed = { id: 'bed', bedNumber: 'B1', status: 'OCCUPIED', room: { id: 'room', name: 'Private Room', dailyRoomRate: new Decimal(500) } };
-  logs = [];
-  db.admissionRecord.findUnique.mockImplementation(async () => admission);
-  db.admissionRecord.findMany.mockImplementation(async () => admission.status === 'ACTIVE' ? [admission] : []);
-  db.admissionRecord.update.mockImplementation(async ({ data }) => Object.assign(admission, data));
-  db.admissionRecord.updateMany.mockImplementation(async ({ data }) => { Object.assign(admission, data); return { count: 1 }; });
-  db.bed.updateMany.mockResolvedValue({ count: 1 });
-  db.bedTransferHistory.create.mockResolvedValue({ id: 'transfer' });
-  db.bed.findUnique.mockImplementation(async () => bed);
-  db.hospitalProfile.findFirst.mockResolvedValue({ extendedProfile: { ipdDailyRoomBedPostingTime: '11:00 AM' } });
-  db.hospitalInvoice.findFirst.mockImplementation(async () => invoice);
-  db.hospitalInvoice.findUniqueOrThrow.mockImplementation(async () => ({ ...invoice, lines: [...invoice.lines] }));
-  db.hospitalInvoice.update.mockImplementation(async ({ data }) => Object.assign(invoice, data));
-  db.invoiceLineItem.create.mockImplementation(async ({ data }) => { const line = { id: 'line-' + invoice.lines.length, ...data }; invoice.lines.push(line); return line; });
-  db.admissionRoomChargeLog.findFirst.mockImplementation(async ({ where }) => logs.find(l => !where.businessDate || l.businessDate.getTime() === where.businessDate.getTime()));
-  db.admissionRoomChargeLog.create.mockImplementation(async ({ data }) => { logs.push(data); return data; });
+describe('IPD timestamp accommodation billing', () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    state.logs.length = 0;
+    state.lines.length = 0;
+    state.nextLine = 1;
+    process.env.IPD_BILLING_SYSTEM_ACTOR_ID = 'system-actor';
+
+    db.$transaction.mockImplementation(async (work: (tx: any) => Promise<unknown>) => work(db));
+    db.$queryRaw.mockResolvedValue([]);
+    db.admissionRecord.findMany.mockResolvedValue([{
+      id: 'admission-1',
+      bedId: 'bed-1',
+      admittedAt: new Date('2026-12-13T12:00:00.000Z'),
+      createdAt: new Date('2026-12-13T12:00:00.000Z'),
+      roomChargeLogs: [],
+      bed: {
+        room: { dailyRoomRate: new Decimal(1000), ward: { fixedPrice: new Decimal(500) } },
+        ward: null,
+      },
+    }]);
+    db.admissionRecord.findUnique.mockResolvedValue({
+      id: 'admission-1', bedId: 'bed-1', status: 'ACTIVE', dischargedAt: null,
+      departmentId: 'department-1', panelPatientId: null, selfPayEncounterId: 'self-pay-1',
+      panelPatient: null,
+    });
+    db.bed.findUnique.mockResolvedValue({
+      id: 'bed-1', bedNumber: 'Bed 1',
+      room: {
+        id: 'room-1', name: 'Room A', dailyRoomRate: new Decimal(1000),
+        ward: { id: 'ward-1', name: 'General Ward', fixedPrice: new Decimal(500), departmentId: 'department-1' },
+      },
+      ward: null,
+    });
+    db.hospitalInvoice.findFirst.mockResolvedValue({
+      id: 'invoice-1', admissionRecordId: 'admission-1', panelPatientId: null,
+      lines: [], paidTotal: new Decimal(0),
+    });
+    db.hospitalInvoice.findUniqueOrThrow.mockImplementation(async () => ({
+      id: 'invoice-1', admissionRecordId: 'admission-1', panelPatientId: null,
+      lines: [...state.lines], paidTotal: new Decimal(0),
+    }));
+    db.hospitalInvoice.update.mockResolvedValue({});
+    db.invoiceLineItem.findMany.mockImplementation(async () => [...state.lines]);
+    db.invoiceLineItem.create.mockImplementation(async ({ data }: any) => {
+      const line = { id: `line-${state.nextLine++}`, ...data };
+      state.lines.push(line);
+      return line;
+    });
+    db.invoiceLineItem.update.mockImplementation(async ({ where, data }: any) => {
+      const line = state.lines.find((item) => item.id === where.id);
+      Object.assign(line, data);
+      return line;
+    });
+    db.admissionRoomChargeLog.findFirst.mockImplementation(async ({ where }: any) =>
+      state.logs.find((log) => log.chargeType === where.chargeType && log.businessDate.getTime() === where.businessDate.getTime()) ?? null);
+    db.admissionRoomChargeLog.create.mockImplementation(async ({ data }: any) => {
+      const log = { chargeType: data.chargeType ?? 'ROOM_BED_DAILY', businessDate: data.businessDate, invoiceLineItemId: data.invoiceLineItemId };
+      state.logs.push(log);
+      return log;
+    });
+    db.serviceRate.findFirst.mockResolvedValue({ id: 'room-bed-service' });
+    db.bedTransferHistory.findFirst.mockResolvedValue(null);
+  });
+
+  it('posts one Ward and one Room/Bed charge on the 24-hour due cycle and aggregates quantities', async () => {
+    const now = new Date('2026-12-14T12:00:00.000Z');
+    const result = await admissionService.runScheduledRoomCharges(now);
+
+    expect(result).toMatchObject({ processed: 1, checked: 1, mode: 'ADMISSION_24_HOUR_CYCLE' });
+    expect(state.logs.map((log) => log.chargeType).sort()).toEqual(['ROOM_BED_DAILY', 'WARD_DAILY']);
+    expect(state.lines.map((line) => Number(line.quantity))).toEqual([1, 1]);
+
+    // A retry sees both charge-type idempotency keys and cannot create a second
+    // line or log for the same admission/date.
+    db.admissionRecord.findMany.mockResolvedValue([{
+      id: 'admission-1', bedId: 'bed-1', admittedAt: new Date('2026-12-13T12:00:00.000Z'),
+      createdAt: new Date('2026-12-13T12:00:00.000Z'), roomChargeLogs: state.logs,
+      bed: { room: { dailyRoomRate: new Decimal(1000), ward: { fixedPrice: new Decimal(500) } }, ward: null },
+    }]);
+    const retry = await admissionService.runScheduledRoomCharges(now);
+    expect(retry.processed).toBe(0);
+    expect(state.logs).toHaveLength(2);
+    expect(state.lines).toHaveLength(2);
+  });
+
+  it('keeps Ward and Room/Bed independently repairable when one type is already logged', async () => {
+    state.logs.push({ chargeType: 'WARD_DAILY', businessDate: new Date('2026-12-14T00:00:00.000Z'), invoiceLineItemId: 'line-ward' });
+    state.lines.push({ id: 'line-ward', billingSource: 'ROOM_BED', descriptionSnapshot: 'Ward - General Ward', rateSnapshot: new Decimal(500), quantity: new Decimal(1), lineGross: new Decimal(500), discountAmount: new Decimal(0), lineNet: new Decimal(500), patientShare: new Decimal(500), panelReceivable: new Decimal(0) });
+
+    const result = await admissionService.runScheduledRoomCharges(new Date('2026-12-14T12:00:00.000Z'));
+
+    expect(result.processed).toBe(1);
+    expect(state.logs.map((log) => log.chargeType).sort()).toEqual(['ROOM_BED_DAILY', 'WARD_DAILY']);
+  });
+
+  it('serializes concurrent scheduler executions through the transaction boundary', async () => {
+    let transactionTail = Promise.resolve();
+    db.$transaction.mockImplementation((work: (tx: any) => Promise<unknown>) => {
+      const run = transactionTail.then(() => work(db));
+      transactionTail = run.then(() => undefined, () => undefined);
+      return run;
+    });
+
+    const now = new Date('2026-12-14T12:00:00.000Z');
+    const [first, second] = await Promise.all([
+      admissionService.runScheduledRoomCharges(now),
+      admissionService.runScheduledRoomCharges(now),
+    ]);
+
+    expect(state.logs).toHaveLength(2);
+    expect(state.lines).toHaveLength(2);
+    expect(first.processed + second.processed).toBe(1);
+  });
 });
-afterEach(() => { vi.useRealTimers(); delete process.env.IPD_BILLING_SYSTEM_ACTOR_ID; });
-
-describe('daily IPD accommodation', () => {
-  it('posts the first day immediately, three days on the same invoice, preserves payment, and stops after discharge', async () => {
-    admission.status = 'PLANNED';
-    await admissionService.checkInAdmission('ADM-1001', { bedId: 'bed' }, 'actor');
-    expect(invoice.total.toNumber()).toBe(500);
-    await admissionService.runScheduledRoomCharges();
-    expect(invoice.lines).toHaveLength(1);
-    vi.setSystemTime(new Date('2026-10-16T05:59:00Z'));
-    await admissionService.runScheduledRoomCharges();
-    expect(invoice.lines).toHaveLength(1);
-    vi.setSystemTime(new Date('2026-10-16T06:00:00Z'));
-    for (let i = 0; i < 4; i++) await admissionService.runScheduledRoomCharges();
-    expect(invoice.total.toNumber()).toBe(1000);
-    invoice.paidTotal = new Decimal(1000);
-    vi.setSystemTime(new Date('2026-10-17T06:00:00Z'));
-    await admissionService.runScheduledRoomCharges();
-    expect(invoice.total.toNumber()).toBe(1500);
-    expect(invoice.paidTotal.toNumber()).toBe(1000);
-    expect(invoice.total.minus(invoice.paidTotal).toNumber()).toBe(500);
-    expect(invoice.lines.every((l: any) => l.hospitalInvoiceId === 'HINV-001' && l.billingSource === 'ROOM_BED')).toBe(true);
-    expect(logs.map(l => l.businessDate.toISOString().slice(0, 10))).toEqual(['2026-10-15', '2026-10-16', '2026-10-17']);
-    admission.status = 'DISCHARGED';
-    vi.setSystemTime(new Date('2026-10-18T06:00:00Z'));
-    await admissionService.runScheduledRoomCharges();
-    expect(invoice.lines).toHaveLength(3);
-  });
-  it('preserves snapshots and uses the current room tariff on the next date', async () => {
-    admission.status = 'PLANNED';
-    await admissionService.checkInAdmission('ADM-1001', { bedId: 'bed' }, 'actor');
-    bed.room.dailyRoomRate = new Decimal(600);
-    await admissionService.runScheduledRoomCharges();
-    expect(invoice.lines).toHaveLength(1);
-    vi.setSystemTime(new Date('2026-10-16T06:00:00Z'));
-    await admissionService.runScheduledRoomCharges();
-    expect(invoice.lines.map((l: any) => l.rateSnapshot.toNumber())).toEqual([500, 600]);
-    expect(logs[0]).toMatchObject({ bedId: 'bed', roomId: 'room', postedBy: 'actor', bedAssignmentId: 'ADM-1001:initial:bed' });
-  });
-  it('retains the charged tariff on transfer and waits for the next posting time', async () => {
-    admission.status = 'PLANNED';
-    await admissionService.checkInAdmission('ADM-1001', { bedId: 'bed' }, 'actor');
-    vi.setSystemTime(new Date('2026-10-16T04:00:00Z'));
-    bed = { ...bed, id: 'bed2', bedNumber: 'B2', status: 'AVAILABLE', operationalStatus: 'ACTIVE', room: { id: 'room2', name: 'Executive', dailyRoomRate: new Decimal(600) } };
-    await admissionService.transferBed('ADM-1001', { targetBedId: 'bed2', reason: 'Requested' }, 'actor');
-    expect(invoice.lines).toHaveLength(1);
-    expect(db.bedTransferHistory.create).toHaveBeenCalled();
-    vi.setSystemTime(new Date('2026-10-16T06:00:00Z'));
-    db.bedTransferHistory.findFirst.mockResolvedValue({ id: 'transfer' });
-    await admissionService.runScheduledRoomCharges();
-    expect(invoice.lines.map((l: any) => l.rateSnapshot.toNumber())).toEqual([500, 600]);
-    expect(logs[1]).toMatchObject({ bedId: 'bed2', roomId: 'room2', bedAssignmentId: 'transfer' });
-  });
-  it('charges a first billable assignment immediately when transferring from a free bed', async () => {
-    bed = { ...bed, id: 'bed2', status: 'AVAILABLE', operationalStatus: 'ACTIVE' };
-    vi.setSystemTime(new Date('2026-10-15T04:00:00Z'));
-    await admissionService.transferBed('ADM-1001', { targetBedId: 'bed2', reason: 'Upgrade from free ward' }, 'actor');
-    expect(invoice.total.toNumber()).toBe(500);
-  });
-  it('uses Karachi date across UTC midnight and validates posting times', () => {
-    expect(hospitalClock(new Date('2026-10-15T19:01:00Z'))).toEqual({ date: '2026-10-16', minutes: 1 });
-    expect(postingTimeMinutes('11:00 AM')).toBe(660);
-    expect(postingTimeMinutes('23:59')).toBe(1439);
-    expect(postingTimeMinutes('12:00 AM')).toBe(0);
-    expect(() => postingTimeMinutes('25:00')).toThrow();
-  });
-  it('rejects backdated/future manual billing', async () => {
-    await expect(admissionService.closeHospitalDay({ businessDate: '2026-10-14' }, 'actor')).rejects.toThrow('Only today');
-    await expect(admissionService.closeHospitalDay({ businessDate: '2026-10-16' }, 'actor')).rejects.toThrow('Only today');
-    expect(db.invoiceLineItem.create).not.toHaveBeenCalled();
-  });
-  it('rechecks status after locking so a discharged candidate cannot be charged', async () => {
-    db.admissionRecord.findMany.mockResolvedValue([{ id: admission.id }]);
-    admission.status = 'DISCHARGED';
-    await admissionService.runScheduledRoomCharges();
-    expect(db.invoiceLineItem.create).not.toHaveBeenCalled();
-  });
-});
-

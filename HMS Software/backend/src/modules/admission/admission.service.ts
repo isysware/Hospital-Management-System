@@ -2542,7 +2542,19 @@ export const admissionService = {
     if (!actorId) throw new ValidationError('IPD_BILLING_SYSTEM_ACTOR_ID must identify a dedicated system portal user');
 
     const candidates = await prisma.admissionRecord.findMany({
-      where: { status: { in: ['ACTIVE', 'DISCHARGE_PENDING'] }, bedId: { not: null } },
+      // Do not exclude an admission because one charge type already exists.
+      // Ward and Room/Bed are independently idempotent and may need to repair
+      // an incomplete previous cycle under the same admission/date.
+      where: {
+        status: { in: ['ACTIVE', 'DISCHARGE_PENDING'] },
+        bedId: { not: null },
+        bed: {
+          OR: [
+            { room: { dailyRoomRate: { gt: 0 } } },
+            { ward: { fixedPrice: { gt: 0 } } },
+          ],
+        },
+      },
       select: {
         id: true,
         bedId: true,
@@ -2595,9 +2607,9 @@ export const admissionService = {
           // Both functions are independently idempotent by admission/date/type.
           // Passing dueAt preserves the patient's original 24-hour cadence even
           // when the cron request arrives a few minutes late.
-          await postWardDailyChargeIfApplicable(tx, current.id, current.bedId, actorId, undefined, dueAt);
-          await postInitialRoomChargeIfApplicable(tx, current.id, current.bedId, actorId, dueAt);
-          processed++;
+          const wardLine = await postWardDailyChargeIfApplicable(tx, current.id, current.bedId, actorId, undefined, dueAt);
+          const roomLine = await postInitialRoomChargeIfApplicable(tx, current.id, current.bedId, actorId, dueAt);
+          if (wardLine || roomLine) processed++;
         }, { maxWait: 5000, timeout: 15000 });
       } catch (error) {
         failures.push(candidate.id);

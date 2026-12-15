@@ -14,18 +14,26 @@ const { db, api } = vi.hoisted(() => ({ api: { get: vi.fn() }, db: {
 } }));
 vi.mock('@/modules/notifications/notifications.service', () => ({ notificationsService: { createNotification: vi.fn() } }));
 vi.mock('@/db/client', () => ({ prisma: { ...db, $transaction: (fn: any) => fn(db) } }));
-vi.mock('@/shared/idGenerator', () => ({ generateAdmissionNumber: () => 'ADM-TEST', generateInvoiceNumber: () => 'INV-TEST' }));
+vi.mock('@/shared/idGenerator', () => ({
+  generateAdmissionNumber: () => 'ADM-TEST',
+  generateInvoiceNumber: () => 'INV-TEST',
+  resolveCurrentMasterShift: vi.fn().mockResolvedValue({ id: 'shift-test', code: 'TEST', name: 'Test' }),
+}));
 vi.mock('../../frontend/src/services/apiClient', () => ({ default: api }));
 vi.mock('../../frontend/src/services/patientRegistryService', () => ({ getPatientById: () => undefined, getAllPatients: () => [] }));
 import { admissionService } from '../src/modules/admission/admission.service';
 import { admissionBillingService } from '../src/modules/frontdesk/admissionBilling.service';
+import { queryClient } from '../../frontend/src/queryClient';
 import { fetchInvoiceDetail } from '../../frontend/src/services/invoiceService';
 import { fetchAdmissionLedger } from '../../frontend/src/services/admissionBillingService';
 import { fetchAdmissions } from '../../frontend/src/services/admissionService';
+import { resolveCurrentMasterShift } from '../src/shared/idGenerator';
 
 const admission = { id: 'admission', departmentId: 'department', bedId: 'bed', medicationMode: 'HOSPITAL_MANAGED', status: 'PLANNED', dischargeClearances: [{}] };
 beforeEach(() => {
   vi.resetAllMocks();
+  vi.mocked(resolveCurrentMasterShift).mockResolvedValue({ id: 'shift-test', code: 'TEST', name: 'Test' } as any);
+  queryClient.clear();
   db.admissionRecord.create.mockImplementation(async ({ data }) => ({ id: 'admission', ...data }));
   db.admissionRecord.findUnique.mockResolvedValue({ ...admission });
   db.admissionRecord.update.mockImplementation(async () => { const active = { ...admission, status: 'ACTIVE' }; db.admissionRecord.findUnique.mockResolvedValue(active); return active; });
@@ -115,7 +123,7 @@ describe('Admission portal read-only ledger', () => {
     expect(db.bed.update).not.toHaveBeenCalled();
     api.get.mockResolvedValue({ data: { data: raw } });
     const ledger = await fetchAdmissionLedger('admission', true);
-    expect(api.get).toHaveBeenCalledWith('/admissions/admission/ledger');
+    expect(api.get).toHaveBeenCalledWith('/admissions/admission/ledger', expect.objectContaining({ signal: expect.any(AbortSignal) }));
     expect(ledger.summary).toEqual({ totalCharges: 5000, totalPaid: paid, outstandingBalance: outstanding, availableCredit: credit });
   });
   it('allows Admission to read ledgers but rejects collecting payments', () => {
@@ -145,7 +153,7 @@ describe('Discharged patients directory', () => {
   it('loads discharged dates and patient identity through the real admission API mapping', async () => {
     api.get.mockResolvedValue({ data: { data: [{ id: 'admission', status: 'DISCHARGED', dischargedAt: '2026-09-22T10:00:00Z', panelPatient: { fullName: 'Patient', mrNumber: 'MR-123' } }] } });
     const rows = await fetchAdmissions({ status: 'DISCHARGED' });
-    expect(api.get).toHaveBeenCalledWith('/admissions', { params: { status: 'DISCHARGED' } });
+    expect(api.get).toHaveBeenCalledWith('/admissions', expect.objectContaining({ params: { status: 'DISCHARGED' }, signal: expect.any(AbortSignal) }));
     expect(rows[0].patientMrNumber).toBe('MR-123');
     expect(rows[0].dischargedAt).not.toBe('');
   });

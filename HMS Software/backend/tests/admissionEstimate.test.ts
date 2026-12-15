@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => {
     ward: { findUnique: vi.fn() },
     paymentReceipt: { create: vi.fn() },
     userCashBalance: { create: vi.fn() },
+    admissionRoomChargeLog: { findFirst: vi.fn(), create: vi.fn() },
   };
   return { tx, get: vi.fn() };
 });
@@ -17,6 +18,7 @@ vi.mock('@/db/client', () => ({ prisma: { $transaction: (callback: any) => callb
 vi.mock('@/shared/idGenerator', () => ({
   generateAdmissionNumber: () => 'ADM-TEST', generateInvoiceNumber: () => 'INV-TEST',
   generateReceiptNumber: () => 'REC-TEST', generateMedicineRequestNumber: () => 'REQ-TEST',
+  resolveCurrentMasterShift: vi.fn().mockRejectedValue(new Error('No configured test shift')),
 }));
 vi.mock('../../frontend/src/services/apiClient', () => ({ default: { get: mocks.get } }));
 vi.mock('../../frontend/src/services/patientRegistryService', () => ({ getPatientById: () => undefined }));
@@ -24,9 +26,11 @@ import { admissionService } from '../src/modules/admission/admission.service';
 import { createPlannedAdmissionSchema } from '../src/modules/admission/admission.schemas';
 import { fetchInvoiceDetail } from '../../frontend/src/services/invoiceService';
 import { invoicePaymentStatus } from '../src/shared/invoicePaymentStatus';
+import { queryClient } from '../../frontend/src/queryClient';
 
 beforeEach(() => {
   vi.clearAllMocks();
+  queryClient.clear();
   mocks.tx.admissionRecord.create.mockImplementation(async ({ data }) => ({ id: 'admission', ...data }));
   mocks.tx.hospitalInvoice.create.mockImplementation(async ({ data }) => ({ id: 'invoice', ...data }));
   mocks.tx.serviceRate.findFirst.mockResolvedValue({ id: 'configured-service' });
@@ -34,6 +38,7 @@ beforeEach(() => {
   mocks.tx.invoiceLineItem.create.mockImplementation(async ({ data }) => ({ id: 'line', ...data }));
   mocks.tx.ward.findUnique.mockResolvedValue({ id: 'ward', departmentId: 'department', fixedPrice: new Decimal(750) });
   mocks.tx.hospitalInvoice.findFirst.mockResolvedValue({ id: 'invoice', lines: [], total: new Decimal(0), paidTotal: new Decimal(0) });
+  mocks.tx.admissionRoomChargeLog.findFirst.mockResolvedValue(null);
 });
 
 const base = { departmentId: 'department', selfPayEncounterId: 'patient', medicationMode: 'SELF' as const };

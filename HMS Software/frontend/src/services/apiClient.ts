@@ -2,22 +2,13 @@ import { invalidateAfterMutation } from '../mutationInvalidation';
 import { getSessionScope, getSessionSignal, endSession, onSessionReset } from '../sessionScope';
 import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from 'axios';
 
-const isLocalhost =
-  typeof window !== 'undefined' &&
-  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
-
-// Vite development sessions must stay on the local HMS backend even when the
-// frontend is opened through a LAN IP. Production builds continue to use the
-// hosted API unless VITE_API_BASE_URL explicitly overrides it.
-const isDevelopmentBuild = Boolean((import.meta as any).env?.DEV);
-
-const DEFAULT_API_URL = isDevelopmentBuild || isLocalhost
-  ? 'http://localhost:5000/api/v1'
-  : 'https://api.hms.isywarecloud.com/api/v1';
-
-const BASE_URL =
-  ((import.meta as any).env && (import.meta as any).env.VITE_API_BASE_URL) ||
-  DEFAULT_API_URL;
+// Development uses Vite's /api proxy, so the local backend address is kept in
+// vite.config.ts and is never emitted into the production JavaScript bundle.
+// Production uses the explicit deployment override when supplied, otherwise
+// the canonical HMS API origin.
+const viteEnv = (import.meta as any).env || {};
+const DEFAULT_API_URL = viteEnv.DEV ? '/api/v1' : 'https://api.hms.isywarecloud.com/api/v1';
+const BASE_URL = viteEnv.VITE_API_BASE_URL || DEFAULT_API_URL;
 
 export const apiClient: AxiosInstance = axios.create({
   baseURL: BASE_URL,

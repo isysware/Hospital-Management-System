@@ -96,6 +96,7 @@ export const admissionReportsService = {
       createdAt: { gte: start, lte: end },
       ...(query.departmentId ? { departmentId: query.departmentId } : {}),
       ...(query.doctorStaffId ? { doctorStaffId: query.doctorStaffId } : {}),
+      ...(query.shiftId ? { admissionShiftId: query.shiftId } : {}),
       ...(query.status ? { status: query.status } : {}),
       ...(query.payerType === 'PANEL' ? { panelPatientId: { not: null } } : {}),
       ...(query.payerType === 'SELF_PAY' ? { panelPatientId: null } : {}),
@@ -275,6 +276,7 @@ export const admissionReportsService = {
         admittedAt: { not: null, gte: start, lte: end },
         ...(query.departmentId ? { departmentId: query.departmentId } : {}),
         ...(query.doctorStaffId ? { doctorStaffId: query.doctorStaffId } : {}),
+        ...(query.shiftId ? { admissionShiftId: query.shiftId } : {}),
         ...(query.status ? { status: query.status } : {}),
       },
       include: { ...patientNameSelect, department: { select: { name: true } } },
@@ -438,6 +440,7 @@ export const admissionReportsService = {
         ...(query.departmentId ? { departmentId: query.departmentId } : {}),
         ...(query.wardId ? { bed: { OR: [{ wardId: query.wardId }, { room: { wardId: query.wardId } }] } } : {}),
         ...(query.doctorStaffId ? { doctorStaffId: query.doctorStaffId } : {}),
+        ...(query.shiftId ? { admissionShiftId: query.shiftId } : {}),
       },
       include: {
         ...patientNameSelect,

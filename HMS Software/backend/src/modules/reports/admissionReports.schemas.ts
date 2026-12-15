@@ -14,6 +14,7 @@ export type AdmissionDailySummaryQuery = z.infer<typeof admissionDailySummaryQue
 export const admissionRegisterQuerySchema = dateRangeSchema.extend({
   departmentId: z.string().uuid().optional(),
   doctorStaffId: z.string().uuid().optional(),
+  shiftId: z.string().uuid().optional(),
   wardId: z.string().uuid().optional(),
   status: z.enum(['PLANNED', 'CONFIRMED', 'ACTIVE', 'DISCHARGE_PENDING', 'DISCHARGED', 'CANCELLED']).optional(),
   payerType: z.enum(['PANEL', 'SELF_PAY']).optional(),
@@ -42,6 +43,7 @@ export type BedTransferHistoryQuery = z.infer<typeof bedTransferHistoryQuerySche
 export const lengthOfStayQuerySchema = dateRangeSchema.extend({
   departmentId: z.string().uuid().optional(),
   doctorStaffId: z.string().uuid().optional(),
+  shiftId: z.string().uuid().optional(),
   status: z.enum(['PLANNED', 'CONFIRMED', 'ACTIVE', 'DISCHARGE_PENDING', 'DISCHARGED', 'CANCELLED']).optional(),
 });
 export type LengthOfStayQuery = z.infer<typeof lengthOfStayQuerySchema>;
@@ -64,6 +66,7 @@ export const dischargeClearanceQuerySchema = dateRangeSchema.extend({
   departmentId: z.string().uuid().optional(),
   wardId: z.string().uuid().optional(),
   doctorStaffId: z.string().uuid().optional(),
+  shiftId: z.string().uuid().optional(),
   clinicalStatus: z.enum(['READY', 'NOT_READY']).optional(),
   hospitalClearance: z.enum(['PENDING', 'CLEARED', 'NOT_APPLICABLE']).optional(),
   pharmacyClearance: z.enum(['PENDING', 'CLEARED', 'NOT_APPLICABLE']).optional(),
@@ -78,6 +81,7 @@ export const admissionSummaryQuerySchema = dateRangeSchema.extend({
   departmentId: z.string().uuid().optional(),
   wardId: z.string().uuid().optional(),
   doctorStaffId: z.string().uuid().optional(),
+  shiftId: z.string().uuid().optional(),
   status: admissionStatusEnum.optional(),
 });
 export type AdmissionSummaryQuery = z.infer<typeof admissionSummaryQuerySchema>;
@@ -98,6 +102,7 @@ export const transferLosQuerySchema = dateRangeSchema.extend({
   departmentId: z.string().uuid().optional(),
   wardId: z.string().uuid().optional(),
   doctorStaffId: z.string().uuid().optional(),
+  shiftId: z.string().uuid().optional(),
 });
 export type TransferLosQuery = z.infer<typeof transferLosQuerySchema>;
 

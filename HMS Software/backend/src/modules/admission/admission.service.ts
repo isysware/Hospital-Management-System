@@ -37,6 +37,7 @@ import {
   generateMedicineRequestNumber,
   generateMrNumber,
   generateReceiptNumber,
+  resolveCurrentMasterShift,
 } from '@/shared/idGenerator';
 
 /* Recomputes and persists a HospitalInvoice's aggregate totals from its current line items (v7.2 §2.2 — always scoped to ONE department invoice). Shared by every action that appends a line item to an admission's department invoice, so `addAdmissionService` and `closeHospitalDay` can never drift on how a total/status is derived from its lines. */
@@ -481,6 +482,15 @@ export const admissionService = {
         if (rmo.category !== 'RMO') throw new ValidationError('Selected staff is not an RMO');
       }
 
+      // Capture the master shift active at IPD intake. If no active shift is
+      // configured yet, keep the admission valid and leave it unassigned.
+      let admissionShiftId: string | null = null;
+      try {
+        admissionShiftId = (await resolveCurrentMasterShift(tx)).id;
+      } catch (shiftErr) {
+        console.warn('IPD admission shift could not be resolved; keeping it unassigned:', shiftErr);
+      }
+
       const admissionNumber = await generateAdmissionNumber(tx);
 
       const admission = await tx.admissionRecord.create({
@@ -490,6 +500,7 @@ export const admissionService = {
           selfPayEncounterId,
           departmentId,
           doctorStaffId: body.doctorStaffId ?? null,
+          admissionShiftId,
           rmoStaffId: body.rmoStaffId ?? null,
           bedId: body.preferredBedId ?? null,
           status: 'PLANNED',
@@ -510,6 +521,7 @@ export const admissionService = {
           selfPayEncounter: true,
           department: true,
           doctor: true,
+          admissionShift: true,
           rmo: true,
           bed: { include: { room: { include: { ward: true } }, ward: true } },
         },
@@ -635,6 +647,7 @@ export const admissionService = {
     }
     if (query.departmentId) where.departmentId = query.departmentId;
     if (query.doctorStaffId) where.doctorStaffId = query.doctorStaffId;
+    if (query.shiftId) where.admissionShiftId = query.shiftId;
     if (query.rmoStaffId) where.rmoStaffId = query.rmoStaffId;
 
     if (query.search) {
@@ -653,6 +666,7 @@ export const admissionService = {
         selfPayEncounter: { select: { id: true, fullName: true, phone: true } },
         department: { select: { id: true, name: true } },
         doctor: { select: { id: true, fullName: true, designation: true } },
+        admissionShift: { select: { id: true, code: true, name: true } },
         rmo: { select: { id: true, fullName: true, designation: true } },
         bed: {
           select: {
@@ -679,6 +693,7 @@ export const admissionService = {
         selfPayEncounter: true,
         department: true,
         doctor: true,
+        admissionShift: { select: { id: true, code: true, name: true } },
         rmo: true,
         bed: { include: { room: { include: { ward: true } }, ward: true } },
         bedTransfers: {

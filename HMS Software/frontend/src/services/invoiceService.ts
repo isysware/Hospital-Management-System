@@ -162,6 +162,7 @@ function resolveMrNumber(raw: Record<string, any>): string {
 function toInvoiceSummary(raw: Record<string, any>): InvoiceSummary {
   const isPanel = Boolean(raw.panelPatientId || raw.corporatePanelId || Number(raw.panelReceivable ?? 0) > 0);
   const patient = raw.panelPatient || raw.selfPayEncounter || raw.admissionRecord?.panelPatient || raw.admissionRecord?.selfPayEncounter;
+  const admissionShift = raw.admissionRecord?.admissionShift;
   const patientPhone = patient?.phone || raw.patientPhone || raw.phone || '';
   const patientCnic = patient?.cnicOrPassport || raw.patientCnic || raw.cnicOrPassport || '';
   const doctor = raw.doctor || raw.appointment?.doctor || raw.admissionRecord?.doctor;
@@ -230,9 +231,11 @@ function toInvoiceSummary(raw: Record<string, any>): InvoiceSummary {
     queueNumber: raw.queueNumber || null,
     queueSequence: raw.queueSequence || null,
     queueDate: raw.queueDate ? String(raw.queueDate).slice(0, 10) : null,
-    queueShiftId: raw.queueShiftId || null,
-    queueShiftCode: raw.queueShiftCode || null,
-    queueShiftName: raw.queueShiftName || null,
+    // IPD invoices inherit the immutable intake shift from their admission;
+    // OPD/queue invoices continue using their own queue shift snapshot.
+    queueShiftId: raw.queueShiftId || raw.appointment?.queueShiftId || raw.admissionRecord?.admissionShiftId || null,
+    queueShiftCode: raw.queueShiftCode || raw.appointment?.queueShiftCode || admissionShift?.code || null,
+    queueShiftName: raw.queueShiftName || raw.appointment?.queueShiftName || admissionShift?.name || null,
     status,
     patientName: patient?.fullName || 'Walk-in Patient',
     patientMr: resolveMrNumber(raw),

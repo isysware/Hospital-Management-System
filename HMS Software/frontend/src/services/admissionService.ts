@@ -34,8 +34,11 @@ export interface AdmissionRecord {
   payerType: 'Corporate / Panel' | 'Self Pay';
   departmentId: string;
   departmentName: string;
-  doctorId: string;
+  doctorId: string | null;
   doctorName: string;
+  admissionShiftId: string | null;
+  admissionShiftCode?: string | null;
+  admissionShiftName?: string | null;
   rmoId?: string | null;
   rmoName?: string | null;
   bedId: string | null;
@@ -317,6 +320,9 @@ function toAdmissionRecord(raw: Record<string, any>): AdmissionRecord {
     departmentName: raw.department?.name || '',
     doctorId: raw.doctorStaffId,
     doctorName: raw.doctor?.fullName || '',
+    admissionShiftId: raw.admissionShiftId || null,
+    admissionShiftCode: raw.admissionShift?.code || null,
+    admissionShiftName: raw.admissionShift?.name || null,
     rmoId: raw.rmoStaffId || raw.rmo?.id || null,
     rmoName: raw.rmo?.fullName || '',
     bedId: raw.bedId || null,
@@ -481,7 +487,7 @@ function toAdmissionDetail(raw: Record<string, any>): AdmissionDetail {
   };
 }
 
-export const fetchAdmissionsOptions = (params?: { status?: AdmissionStatus; search?: string }) => ({
+export const fetchAdmissionsOptions = (params?: { status?: AdmissionStatus; search?: string; doctorStaffId?: string; shiftId?: string }) => ({
       queryKey: queryKeys.admissions.list(params || {}), staleTime: 15_000,
       queryFn: async ({ signal }: { signal: AbortSignal }) => {
 
@@ -491,7 +497,7 @@ export const fetchAdmissionsOptions = (params?: { status?: AdmissionStatus; sear
       },
     });
 
-export async function fetchAdmissions(params?: { status?: AdmissionStatus; search?: string }): Promise<AdmissionRecord[]> {
+export async function fetchAdmissions(params?: { status?: AdmissionStatus; search?: string; doctorStaffId?: string; shiftId?: string }): Promise<AdmissionRecord[]> {
   try {
 
     return await queryClient.fetchQuery(fetchAdmissionsOptions(params));

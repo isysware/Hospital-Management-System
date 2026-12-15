@@ -1158,6 +1158,7 @@ model Shift {
   tokenAppointments Appointment[]        @relation("AppointmentTokenShift")
   tokenInvoices     HospitalInvoice[]    @relation("HospitalInvoiceTokenShift")
   tokenSequences    ShiftQueueSequence[] @relation("ShiftQueueSequenceMasterShift")
+  admissionIntakes  AdmissionRecord[]    @relation("AdmissionIntakeShift")
 
   assignedStaff Staff[]
 
@@ -1791,6 +1792,8 @@ model AdmissionRecord {
   department                Department        @relation(fields: [departmentId], references: [id])
   doctorStaffId             String?           @map("doctor_staff_id") // optional at planning time — a doctor may be assigned later at the Admission Portal
   doctor                    Staff?            @relation("AdmissionDoctor", fields: [doctorStaffId], references: [id])
+  admissionShiftId          String?           @map("admission_shift_id")
+  admissionShift            Shift?            @relation("AdmissionIntakeShift", fields: [admissionShiftId], references: [id], onDelete: SetNull)
   rmoStaffId                String?           @map("rmo_staff_id")
   rmo                       Staff?            @relation("AdmissionRmo", fields: [rmoStaffId], references: [id])
   bedId                     String?           @map("bed_id") // NULL until bed assignment / confirm arrival
@@ -1844,6 +1847,7 @@ model AdmissionRecord {
 
   @@index([status])
   @@index([bedId])
+  @@index([admissionShiftId])
   @@map("admission_records")
 }
 

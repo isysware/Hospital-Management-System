@@ -10,6 +10,8 @@ import { Department } from '../../types/department';
 import { fetchAdmissions, AdmissionRecord } from '../../services/admissionService';
 import { CheckInAdmissionModal } from './CheckInAdmissionModal';
 import { AdmissionDetailModal } from './AdmissionDetailModal';
+import { fetchShiftsOptions } from '../../services/shiftService';
+import { fetchStaffUsersOptions } from '../../services/staffUserService';
 
 interface PlannedAdmissionsViewProps {
   title: string;
@@ -26,7 +28,12 @@ export const PlannedAdmissionsView: React.FC<PlannedAdmissionsViewProps> = ({
 }) => {
   const allDepartments = useQuery(fetchDepartmentsOptions()).data || [];
   const departments = useMemo(() => allDepartments.filter((d) => d.status === 'Active'), [allDepartments]);
+  const allStaff = useQuery(fetchStaffUsersOptions()).data || [];
+  const doctors = useMemo(() => allStaff.filter((s) => s.staffCategory === 'Doctor' && s.status === 'ACTIVE'), [allStaff]);
+  const shifts = useQuery(fetchShiftsOptions()).data || [];
   const [departmentFilter, setDepartmentFilter] = useState('');
+  const [doctorFilter, setDoctorFilter] = useState('');
+  const [shiftFilter, setShiftFilter] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
 
   const plannedQuery = useQuery(fetchAdmissionsOptions({ status: 'PLANNED' }));
@@ -43,6 +50,8 @@ export const PlannedAdmissionsView: React.FC<PlannedAdmissionsViewProps> = ({
     const q = searchTerm.trim().toLowerCase();
     return admissions.filter((a) => {
       if (departmentFilter && a.departmentId !== departmentFilter) return false;
+      if (doctorFilter && a.doctorId !== doctorFilter) return false;
+      if (shiftFilter && a.admissionShiftId !== shiftFilter) return false;
       if (
         q &&
         !(
@@ -55,7 +64,7 @@ export const PlannedAdmissionsView: React.FC<PlannedAdmissionsViewProps> = ({
       }
       return true;
     });
-  }, [admissions, departmentFilter, searchTerm]);
+  }, [admissions, departmentFilter, doctorFilter, searchTerm, shiftFilter]);
 
   return (
     <div className="space-y-4 pb-8 text-slate-800">
@@ -120,12 +129,32 @@ export const PlannedAdmissionsView: React.FC<PlannedAdmissionsViewProps> = ({
             ))}
           </select>
 
+          <select
+            value={doctorFilter}
+            onChange={(e) => setDoctorFilter(e.target.value)}
+            className="text-xs px-3 py-2 border border-[#c2e7db] rounded-lg bg-white focus:outline-hidden focus:ring-1 focus:ring-[#08775A] text-[#111827] font-medium cursor-pointer"
+          >
+            <option value="">All Doctors</option>
+            {doctors.map((d) => <option key={d.id} value={d.id}>{d.fullName}</option>)}
+          </select>
+
+          <select
+            value={shiftFilter}
+            onChange={(e) => setShiftFilter(e.target.value)}
+            className="text-xs px-3 py-2 border border-[#c2e7db] rounded-lg bg-white focus:outline-hidden focus:ring-1 focus:ring-[#08775A] text-[#111827] font-medium cursor-pointer"
+          >
+            <option value="">All Shifts</option>
+            {shifts.filter((s) => s.status === 'ACTIVE').map((s) => <option key={s.id} value={s.id}>{s.name} ({s.code})</option>)}
+          </select>
+
           {/* Reset Filters */}
-          {(searchTerm || departmentFilter) && (
+          {(searchTerm || departmentFilter || doctorFilter || shiftFilter) && (
             <button
               type="button"
               onClick={() => {
                 setDepartmentFilter('');
+                setDoctorFilter('');
+                setShiftFilter('');
                 setSearchTerm('');
               }}
               className="inline-flex items-center gap-1 px-3 py-2 text-xs font-semibold text-rose-600 hover:text-rose-800 hover:bg-rose-50 rounded-lg transition-colors cursor-pointer shrink-0"

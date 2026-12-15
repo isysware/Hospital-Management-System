@@ -11,6 +11,7 @@ import { StaffUser } from '../../types/staffUser';
 import { fetchAdmissions, AdmissionRecord, AdmissionStatus } from '../../services/admissionService';
 import { formatPKR } from '../../utils/formatters';
 import { AdmissionDetailModal } from './AdmissionDetailModal';
+import { fetchShiftsOptions } from '../../services/shiftService';
 
 interface ActiveAdmissionsViewProps {
   title: string;
@@ -37,9 +38,11 @@ export const ActiveAdmissionsView: React.FC<ActiveAdmissionsViewProps> = ({
   const allStaff = useQuery(fetchStaffUsersOptions()).data || [];
   const departments = useMemo(() => allDepartments.filter((d) => d.status === 'Active'), [allDepartments]);
   const doctors = useMemo(() => allStaff.filter((s) => s.staffCategory === 'Doctor' && s.status === 'ACTIVE'), [allStaff]);
+  const shifts = useQuery(fetchShiftsOptions()).data || [];
 
   const [departmentFilter, setDepartmentFilter] = useState('');
   const [doctorFilter, setDoctorFilter] = useState('');
+  const [shiftFilter, setShiftFilter] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
 
   const admissionQuery = useQuery(fetchAdmissionsOptions(statusFilter !== 'ALL' ? { status: statusFilter as AdmissionStatus } : undefined));
@@ -55,6 +58,7 @@ export const ActiveAdmissionsView: React.FC<ActiveAdmissionsViewProps> = ({
     return admissions.filter((a) => {
       if (departmentFilter && a.departmentId !== departmentFilter) return false;
       if (doctorFilter && a.doctorId !== doctorFilter) return false;
+      if (shiftFilter && a.admissionShiftId !== shiftFilter) return false;
       if (
         q &&
         !(
@@ -67,11 +71,12 @@ export const ActiveAdmissionsView: React.FC<ActiveAdmissionsViewProps> = ({
       }
       return true;
     });
-  }, [admissions, departmentFilter, doctorFilter, searchTerm]);
+  }, [admissions, departmentFilter, doctorFilter, searchTerm, shiftFilter]);
 
   const resetFilters = () => {
     setDepartmentFilter('');
     setDoctorFilter('');
+    setShiftFilter('');
     setSearchTerm('');
   };
 
@@ -184,8 +189,17 @@ export const ActiveAdmissionsView: React.FC<ActiveAdmissionsViewProps> = ({
             ))}
           </select>
 
+          <select
+            value={shiftFilter}
+            onChange={(e) => setShiftFilter(e.target.value)}
+            className="text-xs px-3 py-2 border border-[#c2e7db] rounded-lg bg-white focus:outline-hidden focus:ring-1 focus:ring-[#08775A] text-[#111827] font-medium cursor-pointer"
+          >
+            <option value="">All Shifts</option>
+            {shifts.filter((s) => s.status === 'ACTIVE').map((s) => <option key={s.id} value={s.id}>{s.name} ({s.code})</option>)}
+          </select>
+
           {/* Reset Filters */}
-          {(searchTerm || departmentFilter || doctorFilter) && (
+          {(searchTerm || departmentFilter || doctorFilter || shiftFilter) && (
             <button
               type="button"
               onClick={resetFilters}

@@ -200,6 +200,7 @@ export const listAdmissionsQuerySchema = z.object({
     .optional(),
   departmentId: z.string().uuid().optional(),
   doctorStaffId: z.string().uuid().optional(),
+  shiftId: z.string().uuid().optional(),
   rmoStaffId: z.string().uuid().optional(),
   search: z.string().optional(),
 });

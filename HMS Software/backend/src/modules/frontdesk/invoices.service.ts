@@ -1144,7 +1144,19 @@ export const invoicesService = {
         { admissionRecord: { doctorStaffId: query.doctorStaffId } },
       ] }];
     }
-    if (query.shiftId) where.queueShiftId = query.shiftId;
+    if (query.shiftId) {
+      const shiftFilter: Prisma.HospitalInvoiceWhereInput = {
+        OR: [
+          { queueShiftId: query.shiftId },
+          { appointment: { queueShiftId: query.shiftId } },
+          // IPD admissions keep the immutable intake shift on the admission
+          // record; their invoice queue shift is intentionally not recomputed.
+          { admissionRecord: { admissionShiftId: query.shiftId } },
+        ],
+      };
+      const existingAnd = Array.isArray(where.AND) ? where.AND : where.AND ? [where.AND] : [];
+      where.AND = [...existingAnd, shiftFilter];
+    }
 
     if (query.date && query.transactions !== 'true') {
       const startOfDay = new Date(`${query.date}T00:00:00.000Z`);
@@ -1229,6 +1241,8 @@ export const invoicesService = {
           select: {
             id: true,
             admissionNumber: true,
+            admissionShiftId: true,
+            admissionShift: { select: { id: true, code: true, name: true } },
             panelPatient: {
               select: { id: true, fullName: true, mrNumber: true, phone: true, cnicOrPassport: true },
             },

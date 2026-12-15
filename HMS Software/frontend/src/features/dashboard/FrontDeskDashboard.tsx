@@ -1,6 +1,7 @@
 import { cashBalanceOptions, appointmentListOptions, rawInvoiceListOptions } from '../../services/frontdeskApiService';
 import { fetchAdmissionsOptions } from '../../services/admissionService';
 import { fetchPatientsOptions } from '../../services/patientRegistryService';
+import { fetchShiftsOptions } from '../../services/shiftService';
 import { useQuery } from '@tanstack/react-query';
 import { queryKeys } from '../../queryClient';
 import React, { useEffect, useState, useMemo } from 'react';
@@ -89,7 +90,7 @@ interface DashboardState {
   recentPatients: Array<{ id: string; name: string; mrn: string; payerType: string; registeredAt: string }>;
   recentInvoices: Array<{ id: string; invoiceNumber: string; patient: string; encounterType: string; net: number; paid: number; due: number; status: string; createdAt: string }>;
   recentAdmissions: Array<{ id: string; admissionNumber: string; patient: string; mrn: string; department: string; doctor: string; bed: string; status: string; admittedAt: string }>;
-  recentTransactions: Array<{ id: string; receiptNumber: string | null; invoiceNumber: string | null; amount: number; method: string; occurredAt: string }>;
+  recentTransactions: Array<{ id: string; receiptNumber: string | null; invoiceNumber: string | null; invoiceId?: string | null; shiftId?: string | null; amount: number; method: string; occurredAt: string }>;
 }
 
 const EMPTY_STATE: DashboardState = {
@@ -152,6 +153,7 @@ export const FrontDeskDashboard: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'invoices' | 'admissions' | 'transactions'>('invoices');
   const [tableSearch, setTableSearch] = useState('');
   const [timeframe, setTimeframe] = useState<'7d' | '14d' | '30d' | 'today'>('7d');
+  const [shiftId, setShiftId] = useState('');
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
   const [tableFilter, setTableFilter] = useState<'ALL' | 'OPD' | 'OBSERVATION' | 'EMERGENCY' | 'CUSTOM'>('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'PAID' | 'PARTIALLY_PAID' | 'UNPAID'>('ALL');
@@ -166,6 +168,7 @@ export const FrontDeskDashboard: React.FC = () => {
   const cashQuery = useQuery(cashBalanceOptions());
   const admissionsQuery = useQuery(fetchAdmissionsOptions());
   const patientsQuery = useQuery(fetchPatientsOptions());
+  const shiftsQuery = useQuery(fetchShiftsOptions());
   const dashboardData = useMemo(() => {
     const appointmentsRes = appointmentsQuery.data;
     const invoicesRes = invoicesQuery.data;
@@ -249,6 +252,8 @@ export const FrontDeskDashboard: React.FC = () => {
         id: t.id,
         receiptNumber: t.receiptNumber,
         invoiceNumber: t.invoiceNumber,
+        invoiceId: t.hospitalInvoiceId ?? t.invoiceId ?? null,
+        shiftId: t.shiftId ?? null,
         amount: (t.direction === 'OUT' ? -1 : 1) * Number(t.amount ?? 0),
         method: t.paymentMethod,
         occurredAt: t.occurredAt,
@@ -275,6 +280,19 @@ export const FrontDeskDashboard: React.FC = () => {
   }, [today, appointmentsQuery.data, invoicesQuery.data, cashQuery.data, admissionsQuery.data, patientsQuery.data]);
   const data = dashboardData?.data || EMPTY_STATE;
   const rawInvoices = dashboardData?.rawInvoices || [];
+  const chartInvoices = useMemo(() => {
+    if (!shiftId) return rawInvoices;
+    return rawInvoices.filter((inv: any) =>
+      inv.queueShiftId === shiftId ||
+      inv.appointment?.queueShiftId === shiftId ||
+      inv.admissionRecord?.admissionShiftId === shiftId
+    );
+  }, [rawInvoices, shiftId]);
+  const chartInvoiceIds = useMemo(() => new Set(chartInvoices.map((inv: any) => inv.id)), [chartInvoices]);
+  const chartTransactions = useMemo(() => {
+    if (!shiftId) return data.recentTransactions;
+    return data.recentTransactions.filter((tx: any) => tx.shiftId === shiftId || (tx.invoiceId && chartInvoiceIds.has(tx.invoiceId)));
+  }, [data.recentTransactions, chartInvoiceIds, shiftId]);
   const loading = [appointmentsQuery, invoicesQuery, cashQuery, admissionsQuery, patientsQuery].some(q => q.isPending);
   const error = [appointmentsQuery, invoicesQuery, cashQuery, admissionsQuery, patientsQuery].find(q => q.error)?.error?.message || null;
   const fetchDashboard = async () => { await Promise.all([appointmentsQuery.refetch(), invoicesQuery.refetch(), cashQuery.refetch(), admissionsQuery.refetch(), patientsQuery.refetch()]); };
@@ -303,12 +321,12 @@ export const FrontDeskDashboard: React.FC = () => {
         { label: '20:00+', startH: 20, endH: 24 },
       ];
 
-      const todayInvoices = rawInvoices.filter((inv) => {
+      const todayInvoices = chartInvoices.filter((inv) => {
         if (!inv.createdAt) return false;
         return formatDateISO(new Date(inv.createdAt)) === todayIso;
       });
 
-      const todayTx = (data.recentTransactions || []).filter((tx: any) => {
+      const todayTx = (chartTransactions || []).filter((tx: any) => {
         if (!tx.occurredAt) return false;
         return formatDateISO(new Date(tx.occurredAt)) === todayIso;
       });
@@ -358,12 +376,12 @@ export const FrontDeskDashboard: React.FC = () => {
       const dayLabel = i === 0 ? 'Today' : d.toLocaleDateString('en-US', { day: 'numeric', month: 'short' });
       const fullDate = d.toLocaleDateString('en-US', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 
-      const dayInvoices = rawInvoices.filter((inv) => {
+      const dayInvoices = chartInvoices.filter((inv) => {
         if (!inv.createdAt) return false;
         return formatDateISO(new Date(inv.createdAt)) === dateStr;
       });
 
-      const dayTx = (data.recentTransactions || []).filter((tx: any) => {
+      const dayTx = (chartTransactions || []).filter((tx: any) => {
         if (!tx.occurredAt) return false;
         return formatDateISO(new Date(tx.occurredAt)) === dateStr;
       });
@@ -397,14 +415,14 @@ export const FrontDeskDashboard: React.FC = () => {
     }
 
     return days;
-  }, [timeframe, rawInvoices, data]);
+  }, [timeframe, chartInvoices, chartTransactions, data]);
 
   // Aggregate metrics for the selected period
   const periodStats = useMemo(() => {
     const todayIso = formatDateISO(getHospitalCurrentDate());
 
     if (timeframe === 'today') {
-      const todayInvs = rawInvoices.filter((inv) => formatDateISO(new Date(inv.createdAt)) === todayIso);
+      const todayInvs = chartInvoices.filter((inv) => formatDateISO(new Date(inv.createdAt)) === todayIso);
       const billed = todayInvs.reduce((s, inv) => s + Number(inv.total ?? 0), 0);
       const due = todayInvs.reduce((s, inv) => {
         const d = inv.balanceDue !== undefined && inv.balanceDue !== null
@@ -428,7 +446,7 @@ export const FrontDeskDashboard: React.FC = () => {
     cutoff.setHours(0, 0, 0, 0);
     const cutoffIso = formatDateISO(cutoff);
 
-    const periodInvs = rawInvoices.filter((inv) => {
+    const periodInvs = chartInvoices.filter((inv) => {
       if (!inv.createdAt) return false;
       return formatDateISO(new Date(inv.createdAt)) >= cutoffIso;
     });
@@ -441,7 +459,7 @@ export const FrontDeskDashboard: React.FC = () => {
       return s + (d > 0 ? d : 0);
     }, 0);
 
-    const periodTx = (data.recentTransactions || []).filter((tx: any) => {
+    const periodTx = (chartTransactions || []).filter((tx: any) => {
       if (!tx.occurredAt) return false;
       return formatDateISO(new Date(tx.occurredAt)) >= cutoffIso;
     });
@@ -456,7 +474,7 @@ export const FrontDeskDashboard: React.FC = () => {
       digital,
       due,
     };
-  }, [timeframe, rawInvoices, data]);
+  }, [timeframe, chartInvoices, chartTransactions, data]);
 
   // Encounter distribution data for Donut Chart
   const distributionData = [
@@ -1213,6 +1231,17 @@ export const FrontDeskDashboard: React.FC = () => {
                   <option value="14d">Last 14 Days (Daily Trend)</option>
                   <option value="30d">Last 30 Days (Daily Trend)</option>
                   <option value="today">Today's Shift Hours</option>
+                </select>
+                <select
+                  value={shiftId}
+                  onChange={(e) => setShiftId(e.target.value)}
+                  aria-label="Filter Front Desk graph by shift"
+                  className="text-xs bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 font-medium text-slate-700 focus:outline-none focus:ring-1 focus:ring-emerald-500 cursor-pointer shadow-sm hover:border-slate-300 transition-colors"
+                >
+                  <option value="">All Shifts</option>
+                  {(shiftsQuery.data || []).filter((shift) => shift.status === 'ACTIVE').map((shift) => (
+                    <option key={shift.id} value={shift.id}>{shift.name} ({shift.code})</option>
+                  ))}
                 </select>
                 <button
                   type="button"

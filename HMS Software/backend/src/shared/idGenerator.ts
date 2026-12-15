@@ -219,6 +219,13 @@ export function resolveMasterShift(shifts: MasterShiftDefinition[], now: Date, t
   return { shift, localDate: local.date, businessDate, crossesMidnight };
 }
 
+/** Resolve the master shift active at a timestamp for non-token workflows (for example IPD intake). */
+export async function resolveCurrentMasterShift(db: PrismaClientOrTx, at = new Date()) {
+  const timezone = await getHospitalTimezone(db);
+  const shifts = await loadMasterShifts(db);
+  return resolveMasterShift(shifts, at, timezone).shift;
+}
+
 async function getHospitalTimezone(db: PrismaClientOrTx): Promise<string> {
   if (typeof db?.hospitalProfile?.findFirst !== 'function') return DEFAULT_HOSPITAL_TIMEZONE;
   try {

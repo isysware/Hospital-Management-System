@@ -44,7 +44,7 @@ export const AdmissionDailySummaryView: React.FC = () => (
 );
 
 // ── Shared Admission filter-row sources (reporting.md §3) ────────────────
-const EMPTY_ADMISSION_OPTIONS: AdmissionFilterOptions = { departments: [], doctors: [], wards: [] };
+const EMPTY_ADMISSION_OPTIONS: AdmissionFilterOptions = { departments: [], doctors: [], wards: [], shifts: [] };
 export const useAdmissionOptions = () => useFilterOptions(fetchAdmissionFilterOptions, EMPTY_ADMISSION_OPTIONS);
 
 export const ADMISSION_STATUS_OPTS = opts(
@@ -158,7 +158,7 @@ export const RunningBillModal: React.FC<{ target: { id: string; number: string }
 /** reporting.md §3 #2 — master admission register. Each row drills into its Running Hospital Bill. */
 export const AdmissionRegisterReportView: React.FC = () => {
   const options = useAdmissionOptions();
-  const { filters, bind, reset } = useReportFilters({ departmentId: '', doctorStaffId: '', wardId: '', payerType: '', status: '' });
+  const { filters, bind, reset } = useReportFilters({ departmentId: '', doctorStaffId: '', shiftId: '', wardId: '', payerType: '', status: '' });
   const [billTarget, setBillTarget] = useState<{ id: string; number: string } | null>(null);
   const openBill = (id: string, number: string) => setBillTarget({ id, number });
 
@@ -176,6 +176,7 @@ export const AdmissionRegisterReportView: React.FC = () => {
           <>
             <FilterSelect label="Department" options={options.departments} {...bind('departmentId')} />
             <FilterSelect label="Doctor" options={options.doctors} {...bind('doctorStaffId')} />
+            <FilterSelect label="Shift" options={options.shifts} {...bind('shiftId')} />
             <FilterSelect label="Ward" options={options.wards} {...bind('wardId')} />
             <FilterSelect label="Panel / Self-Pay" options={opts(['SELF_PAY', 'Self-Pay'], ['PANEL', 'Panel'])} {...bind('payerType')} />
             <FilterSelect label="Admission Status" options={ADMISSION_STATUS_OPTS} {...bind('status')} />
@@ -352,7 +353,7 @@ const BALANCE_LABEL: Record<DischargeClearanceRow['balanceStatus'], string> = { 
 /** reporting.md §3 #7 — discharge readiness. Hospital and Pharmacy clearance always shown as two separate states. */
 export const DischargeClearanceReportView: React.FC = () => {
   const options = useAdmissionOptions();
-  const { filters, bind, reset } = useReportFilters({ departmentId: '', doctorStaffId: '', clinicalStatus: '', hospitalClearance: '', pharmacyClearance: '' });
+  const { filters, bind, reset } = useReportFilters({ departmentId: '', doctorStaffId: '', shiftId: '', clinicalStatus: '', hospitalClearance: '', pharmacyClearance: '' });
   return (
     <GenericReportView<DischargeClearanceRow>
       title="Discharge Clearance Report"
@@ -366,6 +367,7 @@ export const DischargeClearanceReportView: React.FC = () => {
         <>
           <FilterSelect label="Department" options={options.departments} {...bind('departmentId')} />
           <FilterSelect label="Doctor" options={options.doctors} {...bind('doctorStaffId')} />
+          <FilterSelect label="Shift" options={options.shifts} {...bind('shiftId')} />
           <FilterSelect label="Clinical Status" options={opts(['READY', 'Clinically Ready'], ['NOT_READY', 'Not Ready'])} {...bind('clinicalStatus')} />
           <FilterSelect label="Hospital Clearance" options={CLEARANCE_OPTS} {...bind('hospitalClearance')} />
           <FilterSelect label="Pharmacy Clearance" options={CLEARANCE_OPTS} {...bind('pharmacyClearance')} />

@@ -44,7 +44,7 @@ export const AdmissionSummaryView: React.FC<{ title?: string; subtitle?: string 
   subtitle = 'Admissions, discharges, active patients, beds, pending discharge and Hospital outstanding for the period.',
 }) => {
   const options = useAdmissionOptions();
-  const { filters, bind, reset } = useReportFilters({ departmentId: '', wardId: '', doctorStaffId: '', status: '' });
+  const { filters, bind, reset } = useReportFilters({ departmentId: '', wardId: '', doctorStaffId: '', shiftId: '', status: '' });
   return (
     <GenericReportView<AdmissionSummaryRow>
       title={title}
@@ -60,6 +60,7 @@ export const AdmissionSummaryView: React.FC<{ title?: string; subtitle?: string 
           <FilterSelect label="Department" options={options.departments} {...bind('departmentId')} />
           <FilterSelect label="Ward" options={options.wards} {...bind('wardId')} />
           <FilterSelect label="Doctor" options={options.doctors} {...bind('doctorStaffId')} />
+          <FilterSelect label="Shift" options={options.shifts} {...bind('shiftId')} />
           <FilterSelect label="Status" options={ADMISSION_STATUS_OPTS} {...bind('status')} />
         </>
       }
@@ -145,7 +146,7 @@ export const CensusBedReportView: React.FC = () => {
 /** #4 Transfer / Length of Stay — one row per transfer; admissions never transferred show one row with their current bed. */
 export const TransferLosReportView: React.FC = () => {
   const options = useAdmissionOptions();
-  const { filters, bind, reset } = useReportFilters({ admissionNumber: '', departmentId: '', wardId: '', doctorStaffId: '' });
+  const { filters, bind, reset } = useReportFilters({ admissionNumber: '', departmentId: '', wardId: '', doctorStaffId: '', shiftId: '' });
   return (
     <GenericReportView<TransferLosRow>
       title="Transfer / Length of Stay"
@@ -162,6 +163,7 @@ export const TransferLosReportView: React.FC = () => {
           <FilterSelect label="Department" options={options.departments} {...bind('departmentId')} />
           <FilterSelect label="Ward" options={options.wards} {...bind('wardId')} />
           <FilterSelect label="Doctor" options={options.doctors} {...bind('doctorStaffId')} />
+          <FilterSelect label="Shift" options={options.shifts} {...bind('shiftId')} />
         </>
       }
       rowKey={(r, i) => `${r.admissionNumber}-${i}`}

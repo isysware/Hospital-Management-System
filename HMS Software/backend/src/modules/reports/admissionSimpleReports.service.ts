@@ -56,6 +56,7 @@ export const admissionSimpleReportsService = {
     const base: Prisma.AdmissionRecordWhereInput = {
       ...(query.departmentId ? { departmentId: query.departmentId } : {}),
       ...(query.doctorStaffId ? { doctorStaffId: query.doctorStaffId } : {}),
+      ...(query.shiftId ? { admissionShiftId: query.shiftId } : {}),
       ...(query.wardId ? wardWhere(query.wardId) : {}),
       ...(query.status ? { status: query.status } : {}),
     };
@@ -246,6 +247,7 @@ export const admissionSimpleReportsService = {
         ...(query.admissionNumber ? { admissionNumber: { contains: query.admissionNumber, mode: 'insensitive' as const } } : {}),
         ...(query.departmentId ? { departmentId: query.departmentId } : {}),
         ...(query.doctorStaffId ? { doctorStaffId: query.doctorStaffId } : {}),
+        ...(query.shiftId ? { admissionShiftId: query.shiftId } : {}),
         ...(query.wardId
           ? {
             AND: [
@@ -481,15 +483,17 @@ export const admissionSimpleReportsService = {
 
   /** Dropdown sources for every Admission report filter row. */
   async getFilterOptions() {
-    const [departments, doctors, wards] = await Promise.all([
+    const [departments, doctors, wards, shifts] = await Promise.all([
       prisma.department.findMany({ where: { isActive: true }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
       prisma.staff.findMany({ where: { isActive: true, category: { equals: 'Doctor', mode: 'insensitive' } }, select: { id: true, fullName: true }, orderBy: { fullName: 'asc' } }),
       prisma.ward.findMany({ where: { isActive: true }, select: { id: true, name: true }, orderBy: { name: 'asc' } }),
+      prisma.shift.findMany({ where: { isActive: true }, select: { id: true, code: true, name: true }, orderBy: { name: 'asc' } }),
     ]);
     return {
       departments: departments.map((d) => ({ value: d.id, label: d.name })),
       doctors: doctors.map((d) => ({ value: d.id, label: d.fullName })),
       wards: wards.map((w) => ({ value: w.id, label: w.name })),
+      shifts: shifts.map((s) => ({ value: s.id, label: `${s.name} (${s.code})` })),
     };
   },
 };

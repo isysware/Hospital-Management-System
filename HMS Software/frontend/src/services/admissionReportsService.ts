@@ -387,6 +387,7 @@ export interface AdmissionFilterOptions {
   departments: { value: string; label: string }[];
   doctors: { value: string; label: string }[];
   wards: { value: string; label: string }[];
+  shifts: { value: string; label: string }[];
 }
 
 let admissionOptionsPromise: Promise<AdmissionFilterOptions> | null = null;

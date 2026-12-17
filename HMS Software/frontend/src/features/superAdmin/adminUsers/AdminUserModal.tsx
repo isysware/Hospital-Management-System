@@ -46,7 +46,7 @@ export const AdminUserModal: React.FC<AdminUserModalProps> = ({
     status: 'ACTIVE',
     password: '',
     confirmPassword: '',
-    requirePasswordChangeOnLogin: true,
+    requirePasswordChangeOnLogin: false,
   });
 
   const [showPassword, setShowPassword] = useState(false);
@@ -79,7 +79,7 @@ export const AdminUserModal: React.FC<AdminUserModalProps> = ({
         status: 'ACTIVE',
         password: '',
         confirmPassword: '',
-        requirePasswordChangeOnLogin: true,
+        requirePasswordChangeOnLogin: false,
       });
       setIsConfirmingRoleChange(false);
       setErrorMessage(null);

@@ -627,7 +627,7 @@ model PortalUser {
   status            PortalUserStatus @default(ACTIVE)
   isProtected       Boolean          @default(false) @map("is_protected") // true for SUPER_ADMIN/PHARMACY_SUPER_ADMIN (§3.2)
   isCashHandling    Boolean          @default(false) @map("is_cash_handling")
-  mustResetPassword Boolean          @default(true) @map("must_reset_password")
+  mustResetPassword Boolean          @default(false) @map("must_reset_password")
   lastLoginAt       DateTime?        @map("last_login_at")
   passwordResetAt   DateTime?        @map("password_reset_at")
   passwordResetBy   String?          @map("password_reset_by")

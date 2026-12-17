@@ -72,9 +72,8 @@ export async function authenticate(req: Request, _res: Response, next: NextFunct
   }
 }
 
-export function blockIfMustResetPassword(req: Request, _res: Response, next: NextFunction) {
-  if (req.user?.mustResetPassword) {
-    return next(new AuthenticationError('Password reset required before continuing'));
-  }
+export function blockIfMustResetPassword(_req: Request, _res: Response, next: NextFunction) {
+  // Forced password changes are disabled for hospital portal accounts.
+  // Keep this middleware in the pipeline for compatibility with existing imports.
   next();
 }

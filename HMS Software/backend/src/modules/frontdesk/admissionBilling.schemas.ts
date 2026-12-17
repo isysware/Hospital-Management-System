@@ -19,6 +19,8 @@ export const applyAdmissionDiscountSchema = z
     { message: 'Either discountPercent or discountAmount must be greater than zero' },
   );
 
+
+
 export type ApplyAdmissionDiscountBody = z.infer<typeof applyAdmissionDiscountSchema>;
 
 export const collectAdmissionPaymentSchema = z.object({

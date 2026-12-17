@@ -91,7 +91,7 @@ export const portalUserRepository = {
       where: { id },
       data: {
         passwordHash,
-        mustResetPassword: true,
+        mustResetPassword: false,
         passwordResetAt: new Date(),
         passwordResetBy: actorLabel,
         updatedBy: actorLabel,

@@ -336,7 +336,7 @@ export class AdminUserService {
             status: r.status || 'ACTIVE',
             password: tempPassword,
             confirmPassword: tempPassword,
-            requirePasswordChangeOnLogin: true,
+            requirePasswordChangeOnLogin: false,
           },
           currentUser
         );

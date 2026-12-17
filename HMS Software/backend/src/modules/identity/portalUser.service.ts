@@ -68,7 +68,7 @@ export const portalUserService = {
       passwordHash,
       role: body.role,
       isCashHandling: body.isCashHandling ?? false,
-      mustResetPassword: true,
+      mustResetPassword: false,
       createdBy: actorLabel,
       updatedBy: actorLabel,
       ...(body.staffId ? { staff: { connect: { id: body.staffId } } } : {}),

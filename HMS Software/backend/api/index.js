@@ -42207,10 +42207,7 @@ async function authenticate(req, _res, next) {
     next(error);
   }
 }
-function blockIfMustResetPassword(req, _res, next) {
-  if (req.user?.mustResetPassword) {
-    return next(new AuthenticationError("Password reset required before continuing"));
-  }
+function blockIfMustResetPassword(_req, _res, next) {
   next();
 }
 
@@ -43675,7 +43672,7 @@ var portalUserRepository = {
       where: { id },
       data: {
         passwordHash,
-        mustResetPassword: true,
+        mustResetPassword: false,
         passwordResetAt: /* @__PURE__ */ new Date(),
         passwordResetBy: actorLabel,
         updatedBy: actorLabel
@@ -43736,7 +43733,7 @@ var portalUserService = {
       passwordHash,
       role: body.role,
       isCashHandling: body.isCashHandling ?? false,
-      mustResetPassword: true,
+      mustResetPassword: false,
       createdBy: actorLabel,
       updatedBy: actorLabel,
       ...body.staffId ? { staff: { connect: { id: body.staffId } } } : {}

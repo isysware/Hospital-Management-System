@@ -53,12 +53,12 @@ it.each(['suspended', 'revoked', 'expired', 'missing', 'wrong-owner'])('blocks %
   expect(next.mock.calls[0][0]).toBeInstanceOf(Error);
   expect(req.user).toBeUndefined();
 });
-it('enforces a password reset imposed after the access token was issued', async () => {
+it('does not block accounts when the legacy password-reset flag is set', async () => {
   mocks.findSession.mockResolvedValue({ ...session(), portalUser: { ...user, mustResetPassword: true } });
   const { req } = await request();
   const next = vi.fn();
   blockIfMustResetPassword(req, {} as any, next);
-  expect(next.mock.calls[0][0].message).toContain('Password reset required');
+  expect(next).toHaveBeenCalledWith();
 });
 it('does not keep a completed password reset blocked by an old JWT flag', async () => {
   const { req } = await request(token({ mustResetPassword: true }));

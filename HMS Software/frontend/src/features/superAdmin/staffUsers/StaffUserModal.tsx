@@ -264,7 +264,9 @@ export const StaffUserModal: React.FC<StaffUserModalProps> = ({ isOpen, onClose,
           next.salaryTaxMethod = (salary.salaryTaxMethod as 'PERCENTAGE' | 'FIXED' | '') || '';
           next.salaryTaxValue = salary.salaryTaxValue != null ? Number(salary.salaryTaxValue) : '';
           next.salaryAllowance = Number(salary.fixedAllowance) || '';
+          next.allowanceType = (salary.allowanceType as 'PKR' | 'PERCENT') || 'PKR';
           next.salaryDeduction = Number(salary.fixedDeduction) || '';
+          next.deductionType = (salary.deductionType as 'PKR' | 'PERCENT') || 'PKR';
           next.salaryEffectiveFrom = today();
 
           const rules = (salary.deductionRules ?? {}) as { late?: { mode?: string; amount?: number }; early_exit?: { mode?: string; amount?: number } };
@@ -543,8 +545,10 @@ export const StaffUserModal: React.FC<StaffUserModalProps> = ({ isOpen, onClose,
     const workingPerWeek = formData.weeklySchedule.filter((d) => d.isWorking).length || 6;
     const days = isDailyBasis(formData.salaryBasis) ? Math.round((workingPerWeek * 52) / 12) : 0;
     const earned = isDailyBasis(formData.salaryBasis) ? amount * days : amount;
-    const allowance = formData.salaryAllowance === '' ? 0 : Number(formData.salaryAllowance);
-    const deduction = formData.salaryDeduction === '' ? 0 : Number(formData.salaryDeduction);
+    const rawAllowance = formData.salaryAllowance === '' ? 0 : Number(formData.salaryAllowance);
+    const rawDeduction = formData.salaryDeduction === '' ? 0 : Number(formData.salaryDeduction);
+    const allowance = formData.allowanceType === 'PERCENT' ? Math.round(((amount * rawAllowance) / 100) * 100) / 100 : rawAllowance;
+    const deduction = formData.deductionType === 'PERCENT' ? Math.round(((amount * rawDeduction) / 100) * 100) / 100 : rawDeduction;
     const gross = earned + allowance;
     const taxVal = formData.salaryTaxValue === '' ? 0 : Number(formData.salaryTaxValue);
     const tax = formData.salaryTaxMethod === 'PERCENTAGE' ? (gross * taxVal) / 100 : formData.salaryTaxMethod === 'FIXED' ? taxVal : 0;
@@ -983,11 +987,37 @@ export const StaffUserModal: React.FC<StaffUserModalProps> = ({ isOpen, onClose,
           <Field label={`Tax Value ${formData.salaryTaxMethod === 'PERCENTAGE' ? '(%)' : '(PKR)'}`} error={errors.salaryTaxValue}>
             <NumberInput value={formData.salaryTaxValue} disabled={!formData.salaryTaxMethod} error={errors.salaryTaxValue} onChange={(v) => set({ salaryTaxValue: v })} />
           </Field>
-          <Field label={`Fixed Allowance (PKR${isDailyBasis(formData.salaryBasis) ? ' / run' : ' / month'})`}>
-            <NumberInput value={formData.salaryAllowance} placeholder="0" onChange={(v) => set({ salaryAllowance: v })} />
+          <Field label={`Fixed Allowance (${formData.allowanceType === 'PERCENT' ? '%' : 'PKR'}${isDailyBasis(formData.salaryBasis) ? ' / run' : ' / month'})`}>
+            <div className="space-y-1">
+              <div className="flex items-center gap-1.5">
+                <div className="flex-1">
+                  <NumberInput value={formData.salaryAllowance} placeholder="0" onChange={(v) => set({ salaryAllowance: v })} />
+                </div>
+                <div className="inline-flex rounded-lg border border-slate-200 overflow-hidden text-[11px] font-bold shrink-0">
+                  <button type="button" onClick={() => set({ allowanceType: 'PKR' })} className={`px-2 py-1.5 cursor-pointer ${formData.allowanceType === 'PKR' ? 'bg-[#08775A] text-white' : 'bg-white text-slate-600'}`}>PKR</button>
+                  <button type="button" onClick={() => set({ allowanceType: 'PERCENT' })} className={`px-2 py-1.5 cursor-pointer ${formData.allowanceType === 'PERCENT' ? 'bg-[#08775A] text-white' : 'bg-white text-slate-600'}`}>%</button>
+                </div>
+              </div>
+              {formData.allowanceType === 'PERCENT' && Number(formData.baseSalary) > 0 && Number(formData.salaryAllowance) > 0 && (
+                <p className="text-[10.5px] text-slate-500 font-mono">= {formatPKR((Number(formData.baseSalary) * Number(formData.salaryAllowance)) / 100)}</p>
+              )}
+            </div>
           </Field>
-          <Field label={`Fixed Deduction (PKR${isDailyBasis(formData.salaryBasis) ? ' / run' : ' / month'})`}>
-            <NumberInput value={formData.salaryDeduction} placeholder="0" onChange={(v) => set({ salaryDeduction: v })} />
+          <Field label={`Fixed Deduction (${formData.deductionType === 'PERCENT' ? '%' : 'PKR'}${isDailyBasis(formData.salaryBasis) ? ' / run' : ' / month'})`}>
+            <div className="space-y-1">
+              <div className="flex items-center gap-1.5">
+                <div className="flex-1">
+                  <NumberInput value={formData.salaryDeduction} placeholder="0" onChange={(v) => set({ salaryDeduction: v })} />
+                </div>
+                <div className="inline-flex rounded-lg border border-slate-200 overflow-hidden text-[11px] font-bold shrink-0">
+                  <button type="button" onClick={() => set({ deductionType: 'PKR' })} className={`px-2 py-1.5 cursor-pointer ${formData.deductionType === 'PKR' ? 'bg-[#08775A] text-white' : 'bg-white text-slate-600'}`}>PKR</button>
+                  <button type="button" onClick={() => set({ deductionType: 'PERCENT' })} className={`px-2 py-1.5 cursor-pointer ${formData.deductionType === 'PERCENT' ? 'bg-[#08775A] text-white' : 'bg-white text-slate-600'}`}>%</button>
+                </div>
+              </div>
+              {formData.deductionType === 'PERCENT' && Number(formData.baseSalary) > 0 && Number(formData.salaryDeduction) > 0 && (
+                <p className="text-[10.5px] text-slate-500 font-mono">= {formatPKR((Number(formData.baseSalary) * Number(formData.salaryDeduction)) / 100)}</p>
+              )}
+            </div>
           </Field>
         </div>
 

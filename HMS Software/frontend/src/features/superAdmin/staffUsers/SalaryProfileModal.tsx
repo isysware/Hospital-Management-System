@@ -24,7 +24,9 @@ export const SalaryProfileModal: React.FC<SalaryProfileModalProps> = ({ isOpen, 
   const [salaryTaxMethod, setSalaryTaxMethod] = useState<SalaryTaxMethod>('');
   const [salaryTaxValue, setSalaryTaxValue] = useState<number | ''>('');
   const [fixedAllowance, setFixedAllowance] = useState<number | ''>('');
+  const [allowanceType, setAllowanceType] = useState<'PKR' | 'PERCENT'>('PKR');
   const [fixedDeduction, setFixedDeduction] = useState<number | ''>('');
+  const [deductionType, setDeductionType] = useState<'PKR' | 'PERCENT'>('PKR');
   const [effectiveFrom, setEffectiveFrom] = useState(() => formatDateISO(getHospitalCurrentDate()));
 
   const [error, setError] = useState<string | null>(null);
@@ -45,14 +47,18 @@ export const SalaryProfileModal: React.FC<SalaryProfileModalProps> = ({ isOpen, 
           setSalaryTaxMethod((current.salaryTaxMethod as SalaryTaxMethod) || '');
           setSalaryTaxValue(current.salaryTaxValue != null ? Number(current.salaryTaxValue) : '');
           setFixedAllowance(Number(current.fixedAllowance) || '');
+          setAllowanceType((current.allowanceType as 'PKR' | 'PERCENT') || 'PKR');
           setFixedDeduction(Number(current.fixedDeduction) || '');
+          setDeductionType((current.deductionType as 'PKR' | 'PERCENT') || 'PKR');
         } else {
           setSalaryBasis('MONTHLY');
           setBaseAmount('');
           setSalaryTaxMethod('');
           setSalaryTaxValue('');
           setFixedAllowance('');
+          setAllowanceType('PKR');
           setFixedDeduction('');
+          setDeductionType('PKR');
         }
       })
       .catch(() => setCurrentProfile(null))
@@ -81,7 +87,9 @@ export const SalaryProfileModal: React.FC<SalaryProfileModalProps> = ({ isOpen, 
       salaryTaxMethod,
       salaryTaxValue,
       fixedAllowance: fixedAllowance === '' ? 0 : Number(fixedAllowance),
+      allowanceType,
       fixedDeduction: fixedDeduction === '' ? 0 : Number(fixedDeduction),
+      deductionType,
       effectiveFrom,
     });
     setIsSaving(false);
@@ -207,26 +215,46 @@ export const SalaryProfileModal: React.FC<SalaryProfileModalProps> = ({ isOpen, 
 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
-                    <label className="block text-xs font-semibold text-[#52665e] mb-1">Fixed Allowance (PKR)</label>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="text-xs font-semibold text-[#52665e]">Fixed Allowance ({allowanceType === 'PERCENT' ? '%' : 'PKR'})</label>
+                      <div className="inline-flex rounded border border-[#e2eae5] overflow-hidden text-[10px] font-bold">
+                        <button type="button" onClick={() => setAllowanceType('PKR')} className={`px-1.5 py-0.5 cursor-pointer ${allowanceType === 'PKR' ? 'bg-[#129b70] text-white' : 'bg-white text-[#52665e]'}`}>PKR</button>
+                        <button type="button" onClick={() => setAllowanceType('PERCENT')} className={`px-1.5 py-0.5 cursor-pointer ${allowanceType === 'PERCENT' ? 'bg-[#129b70] text-white' : 'bg-white text-[#52665e]'}`}>%</button>
+                      </div>
+                    </div>
                     <input
                       type="number"
                       onWheel={(e) => e.currentTarget.blur()}
                       min={0}
+                      max={allowanceType === 'PERCENT' ? 100 : undefined}
                       value={fixedAllowance}
                       onChange={(e) => setFixedAllowance(e.target.value === '' ? '' : Number(e.target.value))}
                       className="w-full px-3 py-2 bg-[#f6f8f7] border border-[#e2eae5] rounded-lg text-xs font-mono text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#129b70]/20 focus:border-[#129b70]"
                     />
+                    {allowanceType === 'PERCENT' && Number(baseAmount) > 0 && Number(fixedAllowance) > 0 && (
+                      <p className="text-[10px] text-[#52665e] mt-0.5 font-mono">= PKR {((Number(baseAmount) * Number(fixedAllowance)) / 100).toLocaleString()}</p>
+                    )}
                   </div>
                   <div>
-                    <label className="block text-xs font-semibold text-[#52665e] mb-1">Fixed Deduction (PKR)</label>
+                    <div className="flex items-center justify-between mb-1">
+                      <label className="text-xs font-semibold text-[#52665e]">Fixed Deduction ({deductionType === 'PERCENT' ? '%' : 'PKR'})</label>
+                      <div className="inline-flex rounded border border-[#e2eae5] overflow-hidden text-[10px] font-bold">
+                        <button type="button" onClick={() => setDeductionType('PKR')} className={`px-1.5 py-0.5 cursor-pointer ${deductionType === 'PKR' ? 'bg-[#129b70] text-white' : 'bg-white text-[#52665e]'}`}>PKR</button>
+                        <button type="button" onClick={() => setDeductionType('PERCENT')} className={`px-1.5 py-0.5 cursor-pointer ${deductionType === 'PERCENT' ? 'bg-[#129b70] text-white' : 'bg-white text-[#52665e]'}`}>%</button>
+                      </div>
+                    </div>
                     <input
                       type="number"
                       onWheel={(e) => e.currentTarget.blur()}
                       min={0}
+                      max={deductionType === 'PERCENT' ? 100 : undefined}
                       value={fixedDeduction}
                       onChange={(e) => setFixedDeduction(e.target.value === '' ? '' : Number(e.target.value))}
                       className="w-full px-3 py-2 bg-[#f6f8f7] border border-[#e2eae5] rounded-lg text-xs font-mono text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#129b70]/20 focus:border-[#129b70]"
                     />
+                    {deductionType === 'PERCENT' && Number(baseAmount) > 0 && Number(fixedDeduction) > 0 && (
+                      <p className="text-[10px] text-[#52665e] mt-0.5 font-mono">= PKR {((Number(baseAmount) * Number(fixedDeduction)) / 100).toLocaleString()}</p>
+                    )}
                   </div>
                 </div>
 

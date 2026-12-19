@@ -78,7 +78,9 @@ export const salaryProfileFieldsSchema = z.object({
   salaryTaxMethod: z.enum(['PERCENTAGE', 'FIXED']).optional().nullable(),
   salaryTaxValue: z.coerce.number().nonnegative().optional().nullable(),
   fixedAllowance: z.coerce.number().nonnegative().optional(),
+  allowanceType: z.enum(['PKR', 'PERCENT']).optional(),
   fixedDeduction: z.coerce.number().nonnegative().optional(),
+  deductionType: z.enum(['PKR', 'PERCENT']).optional(),
   // Late-In / Early-Out cutting policy — read dynamically by payroll from
   // each staff member's own profile, never a hardcoded rate (§11).
   deductionRules: deductionRulesSchema.optional(),

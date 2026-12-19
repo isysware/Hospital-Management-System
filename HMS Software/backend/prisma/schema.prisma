@@ -593,7 +593,9 @@ model StaffSalaryProfile {
   // PDF §10/§11 — recurring amounts. For Monthly types they are per month
   // (prorated for partial periods); for Daily types they apply per payroll run.
   fixedAllowance         Decimal         @default(0) @map("fixed_allowance") @db.Decimal(14, 2)
+  allowanceType          String          @default("PKR") @map("allowance_type") // PKR | PERCENT
   fixedDeduction         Decimal         @default(0) @map("fixed_deduction") @db.Decimal(14, 2)
+  deductionType          String          @default("PKR") @map("deduction_type") // PKR | PERCENT
   paymentMethod          String?         @map("payment_method") // CASH | BANK | ONLINE
   effectiveFrom          DateTime        @map("effective_from") @db.Date
   effectiveTo            DateTime?       @map("effective_to") @db.Date // NULL = current

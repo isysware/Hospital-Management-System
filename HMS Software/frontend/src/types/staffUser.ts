@@ -183,7 +183,9 @@ export interface StaffUserFormValues {
   salaryTaxValue: number | '';
   salaryEffectiveFrom: string;
   salaryAllowance: number | '';
+  allowanceType: 'PKR' | 'PERCENT';
   salaryDeduction: number | '';
+  deductionType: 'PKR' | 'PERCENT';
 
   // Wizard steps added from Staff Portal Access Salary Commission.pdf §2.
   joiningDate: string;
@@ -299,7 +301,9 @@ export const defaultWizardExtras = () => {
   const today = new Date().toISOString().slice(0, 10);
   return {
     salaryAllowance: '' as const,
+    allowanceType: 'PKR' as const,
     salaryDeduction: '' as const,
+    deductionType: 'PKR' as const,
     joiningDate: today,
     scheduleEnabled: false,
     weeklySchedule: defaultWeeklySchedule(),

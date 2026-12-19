@@ -28,7 +28,9 @@ export interface SalaryProfileLike {
   salaryBasis: string;
   baseAmount: Decimal;
   fixedAllowance: Decimal;
+  allowanceType?: string | null;
   fixedDeduction: Decimal;
+  deductionType?: string | null;
   salaryTaxMethod: string | null;
   salaryTaxValue: Decimal | null;
   // Staff-level Late-In / Early-Out cutting policy (StaffSalaryProfile.deductionRules,
@@ -270,8 +272,14 @@ export function computeSalaryAmounts(
 
   // Fixed allowance / deduction / fixed tax are paid at their configured
   // amount per payroll run — never prorated by period length.
-  const allowances = profile.fixedAllowance;
-  const otherDeductions = profile.fixedDeduction;
+  const resolveRecurringAmount = (amount: Decimal, type?: string | null) => {
+    if (type === 'PERCENT') {
+      return earnedBase.mul(amount).div(100).toDecimalPlaces(2);
+    }
+    return amount;
+  };
+  const allowances = resolveRecurringAmount(profile.fixedAllowance, profile.allowanceType);
+  const otherDeductions = resolveRecurringAmount(profile.fixedDeduction, profile.deductionType);
   const grossAmount = earnedBase.plus(allowances);
 
   let tax = zero;

@@ -71,7 +71,9 @@ function toSalaryPayload(v: StaffUserFormValues) {
     salaryTaxMethod: v.salaryTaxMethod || null,
     salaryTaxValue: v.salaryTaxMethod ? num(v.salaryTaxValue) : null,
     fixedAllowance: num(v.salaryAllowance),
+    allowanceType: v.allowanceType || 'PKR',
     fixedDeduction: num(v.salaryDeduction),
+    deductionType: v.deductionType || 'PKR',
     // Late-In / Early-Out cutting â€” read dynamically by payroll from this
     // staff member's own profile, never a hardcoded rate (see payroll.calc.ts).
     deductionRules: {
@@ -623,7 +625,9 @@ export class StaffUserService {
       salaryTaxMethod?: 'PERCENTAGE' | 'FIXED' | '';
       salaryTaxValue?: number | '';
       fixedAllowance?: number;
+      allowanceType?: 'PKR' | 'PERCENT';
       fixedDeduction?: number;
+      deductionType?: 'PKR' | 'PERCENT';
       effectiveFrom: string;
     },
   ): Promise<{ success: boolean; error?: string }> {
@@ -635,7 +639,9 @@ export class StaffUserService {
         salaryTaxMethod: values.salaryTaxMethod || undefined,
         salaryTaxValue: values.salaryTaxValue === '' ? undefined : values.salaryTaxValue,
         fixedAllowance: values.fixedAllowance,
+        allowanceType: values.allowanceType || 'PKR',
         fixedDeduction: values.fixedDeduction,
+        deductionType: values.deductionType || 'PKR',
         effectiveFrom: values.effectiveFrom,
       });
       return { success: true };
